@@ -390,11 +390,43 @@ html, body {
 }
 
 .menu-header-band {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     margin-bottom: 12px;
     flex-shrink: 0;
+}
+
+.lang-switch {
+    position: absolute;
+    right: 0;
+    top: 0;
+    display: flex;
+    gap: 4px;
+    background: rgba(7, 11, 20, 0.85);
+    padding: 3px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.lang-btn {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.lang-btn.selected {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: rgba(56, 189, 248, 0.55);
+    color: #e0f2fe;
 }
 
 .title-row {
@@ -907,9 +939,153 @@ html, body {
 }
 
 #trialsPickerBlock.hidden,
+#dailyPickerBlock.hidden,
+#bossRushBlock.hidden,
 #p2pRoomBlock.hidden,
-#trainingBar.hidden {
+#trainingBar.hidden,
+#p2SplitGuide.hidden {
     display: none !important;
+}
+
+.presets-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.preset-btn {
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    color: var(--text-muted);
+    border-radius: 9px;
+    padding: 7px 8px;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.preset-btn:hover {
+    border-color: rgba(56, 189, 248, 0.45);
+    color: var(--text-main);
+    background: rgba(30, 41, 59, 0.8);
+}
+
+.preset-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 800;
+    color: #e2e8f0;
+}
+
+.preset-sub {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 2px;
+    line-height: 1.25;
+}
+
+.daily-meta-row {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: #38bdf8;
+    margin-bottom: 6px;
+}
+
+.daily-stage-list,
+.boss-rush-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.daily-stage-chip,
+.boss-rush-card {
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 9px;
+    padding: 7px 9px;
+}
+
+.daily-stage-title,
+.boss-rush-title {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #f8fafc;
+}
+
+.daily-stage-sub,
+.boss-rush-sub {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.boss-rush-card {
+    border-color: rgba(244, 63, 94, 0.32);
+    background: rgba(36, 10, 22, 0.52);
+}
+
+.p2-split-guide {
+    position: fixed;
+    inset: 0;
+    z-index: 24;
+    display: flex;
+    pointer-events: none;
+    animation: splitFade 1.85s ease forwards;
+}
+
+@keyframes splitFade {
+    0% { opacity: 0; }
+    12% { opacity: 1; }
+    80% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+.split-half {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: 84px;
+    text-align: center;
+}
+
+.split-half.blue {
+    background: linear-gradient(90deg, rgba(56, 189, 248, 0.12), transparent);
+}
+
+.split-half.red {
+    background: linear-gradient(270deg, rgba(244, 63, 94, 0.12), transparent);
+}
+
+.split-divider {
+    width: 2px;
+    border-left: 2px dashed rgba(248, 250, 252, 0.34);
+    margin: 56px 0;
+}
+
+.split-badge {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    color: #f8fafc;
+    background: rgba(15, 23, 42, 0.88);
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.split-sub {
+    font-size: 11px;
+    color: #cbd5e1;
+    margin-top: 4px;
+    background: rgba(2, 6, 23, 0.72);
+    padding: 2px 8px;
+    border-radius: 6px;
 }
 
 .synergy-row {
@@ -1211,6 +1387,10 @@ html, body {
     .card-draft-grid { grid-template-columns: 1fr; gap: 8px; }
     .menu-card { padding: 14px 14px 12px; }
     .trials-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .presets-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .daily-stage-list,
+    .boss-rush-grid { grid-template-columns: 1fr; }
+    .lang-btn { padding: 3px 6px; font-size: 10px; }
     .volume-grid,
     .codex-grid,
     .synergies-grid { grid-template-columns: 1fr; }

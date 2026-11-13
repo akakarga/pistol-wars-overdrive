@@ -1,6 +1,6 @@
 # ROADMAP.md — PISTOL WARS: RECOIL OVERDRIVE Master Program
 
-Bu program, projeyi tek dosya prototipten doğrulanabilir testlere, yüksek oyun hissine, zengin oyun modlarına ve yayınlanabilir portal/P2P kalitesine taşımak için 8 faz halinde planlanmış ve uygulanmıştır.
+Bu program, projeyi tek dosya prototipten doğrulanabilir testlere, yüksek oyun hissine, zengin oyun modlarına ve yayınlanabilir portal/P2P kalitesine taşımak için 9 faz halinde planlanmış ve uygulanmıştır.
 
 ---
 
@@ -65,3 +65,11 @@ Bu program, projeyi tek dosya prototipten doğrulanabilir testlere, yüksek oyun
 - [x] PokiSDK v2 (`commercialBreak`, `rewardedBreak`) & CrazyGames SDK v3 (`init`, `ad.requestAd`, `game.settings.muteAudio` dinleyicisi) tam uyumu + `#btnPortalRevive` desteği
 - [x] Çevrimdışı PWA dağıtım paketleyicisi ([scripts/package-portal.mjs](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/scripts/package-portal.mjs) -> `dist/web/` `index.html`, `manifest.webmanifest`, `sw.js`, `icon-192.svg`, `icon-512.svg`)
 - [x] Sunucusuz Online 1v1 ([src/network/p2pSession.mjs](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/src/network/p2pSession.mjs)): `BroadcastChannel` 2-sekme senkronizasyonu, LAN WebRTC `PW1:` teklif/yanıt kodları ve sıfır bağımlılıklı RFC 6455 WebSocket relay ([scripts/relay-server.mjs](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/scripts/relay-server.mjs))
+
+---
+
+## Faz 9 — Günlük Mücadele, Boss Rush, Çift Dil (TR/EN), Akıllı AI & Online İnterpolasyon *(TAMAMLANDI)*
+- [x] **2 Yeni Mod & 4 Hızlı Önayar ([src/core/modes.mjs](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/src/core/modes.mjs)):** Yerel tarih tohumlu 3 aşamalı **GÜNLÜK MÜCADELE (`DAILY`)** (`dailyStreak` / `dailyBestMs` takibi), 3 aşamalı **BOSS RUSH (`BOSS_RUSH`)** ve `CUSTOM_PRESETS` (*Kaotik Parti*, *Tek Mermi*, *Düşük G Sekme*, *Taktik Pro*) + **2 Yeni Başarım (Toplam 14)** (`DAILY_CHAMP`, `BOSS_RUSHER`)
+- [x] **Çift Dil (`TR` Varsayılan + `EN`) & Erişilebilirlik ([src/core/i18n.mjs](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/src/core/i18n.mjs)):** Canlı `TR | EN` dil değiştiricisi, tam HUD/Atölye/Codex/Draft/Maç içi bildirim yerelleştirmesi, **Renk Körlüğü Yüksek Kontrast Modu** (P1 Elmas / P2 Altıgen mermi & namlu işaretçileri) ve mobilde otomatik **2P Bölünmüş Dokunmatik Rehber** (`#p2SplitGuide`)
+- [x] **Akıllı `PORTAL_LAB` Trick-Shot AI ([src/core/ai.mjs](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/src/core/ai.mjs)):** Geçit çıkış projeksiyonu üzerinden duvar arkası isabet hesaplama ve düşük cephanede yön/hiza disiplini (`rayHit.obs` düzeltmesiyle)
+- [x] **P2P Snapshot İnterpolasyonu & Canlı Relay Doğrulaması:** `queueNetworkSnapshot` + `interpolateNetworkState` (`> 160 px`, tur geçişi veya dirilmede anlık snap) ve gerçek `127.0.0.1` TCP WebSocket handshake + mesaj iletim testleri (`tests/unit/faz9_modes_i18n_relay.test.mjs`)

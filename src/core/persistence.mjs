@@ -20,6 +20,8 @@ export function createDefaultState() {
         sfxVolume: 0.85,
         musicVolume: 0.70,
         reduceMotion: false,
+        colorblindMode: false,
+        lang: 'tr',
         selectedTheme: 'CLASSIC',
         p2Theme: 'CLASSIC',
         careerStats: {
@@ -31,7 +33,12 @@ export function createDefaultState() {
             arcadeClears: 0,
             arcadeBestStage: 0,
             bestSurvivalWave: 0,
-            completedTrials: []
+            completedTrials: [],
+            dailyClears: 0,
+            dailyStreak: 0,
+            lastDailyDate: '',
+            dailyBestMs: 0,
+            bossRushClears: 0
         },
         achievements: []
     };
@@ -40,7 +47,9 @@ export function createDefaultState() {
 function sanitizeConfig(rawConfig, fallback) {
     const out = { ...fallback };
     if (!rawConfig || typeof rawConfig !== 'object') return out;
-    if (['AI', 'PVP', 'ARCADE', 'SURVIVAL', 'TRIALS', 'TRAINING'].includes(rawConfig.mode)) out.mode = rawConfig.mode;
+    if (['AI', 'PVP', 'ARCADE', 'SURVIVAL', 'TRIALS', 'TRAINING', 'DAILY', 'BOSS_RUSH'].includes(rawConfig.mode)) {
+        out.mode = rawConfig.mode;
+    }
     if (['ROOKIE', 'SMART', 'GOD'].includes(rawConfig.aiDifficulty)) out.aiDifficulty = rawConfig.aiDifficulty;
     if (['CARDS', 'CLASSIC'].includes(rawConfig.ruleMode)) out.ruleMode = rawConfig.ruleMode;
     if (MUTATORS[rawConfig.mutator]) out.mutator = rawConfig.mutator;
@@ -87,6 +96,13 @@ function sanitizeCareerStats(rawStats, fallback) {
     out.arcadeBestStage = sanitizeInt(rawStats.arcadeBestStage, fallback.arcadeBestStage, 5);
     out.bestSurvivalWave = sanitizeInt(rawStats.bestSurvivalWave, fallback.bestSurvivalWave);
     out.completedTrials = sanitizeCompletedTrials(rawStats.completedTrials);
+    out.dailyClears = sanitizeInt(rawStats.dailyClears, fallback.dailyClears || 0);
+    out.dailyStreak = sanitizeInt(rawStats.dailyStreak, fallback.dailyStreak || 0);
+    out.lastDailyDate = typeof rawStats.lastDailyDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawStats.lastDailyDate)
+        ? rawStats.lastDailyDate
+        : '';
+    out.dailyBestMs = sanitizeInt(rawStats.dailyBestMs, fallback.dailyBestMs || 0);
+    out.bossRushClears = sanitizeInt(rawStats.bossRushClears, fallback.bossRushClears || 0);
     return out;
 }
 
@@ -122,6 +138,8 @@ export function loadPersistedState(storage) {
                 state.sfxVolume = sanitizeVolume(parsed.sfxVolume, state.sfxVolume);
                 state.musicVolume = sanitizeVolume(parsed.musicVolume, state.musicVolume);
                 if (typeof parsed.reduceMotion === 'boolean') state.reduceMotion = parsed.reduceMotion;
+                if (typeof parsed.colorblindMode === 'boolean') state.colorblindMode = parsed.colorblindMode;
+                if (parsed.lang === 'tr' || parsed.lang === 'en') state.lang = parsed.lang;
                 state.careerStats = sanitizeCareerStats(parsed.careerStats, state.careerStats);
                 if (Array.isArray(parsed.achievements)) {
                     const validIds = new Set(ACHIEVEMENTS.map(a => a.id));
@@ -161,6 +179,8 @@ export function savePersistedState(storage, state) {
             sfxVolume: sanitizeVolume(state.sfxVolume, 0.85),
             musicVolume: sanitizeVolume(state.musicVolume, 0.70),
             reduceMotion: state.reduceMotion,
+            colorblindMode: Boolean(state.colorblindMode),
+            lang: state.lang === 'en' ? 'en' : 'tr',
             selectedTheme: state.selectedTheme,
             p2Theme: state.p2Theme || 'CLASSIC',
             careerStats: state.careerStats,
@@ -201,6 +221,8 @@ export function evaluateMatchAchievements(state, summary) {
     if ((summary.blueCardsCount || 0) >= 3) award('CARD_SYNERGY');
     if (summary.barrelKillByBlue) award('BARREL_CHAIN');
     if ((state.careerStats.completedTrials || []).length >= TRIAL_STAGES.length) award('TRIALS_MASTER');
+    if (summary.completedDaily) award('DAILY_CHAMP');
+    if (summary.bossRushWonTournament) award('BOSS_RUSHER');
 
     state.achievements = Array.from(unlockedSet);
     return newlyUnlocked;

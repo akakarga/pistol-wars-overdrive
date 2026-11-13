@@ -47,7 +47,8 @@ export function bootGame() {
     const canvas = document.getElementById('gameCanvas');
     const renderer = new GameRenderer(canvas);
     renderer.setTheme(persistentState.selectedTheme, persistentState.p2Theme || 'CLASSIC');
-    renderer.setAccessibility(persistentState.reduceMotion);
+    renderer.setAccessibility(persistentState.reduceMotion, persistentState.colorblindMode);
+    renderer.setLanguage(persistentState.lang);
 
     let simRef = null;
     const audio = new SoundEngine(() => {
@@ -82,6 +83,7 @@ export function bootGame() {
 
     const sim = new GameSimulation({
         config: persistentState.config,
+        lang: persistentState.lang,
         careerStats: persistentState.careerStats,
         achievements: persistentState.achievements,
         onPersist: persistAll
@@ -120,7 +122,7 @@ export function bootGame() {
                 if (msg.t === 'STATE' && msg.snap) {
                     sim.config.mode = 'P2P';
                     document.getElementById('menuModal')?.classList.add('hidden');
-                    sim.applyNetworkSnapshot(msg.snap);
+                    sim.queueNetworkSnapshot(msg.snap);
                     ui?.updateHudLabels();
                     ui?.updateScoreBoard();
                 } else if (msg.t === 'EVENTS' && Array.isArray(msg.events)) {
@@ -287,11 +289,17 @@ export function bootGame() {
                     audio.init();
                     const keepStage = sim.config.mode === 'ARCADE';
                     const keepTrial = sim.config.mode === 'TRIALS';
+                    const keepDaily = sim.config.mode === 'DAILY';
+                    const keepBossRush = sim.config.mode === 'BOSS_RUSH';
                     sim.restartMatch(true, {
                         keepArcadeStage: keepStage,
                         arcadeStageIndex: sim.arcadeStageIndex,
                         keepTrialStage: keepTrial,
-                        trialIndex: sim.trialIndex
+                        trialIndex: sim.trialIndex,
+                        keepDailyStage: keepDaily,
+                        dailyStageIndex: sim.dailyStageIndex,
+                        keepBossRushStage: keepBossRush,
+                        bossRushIndex: sim.bossRushIndex
                     });
                     flushEvents();
                     return;
@@ -411,6 +419,9 @@ export function bootGame() {
             }
         } else {
             accumulatorMs = 0;
+            if (isRemoteGuest) {
+                sim.interpolateNetworkState(Math.min(0.45, Math.max(0.14, frameGap / 32)));
+            }
         }
 
         flushEvents();

@@ -21,6 +21,15 @@ import { clampValue, raycastArena, segmentDistSq, segmentHitsRect } from './geom
 import { Bullet, Gun, SupplyCrate, createArenaLayout } from './entities.mjs';
 import { decideAiAction, drawRandomCards, pickAiCard } from './ai.mjs';
 import { evaluateMatchAchievements } from './persistence.mjs';
+import {
+    BOSS_RUSH_STAGES,
+    buildDailyChallengeStages,
+    buildSurvivalEnemyCards,
+    computeNextDailyStreak,
+    getLocalDateKey,
+    resolveModeSnapshot
+} from './modes.mjs';
+import { localizeCard, localizeTrial, uiStr } from './i18n.mjs';
 
 export class GameSimulation {
     constructor(options = {}) {
@@ -35,23 +44,35 @@ export class GameSimulation {
             arcadeClears: 0,
             arcadeBestStage: 0,
             bestSurvivalWave: 0,
-            completedTrials: []
+            completedTrials: [],
+            dailyClears: 0,
+            dailyStreak: 0,
+            lastDailyDate: '',
+            dailyBestMs: 0,
+            bossRushClears: 0
         };
         if (!Array.isArray(this.careerStats.completedTrials)) {
             this.careerStats.completedTrials = [];
         }
         this.achievements = options.achievements || [];
         this.config = { ...DEFAULT_CONFIG, ...(options.config || {}) };
+        this.lang = options.lang === 'en' ? 'en' : 'tr';
 
         this.gameState = 'READY';
         this.stateBeforeMenu = 'READY';
         this.arcadeStageIndex = 0;
         this.trialIndex = 0;
+        this.dailyDateKey = options.dailyDateKey || getLocalDateKey();
+        this.dailyStages = buildDailyChallengeStages(this.dailyDateKey);
+        this.dailyStageIndex = 0;
+        this.dailyTotalElapsedMs = 0;
+        this.bossRushIndex = 0;
         this.survivalWave = 1;
         this.survivalLives = 3;
         this.trainingDummyActive = false;
         this.trainingManualWeapon = null;
         this.fastReloadHintsRemaining = 3;
+        this.netTargetSnapshot = null;
         this.blueScore = 0;
         this.redScore = 0;
         this.currentRound = 1;
@@ -106,100 +127,66 @@ export class GameSimulation {
         this.events.push(event);
     }
 
+    setLanguage(lang) {
+        this.lang = lang === 'en' ? 'en' : 'tr';
+        this.emit({ type: 'HUD_DIRTY' });
+    }
+
+    getModeInfo() {
+        return resolveModeSnapshot({
+            config: this.config,
+            arcadeStageIndex: this.arcadeStageIndex,
+            trialIndex: this.trialIndex,
+            dailyStageIndex: this.dailyStageIndex,
+            dailyStages: this.dailyStages,
+            bossRushIndex: this.bossRushIndex,
+            survivalWave: this.survivalWave,
+            trainingManualWeapon: this.trainingManualWeapon
+        });
+    }
+
     getCurrentTrial() {
         if (this.config.mode !== 'TRIALS') return null;
         return TRIAL_STAGES[this.trialIndex] || TRIAL_STAGES[0];
     }
 
+    getCurrentDailyStage() {
+        if (this.config.mode !== 'DAILY') return null;
+        return this.dailyStages[this.dailyStageIndex] || this.dailyStages[0];
+    }
+
+    getCurrentBossRushStage() {
+        if (this.config.mode !== 'BOSS_RUSH') return null;
+        return BOSS_RUSH_STAGES[this.bossRushIndex] || BOSS_RUSH_STAGES[0];
+    }
+
     getEffectiveMutator() {
-        if (this.config.mode === 'TRIALS') {
-            return this.getCurrentTrial()?.mutator || 'NONE';
-        }
-        return this.config.mutator;
+        return this.getModeInfo().mutator;
     }
 
     getEffectiveArena() {
-        if (this.config.mode === 'ARCADE') {
-            return ARCADE_STAGES[this.arcadeStageIndex]?.arena || 'CYBER';
-        }
-        if (this.config.mode === 'TRIALS') {
-            return this.getCurrentTrial()?.arena || 'CYBER';
-        }
-        if (this.config.mode === 'SURVIVAL') {
-            return SURVIVAL_ARENAS[Math.floor((this.survivalWave - 1) / 2) % SURVIVAL_ARENAS.length];
-        }
-        return this.config.arena;
+        return this.getModeInfo().arena;
     }
 
     getEffectiveWinScore() {
-        if (this.config.mode === 'ARCADE') {
-            return ARCADE_STAGES[this.arcadeStageIndex]?.winScore || 3;
-        }
-        if (this.config.mode === 'TRIALS') {
-            return this.getCurrentTrial()?.winScore || 2;
-        }
-        if (this.config.mode === 'SURVIVAL' || this.config.mode === 'TRAINING') {
-            return 999;
-        }
-        return this.config.winScore;
+        return this.getModeInfo().winScore;
     }
 
     getEffectiveDifficulty() {
-        if (this.config.mode === 'ARCADE') {
-            return ARCADE_STAGES[this.arcadeStageIndex]?.difficulty || 'SMART';
-        }
-        if (this.config.mode === 'TRIALS') {
-            return this.getCurrentTrial()?.difficulty || 'SMART';
-        }
-        if (this.config.mode === 'SURVIVAL') {
-            if (this.survivalWave % 5 === 0) return 'BOSS';
-            if (this.survivalWave <= 2) return 'ROOKIE';
-            if (this.survivalWave <= 4) return 'SMART';
-            return 'GOD';
-        }
-        return this.config.aiDifficulty;
+        return this.getModeInfo().difficulty;
     }
 
     getEffectiveWeaponMode() {
-        if (this.config.mode === 'ARCADE') {
-            return ARCADE_STAGES[this.arcadeStageIndex]?.weaponMode || 'DYNAMIC';
-        }
-        if (this.config.mode === 'TRIALS') {
-            return this.getCurrentTrial()?.weaponMode || 'PISTOL';
-        }
-        if (this.config.mode === 'TRAINING') {
-            return this.trainingManualWeapon || this.config.weaponMode;
-        }
-        if (this.config.mode === 'SURVIVAL') {
-            return this.survivalWave % 5 === 0 ? 'BOSS_ARSENAL' : this.config.weaponMode;
-        }
-        return this.config.weaponMode;
+        return this.getModeInfo().weaponMode;
     }
 
     isBossEncounter() {
-        if (this.config.mode === 'ARCADE') {
-            return Boolean(ARCADE_STAGES[this.arcadeStageIndex]?.isBoss);
-        }
-        if (this.config.mode === 'TRIALS') {
-            return Boolean(this.getCurrentTrial()?.isBoss);
-        }
-        if (this.config.mode === 'SURVIVAL') {
-            return this.survivalWave % 5 === 0;
-        }
-        return false;
+        return this.getModeInfo().isBoss;
     }
 
     applySurvivalWaveEnemySetup() {
-        const isBoss = this.survivalWave % 5 === 0;
+        const { isBoss, enemyCards } = buildSurvivalEnemyCards(this.survivalWave);
         this.redGun.isBoss = isBoss;
-        const cardPool = ['TURBO_CHAMBER', 'RICOCHET_PLUS', 'HEAVY_CALIBER', 'OPTIC_LOCK', 'FEATHER_FRAME'];
-        const cardCount = Math.min(4, Math.floor((this.survivalWave - 1) / 2));
-        const enemyCards = [];
-        for (let i = 0; i < cardCount; i++) {
-            const candidate = cardPool[(this.survivalWave + i) % cardPool.length];
-            if (!enemyCards.includes(candidate)) enemyCards.push(candidate);
-        }
-        if (isBoss && !enemyCards.includes('OPTIC_LOCK')) enemyCards.push('OPTIC_LOCK');
         this.redGun.setCards(enemyCards);
     }
 
@@ -273,7 +260,33 @@ export class GameSimulation {
         } else if (this.config.mode !== 'TRIALS' || !keepTrialStage) {
             this.trialIndex = 0;
         }
+        const keepDailyStage = Boolean(options.keepDailyStage);
+        if (options.dailyDateKey) {
+            this.dailyDateKey = options.dailyDateKey;
+            this.dailyStages = buildDailyChallengeStages(this.dailyDateKey);
+        } else if (this.config.mode === 'DAILY' && !keepDailyStage) {
+            const todayKey = getLocalDateKey();
+            if (todayKey !== this.dailyDateKey) {
+                this.dailyDateKey = todayKey;
+                this.dailyStages = buildDailyChallengeStages(todayKey);
+            }
+        }
+        if (typeof options.dailyStageIndex === 'number') {
+            this.dailyStageIndex = options.dailyStageIndex;
+        } else if (this.config.mode !== 'DAILY' || !keepDailyStage) {
+            this.dailyStageIndex = 0;
+        }
+        if (this.config.mode !== 'DAILY' || (!keepDailyStage && typeof options.dailyStageIndex !== 'number')) {
+            this.dailyTotalElapsedMs = 0;
+        }
+        const keepBossRushStage = Boolean(options.keepBossRushStage);
+        if (typeof options.bossRushIndex === 'number') {
+            this.bossRushIndex = options.bossRushIndex;
+        } else if (this.config.mode !== 'BOSS_RUSH' || !keepBossRushStage) {
+            this.bossRushIndex = 0;
+        }
 
+        this.netTargetSnapshot = null;
         this.survivalWave = 1;
         this.survivalLives = 3;
         this.blueScore = 0;
@@ -297,34 +310,31 @@ export class GameSimulation {
         this.crateSpawnTimer = 280;
         this.arenaObstacles = createArenaLayout(this.getEffectiveArena());
 
-        if (this.config.mode !== 'TRAINING' || !options.keepTrainingLoadout) {
+        if (!options.keepStageCards && (this.config.mode !== 'TRAINING' || !options.keepTrainingLoadout)) {
             this.blueGun.setCards([]);
             if (this.config.mode !== 'TRAINING') {
                 this.trainingManualWeapon = null;
             }
+        } else if (options.keepStageCards) {
+            this.blueGun.setCards([...this.blueGun.cards]);
         }
         this.blueGun.isBoss = false;
 
-        if (this.config.mode === 'ARCADE') {
-            const stage = ARCADE_STAGES[this.arcadeStageIndex] || ARCADE_STAGES[0];
-            this.redGun.isBoss = Boolean(stage.isBoss);
-            const mut = this.getEffectiveMutator();
-            const enemyCards = (stage.enemyCards || []).map(id =>
-                (mut === 'ONE_CHAMBER' && id === 'DRUM_MAG') ? 'TURBO_CHAMBER' : id
+        const modeInfo = this.getModeInfo();
+        const effectiveMutator = modeInfo.mutator;
+        if (this.config.mode === 'SURVIVAL') {
+            this.applySurvivalWaveEnemySetup();
+        } else if (modeInfo.stageObj && Array.isArray(modeInfo.stageObj.enemyCards)) {
+            this.redGun.isBoss = Boolean(modeInfo.isBoss);
+            const enemyCards = modeInfo.stageObj.enemyCards.map(id =>
+                (effectiveMutator === 'ONE_CHAMBER' && id === 'DRUM_MAG') ? 'TURBO_CHAMBER' : id
             );
             this.redGun.setCards(enemyCards);
-        } else if (this.config.mode === 'TRIALS') {
-            const trial = this.getCurrentTrial();
-            this.redGun.isBoss = Boolean(trial.isBoss);
-            this.redGun.setCards([...(trial.enemyCards || [])]);
-        } else if (this.config.mode === 'SURVIVAL') {
-            this.applySurvivalWaveEnemySetup();
         } else {
             this.redGun.isBoss = false;
             this.redGun.setCards([]);
         }
 
-        const effectiveMutator = this.getEffectiveMutator();
         this.assignRoundWeapons();
         this.blueGun.resetState(this.simTimeMs, { mutator: effectiveMutator, rng: this.rng });
         this.redGun.resetState(this.simTimeMs, { mutator: effectiveMutator, rng: this.rng });
@@ -332,17 +342,11 @@ export class GameSimulation {
         this.emit({ type: 'RESET_VISUALS', arena: this.getEffectiveArena() });
         this.emit({ type: 'HUD_DIRTY' });
 
-        const stage = this.config.mode === 'ARCADE' ? ARCADE_STAGES[this.arcadeStageIndex] : null;
+        const roundTitle = this.getRoundStageTitle();
         const trial = this.getCurrentTrial();
-        const roundTitle = stage
-            ? stage.title
-            : (trial
-                ? trial.title
-                : (this.config.mode === 'SURVIVAL'
-                    ? `DALGA ${this.survivalWave} • HAYATTA KALMA`
-                    : (this.config.mode === 'TRAINING' ? 'POLİGON • SERBEST ALAN' : 'RAUND 1')));
-        const activeSub = trial
-            ? trial.desc
+        const localizedTrial = trial ? localizeTrial(trial, this.lang) : null;
+        const activeSub = localizedTrial
+            ? localizedTrial.desc
             : `${this.blueGun.weapon.name} vs ${this.redGun.weapon.name}`;
 
         if (startImmediately) {
@@ -364,30 +368,53 @@ export class GameSimulation {
             this.emit({
                 type: 'BANNER',
                 title: roundTitle,
-                subtitle: 'BAŞLAMAK İÇİN TIKLA VEYA ATEŞ TUŞUNA BAS',
+                subtitle: this.lang === 'en' ? 'CLICK OR PRESS FIRE TO START' : 'BAŞLAMAK İÇİN TIKLA VEYA ATEŞ TUŞUNA BAS',
                 color: this.isBossEncounter() ? '#f43f5e' : '#38bdf8',
                 duration: null
             });
         }
     }
 
+    getRoundStageTitle(startMode = false) {
+        if (this.config.mode === 'ARCADE') {
+            const stage = ARCADE_STAGES[this.arcadeStageIndex] || ARCADE_STAGES[0];
+            return stage.title;
+        }
+        if (this.config.mode === 'TRIALS') {
+            const tr = localizeTrial(this.getCurrentTrial(), this.lang);
+            return tr ? tr.title : `${uiStr('trialWord', this.lang)} 1`;
+        }
+        if (this.config.mode === 'DAILY') {
+            const dl = this.getCurrentDailyStage();
+            return this.lang === 'en' ? dl.titleEn : dl.title;
+        }
+        if (this.config.mode === 'BOSS_RUSH') {
+            const br = this.getCurrentBossRushStage();
+            return this.lang === 'en' ? br.titleEn : br.title;
+        }
+        if (this.config.mode === 'SURVIVAL') {
+            const waveTxt = `${uiStr('waveWord', this.lang)} ${this.survivalWave}`;
+            if (startMode && this.isBossEncounter()) {
+                return `BOSS ${waveTxt}`;
+            }
+            return `${waveTxt} • ${this.lang === 'en' ? 'SURVIVAL' : 'HAYATTA KALMA'}`;
+        }
+        if (this.config.mode === 'TRAINING') {
+            return this.lang === 'en' ? 'SHOOTING RANGE • FREE PLAY' : 'POLİGON • SERBEST ALAN';
+        }
+        return `${uiStr('roundWord', this.lang)} ${this.currentRound}`;
+    }
+
     startFromReady() {
         if (this.gameState !== 'READY') return false;
         this.gameState = 'PLAYING';
         this.stateBeforeMenu = 'PLAYING';
-        const stage = this.config.mode === 'ARCADE' ? ARCADE_STAGES[this.arcadeStageIndex] : null;
         const trial = this.getCurrentTrial();
-        const title = stage
-            ? stage.title
-            : (trial
-                ? trial.title
-                : (this.config.mode === 'SURVIVAL'
-                    ? `DALGA ${this.survivalWave}`
-                    : (this.config.mode === 'TRAINING' ? 'POLİGON AKTİF' : `RAUND ${this.currentRound}`)));
+        const localizedTrial = trial ? localizeTrial(trial, this.lang) : null;
         this.emit({
             type: 'BANNER',
-            title,
-            subtitle: trial ? trial.desc : `${this.blueGun.weapon.name} vs ${this.redGun.weapon.name}`,
+            title: this.getRoundStageTitle(true),
+            subtitle: localizedTrial ? localizedTrial.desc : `${this.blueGun.weapon.name} vs ${this.redGun.weapon.name}`,
             color: this.isBossEncounter() ? '#f43f5e' : '#38bdf8',
             duration: trial ? 2000 : 1300
         });
@@ -418,12 +445,13 @@ export class GameSimulation {
             if (isBlue && this.fastReloadHintsRemaining > 0) {
                 this.fastReloadHintsRemaining--;
             }
+            const en = this.lang === 'en';
             this.emit({ type: 'SFX', name: 'FAST_RELOAD' });
             this.emit({
                 type: 'CALLOUT',
                 x: gun.x + gun.w / 2,
                 y: gun.y - 22,
-                text: 'HIZLI DOLUM!',
+                text: en ? 'FAST RELOAD!' : 'HIZLI DOLUM!',
                 color: '#10b981',
                 scale: 0.92
             });
@@ -433,7 +461,7 @@ export class GameSimulation {
                     type: 'CALLOUT',
                     x: gun.x + gun.w / 2,
                     y: gun.y - 44,
-                    text: 'SİNERJİ: SERİ ATIŞ!',
+                    text: en ? 'SYNERGY: RAPID FIRE!' : 'SİNERJİ: SERİ ATIŞ!',
                     color: '#34d399',
                     scale: 0.9
                 });
@@ -577,7 +605,7 @@ export class GameSimulation {
                 type: 'CALLOUT',
                 x: gun.x + gun.w / 2,
                 y: gun.y - 22,
-                text: 'KRİTİK MERMİ!',
+                text: this.lang === 'en' ? 'CRIT ROUND!' : 'KRİTİK MERMİ!',
                 color: '#f59e0b',
                 scale: 0.95
             });
@@ -618,7 +646,7 @@ export class GameSimulation {
                     type: 'CALLOUT',
                     x: gun.x + gun.w / 2,
                     y: gun.y - 16,
-                    text: 'ŞARJÖR DOLU',
+                    text: this.lang === 'en' ? 'RELOADED' : 'ŞARJÖR DOLU',
                     color: gun.color,
                     scale: 0.85
                 });
@@ -735,23 +763,24 @@ export class GameSimulation {
         this.emit({ type: 'SFX', name: 'POWERUP' });
         this.emit({ type: 'SHOCKWAVE', x: crate.x + crate.w / 2, y: crate.y + crate.h / 2, radius: 70, color: gun.color });
 
+        const en = this.lang === 'en';
         if (crate.type === 'SHIELD') {
             gun.hasShield = true;
-            this.emit({ type: 'CALLOUT', x: gun.x + gun.w / 2, y: gun.y - 24, text: '+ENERJİ KALKANI', color: '#38bdf8', scale: 1.05 });
+            this.emit({ type: 'CALLOUT', x: gun.x + gun.w / 2, y: gun.y - 24, text: en ? '+ENERGY SHIELD' : '+ENERJİ KALKANI', color: '#38bdf8', scale: 1.05 });
         } else if (crate.type === 'LASER') {
             gun.laserTimer = 420;
-            this.emit({ type: 'CALLOUT', x: gun.x + gun.w / 2, y: gun.y - 24, text: '+LAZER NİŞANGAH', color: '#10b981', scale: 1.05 });
+            this.emit({ type: 'CALLOUT', x: gun.x + gun.w / 2, y: gun.y - 24, text: en ? '+LASER SIGHT' : '+LAZER NİŞANGAH', color: '#10b981', scale: 1.05 });
         } else if (crate.type === 'OVERCHARGE') {
             gun.overchargeTimer = 260;
             gun.isReloading = false;
             gun.ammo = gun.getEffectiveMaxAmmo(this.getEffectiveMutator());
-            this.emit({ type: 'CALLOUT', x: gun.x + gun.w / 2, y: gun.y - 24, text: '+SERİ ATIŞ', color: '#f43f5e', scale: 1.05 });
+            this.emit({ type: 'CALLOUT', x: gun.x + gun.w / 2, y: gun.y - 24, text: en ? '+RAPID FIRE' : '+SERİ ATIŞ', color: '#f43f5e', scale: 1.05 });
         } else if (crate.type === 'GIANT_AMMO') {
             gun.giantAmmoTimer = 360;
-            this.emit({ type: 'CALLOUT', x: gun.x + gun.w / 2, y: gun.y - 24, text: '+DEV MERMİ', color: '#f59e0b', scale: 1.05 });
+            this.emit({ type: 'CALLOUT', x: gun.x + gun.w / 2, y: gun.y - 24, text: en ? '+GIANT ROUND' : '+DEV MERMİ', color: '#f59e0b', scale: 1.05 });
         } else if (crate.type === 'SPEED_BOOST') {
             gun.speedBoostTimer = 360;
-            this.emit({ type: 'CALLOUT', x: gun.x + gun.w / 2, y: gun.y - 24, text: '+TURBO HIZ', color: '#22d3ee', scale: 1.05 });
+            this.emit({ type: 'CALLOUT', x: gun.x + gun.w / 2, y: gun.y - 24, text: en ? '+TURBO SPEED' : '+TURBO HIZ', color: '#22d3ee', scale: 1.05 });
         } else {
             const chosen = CRATE_POWER_WEAPONS[Math.floor(this.rng() * CRATE_POWER_WEAPONS.length)];
             gun.assignWeapon(chosen, this.getEffectiveMutator());
@@ -806,6 +835,7 @@ export class GameSimulation {
         }
 
         // Splash vs enemy (occluded by steel bumpers)
+        const en = this.lang === 'en';
         const enemy = shooterIsBlue ? this.redGun : this.blueGun;
         if (!skipDirectTarget && this.gameState === 'PLAYING' && enemy.alive && enemy.spawnProtectTimer <= 0) {
             const ecx = enemy.x + enemy.w / 2;
@@ -813,13 +843,15 @@ export class GameSimulation {
             const dist = Math.hypot(ecx - x, ecy - y);
             if (dist <= radius && !this.isBlastBlockedByBumper(x, y, ecx, ecy)) {
                 if (dist <= radius * 0.62) {
-                    const label = isBarrelBlast ? 'VARİL PATLAMASI!' : 'PATLAMA İMHASI!';
+                    const label = isBarrelBlast
+                        ? (en ? 'BARREL BLAST!' : 'VARİL PATLAMASI!')
+                        : (en ? 'BLAST KO!' : 'PATLAMA İMHASI!');
                     this.damageOrKillGun(enemy, shooterIsBlue, label, (ecx >= x ? 1 : -1) * 7, isRicochet, sourceWeaponId, isBarrelBlast);
                 } else {
                     const angle = Math.atan2(ecy - y, ecx - x);
                     enemy.vx += Math.cos(angle) * 7.5;
                     enemy.vy += Math.sin(angle) * 7.5 - 3;
-                    this.emit({ type: 'CALLOUT', x: ecx, y: enemy.y - 18, text: 'ŞOK DALGASI!', color: '#fb923c', scale: 0.92 });
+                    this.emit({ type: 'CALLOUT', x: ecx, y: enemy.y - 18, text: en ? 'SHOCKWAVE!' : 'ŞOK DALGASI!', color: '#fb923c', scale: 0.92 });
                 }
             }
         }
@@ -838,7 +870,7 @@ export class GameSimulation {
                     self.hasShield = false;
                     self.spawnProtectTimer = Math.max(self.spawnProtectTimer, 18);
                     this.emit({ type: 'SFX', name: 'SHIELD_BREAK' });
-                    this.emit({ type: 'CALLOUT', x: scx, y: self.y - 18, text: 'KENDİ ŞOKUN!', color: '#fb923c', scale: 0.9 });
+                    this.emit({ type: 'CALLOUT', x: scx, y: self.y - 18, text: en ? 'SELF SHOCK!' : 'KENDİ ŞOKUN!', color: '#fb923c', scale: 0.9 });
                     this.emit({ type: 'HUD_DIRTY' });
                 }
             }
@@ -879,6 +911,7 @@ export class GameSimulation {
         if (this.gameState !== 'PLAYING' || !target.alive || target.spawnProtectTimer > 0) return;
 
         if (target.hasShield) {
+            const en = this.lang === 'en';
             target.hasShield = false;
             target.vx = pushVx;
             target.vy = -5.0;
@@ -887,12 +920,12 @@ export class GameSimulation {
             this.triggerHitStop(55);
             this.emit({ type: 'SHAKE', amount: 8 });
             this.emit({ type: 'SHOCKWAVE', x: target.x + target.w / 2, y: target.y + target.h / 2, radius: 75, color: '#38bdf8' });
-            this.emit({ type: 'CALLOUT', x: target.x + target.w / 2, y: target.y - 20, text: 'KALKAN KIRILDI!', color: '#38bdf8', scale: 1.05 });
+            this.emit({ type: 'CALLOUT', x: target.x + target.w / 2, y: target.y - 20, text: en ? 'SHIELD BROKEN!' : 'KALKAN KIRILDI!', color: '#38bdf8', scale: 1.05 });
 
             const attacker = killerIsBlue ? this.blueGun : this.redGun;
             if (attacker.alive && attacker.mods.vampiricShield && !attacker.hasShield) {
                 attacker.hasShield = true;
-                this.emit({ type: 'CALLOUT', x: attacker.x + attacker.w / 2, y: attacker.y - 26, text: '+VAMPİRİK KALKAN!', color: '#34d399', scale: 0.92 });
+                this.emit({ type: 'CALLOUT', x: attacker.x + attacker.w / 2, y: attacker.y - 26, text: en ? '+VAMPIRIC SHIELD!' : '+VAMPİRİK KALKAN!', color: '#34d399', scale: 0.92 });
             }
             this.emit({ type: 'HUD_DIRTY' });
             return;
@@ -992,14 +1025,17 @@ export class GameSimulation {
                     const clashX = (b1PrevCx + (b1Cx - b1PrevCx) * parry.t + b2.prevX + b2.w / 2 + ((b2.x - b2.prevX) * parry.t)) * 0.5;
                     const clashY = (b1PrevCy + (b1Cy - b1PrevCy) * parry.t + b2.prevY + b2.h / 2 + ((b2.y - b2.prevY) * parry.t)) * 0.5;
 
+                    const en = this.lang === 'en';
                     this.emit({ type: 'SFX', name: 'PARRY', combo: this.parryCombo });
                     this.triggerHitStop(45);
                     this.emit({ type: 'SHAKE', amount: 6 + Math.min(6, this.parryCombo * 2) });
                     this.emit({ type: 'SPARKS', x: clashX, y: clashY, count: 18 + this.parryCombo * 3, color: '#fde047', speed: 7 });
                     this.emit({ type: 'SHOCKWAVE', x: clashX, y: clashY, radius: 58 + this.parryCombo * 12, color: '#fde047' });
                     const label = crushWinner
-                        ? 'EZİCİ ÇARPIŞMA!'
-                        : (this.parryCombo >= 2 ? `${this.parryCombo}x PARRY SERİSİ!` : 'MERMİ ÇARPIŞMASI!');
+                        ? (en ? 'CRUSHING CLASH!' : 'EZİCİ ÇARPIŞMA!')
+                        : (this.parryCombo >= 2
+                            ? (en ? `${this.parryCombo}x PARRY STREAK!` : `${this.parryCombo}x PARRY SERİSİ!`)
+                            : (en ? 'BULLET CLASH!' : 'MERMİ ÇARPIŞMASI!'));
                     this.emit({ type: 'CALLOUT', x: clashX, y: clashY - 14, text: label, color: '#fde047', scale: this.parryCombo >= 2 ? 1.15 : 1.0 });
 
                     if (!b1.active && b1.empRadius > 0) this.triggerEmpPulse(clashX, clashY, b1.empRadius, b1.isBlue);
@@ -1009,12 +1045,12 @@ export class GameSimulation {
 
                     if (this.blueGun.alive && this.blueGun.mods.vampiricShield && !this.blueGun.hasShield) {
                         this.blueGun.hasShield = true;
-                        this.emit({ type: 'CALLOUT', x: this.blueGun.x + this.blueGun.w / 2, y: this.blueGun.y - 26, text: '+VAMPİRİK KALKAN!', color: '#34d399', scale: 0.9 });
+                        this.emit({ type: 'CALLOUT', x: this.blueGun.x + this.blueGun.w / 2, y: this.blueGun.y - 26, text: en ? '+VAMPIRIC SHIELD!' : '+VAMPİRİK KALKAN!', color: '#34d399', scale: 0.9 });
                         this.emit({ type: 'HUD_DIRTY' });
                     }
                     if (this.redGun.alive && this.redGun.mods.vampiricShield && !this.redGun.hasShield) {
                         this.redGun.hasShield = true;
-                        this.emit({ type: 'CALLOUT', x: this.redGun.x + this.redGun.w / 2, y: this.redGun.y - 26, text: '+VAMPİRİK KALKAN!', color: '#34d399', scale: 0.9 });
+                        this.emit({ type: 'CALLOUT', x: this.redGun.x + this.redGun.w / 2, y: this.redGun.y - 26, text: en ? '+VAMPIRIC SHIELD!' : '+VAMPİRİK KALKAN!', color: '#34d399', scale: 0.9 });
                         this.emit({ type: 'HUD_DIRTY' });
                     }
 
@@ -1222,7 +1258,7 @@ export class GameSimulation {
                             type: 'CALLOUT',
                             x: target.x + target.w / 2,
                             y: target.y - 22,
-                            text: 'SEKTİRME ŞART!',
+                            text: this.lang === 'en' ? 'RICOCHET ONLY!' : 'SEKTİRME ŞART!',
                             color: '#fbbf24',
                             scale: 0.95
                         });
@@ -1230,9 +1266,10 @@ export class GameSimulation {
                     }
 
                     b.active = false;
+                    const en = this.lang === 'en';
                     const callout = b.isCrit
-                        ? 'KRİTİK İMHA!'
-                        : (isRicochet ? 'SEKMELİ İSABET!' : 'TAM İSABET!');
+                        ? (en ? 'CRITICAL HIT!' : 'KRİTİK İMHA!')
+                        : (isRicochet ? (en ? 'RICOCHET HIT!' : 'SEKMELİ İSABET!') : (en ? 'DIRECT HIT!' : 'TAM İSABET!'));
 
                     if (b.empRadius > 0) {
                         this.triggerEmpPulse(hitX, hitY, b.empRadius, b.isBlue);
@@ -1264,20 +1301,21 @@ export class GameSimulation {
                     b.nearMissTriggered = true;
                     this.matchStats.nearMisses[target.isBlue ? 'blue' : 'red']++;
                     this.triggerSlowMo(0.42, 190);
-                    this.emit({ type: 'CALLOUT', x: tcx, y: target.y - 22, text: 'KIL PAYI!', color: '#e2e8f0', scale: 0.88 });
+                    this.emit({ type: 'CALLOUT', x: tcx, y: target.y - 22, text: this.lang === 'en' ? 'NEAR MISS!' : 'KIL PAYI!', color: '#e2e8f0', scale: 0.88 });
                 }
             }
         }
     }
 
     handleRoundPointScored(blueWonRound) {
+        const en = this.lang === 'en';
         if (this.config.mode === 'TRAINING') {
             this.gameState = 'ROUND_OVER';
             this.roundEndCountdownMs = 750;
             this.emit({
                 type: 'BANNER',
-                title: blueWonRound ? 'HEDEF VURULDU' : 'DUMANLI İSABET',
-                subtitle: 'POLİGON YENİLENİYOR...',
+                title: blueWonRound ? (en ? 'TARGET HIT' : 'HEDEF VURULDU') : (en ? 'SMOKE HIT' : 'DUMANLI İSABET'),
+                subtitle: en ? 'RESETTING RANGE...' : 'POLİGON YENİLENİYOR...',
                 color: blueWonRound ? '#38bdf8' : '#f43f5e',
                 duration: 750
             });
@@ -1292,16 +1330,20 @@ export class GameSimulation {
             if (blueWonRound) {
                 this.emit({
                     type: 'BANNER',
-                    title: `DALGA ${this.survivalWave} TEMİZLENDİ!`,
-                    subtitle: `KALAN CAN: ${this.survivalLives}`,
+                    title: en ? `WAVE ${this.survivalWave} CLEARED!` : `DALGA ${this.survivalWave} TEMİZLENDİ!`,
+                    subtitle: en ? `LIVES LEFT: ${this.survivalLives}` : `KALAN CAN: ${this.survivalLives}`,
                     color: '#10b981',
                     duration: 1100
                 });
             } else {
                 this.emit({
                     type: 'BANNER',
-                    title: this.survivalLives > 0 ? 'İSABET ALDIN!' : 'SON CAN KAYBEDİLDİ',
-                    subtitle: this.survivalLives > 0 ? `KALAN CAN: ${this.survivalLives}` : `${this.survivalWave}. DALGADA DÜŞTÜN`,
+                    title: this.survivalLives > 0
+                        ? (en ? 'YOU WERE HIT!' : 'İSABET ALDIN!')
+                        : (en ? 'LAST LIFE LOST' : 'SON CAN KAYBEDİLDİ'),
+                    subtitle: this.survivalLives > 0
+                        ? (en ? `LIVES LEFT: ${this.survivalLives}` : `KALAN CAN: ${this.survivalLives}`)
+                        : (en ? `FELL AT WAVE ${this.survivalWave}` : `${this.survivalWave}. DALGADA DÜŞTÜN`),
                     color: '#f43f5e',
                     duration: 1100
                 });
@@ -1312,8 +1354,10 @@ export class GameSimulation {
         const winScore = this.getEffectiveWinScore();
         if (this.blueScore < winScore && this.redScore < winScore) {
             const scorerName = blueWonRound
-                ? 'MAVİ NİŞANCI PUAN ALDI'
-                : (this.config.mode === 'PVP' ? 'KIRMIZI NİŞANCI PUAN ALDI' : 'YAPAY ZEKA PUAN ALDI');
+                ? (en ? 'BLUE DUELIST SCORED' : 'MAVİ NİŞANCI PUAN ALDI')
+                : ((this.config.mode === 'PVP' || this.config.mode === 'P2P')
+                    ? (en ? 'RED DUELIST SCORED' : 'KIRMIZI NİŞANCI PUAN ALDI')
+                    : (en ? 'AI OPPONENT SCORED' : 'YAPAY ZEKA PUAN ALDI'));
             this.emit({
                 type: 'BANNER',
                 title: `${this.blueScore} - ${this.redScore}`,
@@ -1325,8 +1369,9 @@ export class GameSimulation {
     }
 
     advanceAfterRoundOver() {
+        const en = this.lang === 'en';
         if (this.config.mode === 'TRAINING') {
-            this.startNextRound('POLİGON HAZIR');
+            this.startNextRound(en ? 'RANGE READY' : 'POLİGON HAZIR');
             return;
         }
 
@@ -1342,17 +1387,17 @@ export class GameSimulation {
                     const cards = drawRandomCards(3, this.blueGun.cards, this.rng, this.getEffectiveMutator());
                     this.pendingCardDraft = {
                         recipientSide: 'blue',
-                        recipientLabel: `DALGA ${this.survivalWave} ÖDÜLÜ`,
+                        recipientLabel: en ? `WAVE ${this.survivalWave} REWARD` : `DALGA ${this.survivalWave} ÖDÜLÜ`,
                         cards
                     };
                     this.gameState = 'CARD_DRAFT';
                     this.emit({ type: 'CARD_DRAFT_OPEN', draft: this.pendingCardDraft });
                     return;
                 }
-                this.startNextRound(`DALGA ${this.survivalWave}`);
+                this.startNextRound(en ? `WAVE ${this.survivalWave}` : `DALGA ${this.survivalWave}`);
                 return;
             }
-            this.startNextRound(`TEKRAR • KALAN CAN: ${this.survivalLives}`);
+            this.startNextRound(en ? `RETRY • LIVES LEFT: ${this.survivalLives}` : `TEKRAR • KALAN CAN: ${this.survivalLives}`);
             return;
         }
 
@@ -1375,15 +1420,16 @@ export class GameSimulation {
                     if (recipientGun.mods.activeSynergies.length > prevSynCount) {
                         this.emit({ type: 'SFX', name: 'SYNERGY_UNLOCK' });
                     }
-                    this.startNextRound(`AI KART SEÇTİ: ${aiChoice.name.toUpperCase()}`);
+                    const locAiCard = localizeCard(aiChoice, this.lang);
+                    this.startNextRound(`${this.lang === 'en' ? 'AI PICKED' : 'AI KART SEÇTİ'}: ${locAiCard.name.toUpperCase()}`);
                     return;
                 }
             } else {
                 this.pendingCardDraft = {
                     recipientSide: loserSide,
                     recipientLabel: loserSide === 'blue'
-                        ? ((this.config.mode === 'PVP' || this.config.mode === 'P2P') ? 'MAVİ NİŞANCI (P1)' : 'SENİN YÜKSELTME KARTIN')
-                        : 'KIRMIZI NİŞANCI (P2)',
+                        ? ((this.config.mode === 'PVP' || this.config.mode === 'P2P') ? uiStr('bluePlayerName', this.lang) : uiStr('draftHeadline', this.lang))
+                        : uiStr('redPlayerName', this.lang),
                     cards
                 };
                 this.gameState = 'CARD_DRAFT';
@@ -1404,10 +1450,13 @@ export class GameSimulation {
         const prevSynCount = targetGun.mods.activeSynergies.length;
         targetGun.addCard(card.id);
         const synergyUnlocked = targetGun.mods.activeSynergies.length > prevSynCount;
+        const locCard = localizeCard(card, this.lang);
         this.pendingCardDraft = null;
         this.emit({ type: 'SFX', name: synergyUnlocked ? 'SYNERGY_UNLOCK' : 'CARD_PICK' });
         this.emit({ type: 'CARD_DRAFT_CLOSE' });
-        this.startNextRound(synergyUnlocked ? `SİNERJİ AÇILDI + ${card.name.toUpperCase()}!` : `${card.name.toUpperCase()} AKTİF!`);
+        const synPrefix = this.lang === 'en' ? 'SYNERGY UNLOCKED + ' : 'SİNERJİ AÇILDI + ';
+        const activeSuffix = this.lang === 'en' ? ' ACTIVE!' : ' AKTİF!';
+        this.startNextRound(synergyUnlocked ? `${synPrefix}${locCard.name.toUpperCase()}!` : `${locCard.name.toUpperCase()}${activeSuffix}`);
         return true;
     }
 
@@ -1433,15 +1482,9 @@ export class GameSimulation {
         this.emit({ type: 'CLEAR_KILL_FOCUS' });
         this.emit({ type: 'RESET_VISUALS', arena: this.getEffectiveArena() });
         this.emit({ type: 'HUD_DIRTY' });
-        const trial = this.getCurrentTrial();
-        const title = trial
-            ? trial.title
-            : (this.config.mode === 'SURVIVAL'
-                ? (this.isBossEncounter() ? `BOSS DALGASI • DALGA ${this.survivalWave}` : `DALGA ${this.survivalWave}`)
-                : (this.config.mode === 'TRAINING' ? 'POLİGON • SERBEST ALAN' : `RAUND ${this.currentRound}`));
         this.emit({
             type: 'BANNER',
-            title,
+            title: this.getRoundStageTitle(true),
             subtitle: extraSubtitle || `${this.blueGun.weapon.name} vs ${this.redGun.weapon.name}`,
             color: this.isBossEncounter() ? '#f43f5e' : '#f8fafc',
             duration: 1200
@@ -1500,6 +1543,40 @@ export class GameSimulation {
             this.emit({ type: 'SFX', name: 'TRIAL_CLEAR' });
         }
 
+        let dailyHasNext = false;
+        let completedDaily = false;
+        if (this.config.mode === 'DAILY' && blueWon) {
+            if (this.dailyStageIndex < this.dailyStages.length - 1) {
+                dailyHasNext = true;
+            } else {
+                completedDaily = true;
+                this.careerStats.dailyClears = (this.careerStats.dailyClears || 0) + 1;
+                this.careerStats.dailyStreak = computeNextDailyStreak(
+                    this.careerStats.lastDailyDate,
+                    this.careerStats.dailyStreak,
+                    this.dailyDateKey
+                );
+                this.careerStats.lastDailyDate = this.dailyDateKey;
+                const runMs = Math.max(1, Math.round(this.dailyTotalElapsedMs));
+                if (!this.careerStats.dailyBestMs || runMs < this.careerStats.dailyBestMs) {
+                    this.careerStats.dailyBestMs = runMs;
+                }
+            }
+            this.emit({ type: 'SFX', name: 'TRIAL_CLEAR' });
+        }
+
+        let bossRushHasNext = false;
+        let bossRushWonTournament = false;
+        if (this.config.mode === 'BOSS_RUSH' && blueWon) {
+            if (this.bossRushIndex < BOSS_RUSH_STAGES.length - 1) {
+                bossRushHasNext = true;
+            } else {
+                bossRushWonTournament = true;
+                this.careerStats.bossRushClears = (this.careerStats.bossRushClears || 0) + 1;
+            }
+            this.emit({ type: 'SFX', name: 'TRIAL_CLEAR' });
+        }
+
         const stateForAch = { careerStats: this.careerStats, achievements: this.achievements };
         const newlyUnlocked = evaluateMatchAchievements(stateForAch, {
             mode: this.config.mode,
@@ -1513,7 +1590,9 @@ export class GameSimulation {
             ruleMode: this.config.ruleMode,
             arcadeWonTournament,
             survivalWave: isSurvival ? this.survivalWave : 0,
-            blueCardsCount: this.blueGun.cards.length
+            blueCardsCount: this.blueGun.cards.length,
+            completedDaily,
+            bossRushWonTournament
         });
         this.achievements = stateForAch.achievements;
         this.onPersist();
@@ -1530,6 +1609,14 @@ export class GameSimulation {
             trialIndex: this.trialIndex,
             trialHasNext,
             completedAllTrials,
+            dailyDateKey: this.dailyDateKey,
+            dailyStageIndex: this.dailyStageIndex,
+            dailyHasNext,
+            completedDaily,
+            dailyTotalElapsedMs: Math.round(this.dailyTotalElapsedMs),
+            bossRushIndex: this.bossRushIndex,
+            bossRushHasNext,
+            bossRushWonTournament,
             newlyUnlocked
         };
 
@@ -1552,6 +1639,35 @@ export class GameSimulation {
         if (this.trialIndex < TRIAL_STAGES.length - 1) {
             this.trialIndex++;
             this.restartMatch(true, { keepTrialStage: true, trialIndex: this.trialIndex });
+            return true;
+        }
+        return false;
+    }
+
+    advanceDailyStage() {
+        if (this.config.mode !== 'DAILY') return false;
+        if (this.dailyStageIndex < this.dailyStages.length - 1) {
+            this.dailyStageIndex++;
+            this.restartMatch(true, {
+                keepDailyStage: true,
+                dailyStageIndex: this.dailyStageIndex,
+                dailyDateKey: this.dailyDateKey,
+                keepStageCards: true
+            });
+            return true;
+        }
+        return false;
+    }
+
+    advanceBossRushStage() {
+        if (this.config.mode !== 'BOSS_RUSH') return false;
+        if (this.bossRushIndex < BOSS_RUSH_STAGES.length - 1) {
+            this.bossRushIndex++;
+            this.restartMatch(true, {
+                keepBossRushStage: true,
+                bossRushIndex: this.bossRushIndex,
+                keepStageCards: true
+            });
             return true;
         }
         return false;
@@ -1601,12 +1717,15 @@ export class GameSimulation {
     }
 
     toggleTrainingDummyAi(forceState = null) {
+        const en = this.lang === 'en';
         this.trainingDummyActive = forceState === null ? !this.trainingDummyActive : Boolean(forceState);
         this.emit({
             type: 'CALLOUT',
             x: this.redGun.x + this.redGun.w / 2,
             y: this.redGun.y - 24,
-            text: this.trainingDummyActive ? 'BOT ATIŞ: AÇIK' : 'BOT ATIŞ: PASİF',
+            text: this.trainingDummyActive
+                ? (en ? 'BOT FIRE: ON' : 'BOT ATIŞ: AÇIK')
+                : (en ? 'BOT FIRE: OFF' : 'BOT ATIŞ: PASİF'),
             color: this.trainingDummyActive ? '#f43f5e' : '#94a3b8',
             scale: 0.95
         });
@@ -1618,7 +1737,7 @@ export class GameSimulation {
         if (this.config.mode !== 'SURVIVAL' || this.gameState !== 'GAMEOVER') return false;
         if (this.survivalLives > 0) return false;
         this.survivalLives = 1;
-        this.startNextRound(`SON ŞANS • DALGA ${this.survivalWave}`);
+        this.startNextRound(this.lang === 'en' ? `LAST CHANCE • WAVE ${this.survivalWave}` : `SON ŞANS • DALGA ${this.survivalWave}`);
         return true;
     }
 
@@ -1712,15 +1831,17 @@ export class GameSimulation {
         };
     }
 
-    applyNetworkSnapshot(snap) {
+    applyNetworkState(snap, includeTransform = true) {
         if (!snap) return;
         const applyGun = (gun, src) => {
             if (!src) return;
-            gun.x = src.x;
-            gun.y = src.y;
+            if (includeTransform) {
+                gun.x = src.x;
+                gun.y = src.y;
+                gun.angle = src.angle;
+            }
             gun.vx = src.vx;
             gun.vy = src.vy;
-            gun.angle = src.angle;
             gun.facing = src.facing;
             gun.alive = src.alive;
             gun.ammo = src.ammo;
@@ -1759,6 +1880,51 @@ export class GameSimulation {
         }));
         this.arenaObstacles = (snap.arenaObstacles || []).map(o => ({ ...o }));
         this.supplyCrates = (snap.supplyCrates || []).map(c => ({ ...c, active: true }));
+    }
+
+    applyNetworkSnapshot(snap) {
+        this.applyNetworkState(snap, true);
+    }
+
+    queueNetworkSnapshot(snap) {
+        if (!snap) return;
+        const distBlue = snap.blueGun ? Math.hypot(snap.blueGun.x - this.blueGun.x, snap.blueGun.y - this.blueGun.y) : 0;
+        const distRed = snap.redGun ? Math.hypot(snap.redGun.x - this.redGun.x, snap.redGun.y - this.redGun.y) : 0;
+
+        const forceSnap = !this.netTargetSnapshot
+            || snap.currentRound !== this.currentRound
+            || (!this.blueGun.alive && snap.blueGun && snap.blueGun.alive)
+            || (!this.redGun.alive && snap.redGun && snap.redGun.alive)
+            || distBlue > 160
+            || distRed > 160;
+
+        this.netTargetSnapshot = snap;
+        this.applyNetworkState(snap, forceSnap);
+    }
+
+    interpolateNetworkState(alpha = 0.3) {
+        const snap = this.netTargetSnapshot;
+        if (!snap) return;
+        const blend = clampValue(alpha, 0.05, 1.0);
+        const lerpAngle = (a, b, t) => {
+            const diff = Math.atan2(Math.sin(b - a), Math.cos(b - a));
+            return a + diff * t;
+        };
+        const blendGun = (gun, target) => {
+            if (!target) return;
+            const d = Math.hypot(target.x - gun.x, target.y - gun.y);
+            if (d > 160) {
+                gun.x = target.x;
+                gun.y = target.y;
+                gun.angle = target.angle;
+                return;
+            }
+            gun.x += (target.x - gun.x) * blend;
+            gun.y += (target.y - gun.y) * blend;
+            gun.angle = lerpAngle(gun.angle, target.angle, blend);
+        };
+        blendGun(this.blueGun, snap.blueGun);
+        blendGun(this.redGun, snap.redGun);
     }
 
     updateObstacles(dt, bounds) {
@@ -1803,14 +1969,18 @@ export class GameSimulation {
 
         if (this.gameState === 'PLAYING' && this.config.mode !== 'TRAINING') {
             this.roundElapsedMs += rawDeltaMs * this.timeScale;
+            if (this.config.mode === 'DAILY') {
+                this.dailyTotalElapsedMs += rawDeltaMs * this.timeScale;
+            }
             const sdStart = this.getEffectiveMutator() === 'FAST_SUDDEN' ? 10000 : SUDDEN_DEATH_START_MS;
             if (!this.suddenDeathAnnounced && this.roundElapsedMs >= sdStart) {
+                const en = this.lang === 'en';
                 this.suddenDeathAnnounced = true;
                 this.emit({ type: 'SHAKE', amount: 6 });
                 this.emit({
                     type: 'BANNER',
-                    title: 'DARALAN ALAN!',
-                    subtitle: 'DUVARLAR KAPANMAYA BAŞLADI',
+                    title: en ? 'SHRINKING ARENA!' : 'DARALAN ALAN!',
+                    subtitle: en ? 'WALLS CLOSING IN' : 'DUVARLAR KAPANMAYA BAŞLADI',
                     color: '#f43f5e',
                     duration: 1400
                 });
@@ -1874,7 +2044,7 @@ export class GameSimulation {
                 if (ev.type === 'BOOMERANG') {
                     this.emit({ type: 'SFX', name: 'FAST_RELOAD' });
                     this.emit({ type: 'SPARKS', x: ev.x, y: ev.y, count: 10, color: '#c084fc', speed: 5.2 });
-                    this.emit({ type: 'CALLOUT', x: ev.x, y: ev.y - 14, text: 'BUMERANG!', color: '#c084fc', scale: 0.88 });
+                    this.emit({ type: 'CALLOUT', x: ev.x, y: ev.y - 14, text: this.lang === 'en' ? 'BOOMERANG!' : 'BUMERANG!', color: '#c084fc', scale: 0.88 });
                 } else if (ev.type === 'RICOCHET') {
                     this.emit({ type: 'SFX', name: 'RICOCHET' });
                     this.emit({ type: 'SPARKS', x: ev.x, y: ev.y, count: 8, color: '#fde047', speed: 5 });
@@ -1882,7 +2052,7 @@ export class GameSimulation {
                         this.emit({ type: 'SHOCKWAVE', x: ev.x, y: ev.y, radius: 42, color: '#fb923c' });
                     }
                     if (!ev.silentBanner) {
-                        this.emit({ type: 'CALLOUT', x: ev.x, y: ev.y - 12, text: 'SEKME!', color: '#fde047', scale: 0.8 });
+                        this.emit({ type: 'CALLOUT', x: ev.x, y: ev.y - 12, text: this.lang === 'en' ? 'RICOCHET!' : 'SEKME!', color: '#fde047', scale: 0.8 });
                     }
                     if (b.empRadius > 0) this.triggerEmpPulse(ev.x, ev.y, b.empRadius, b.isBlue);
                 } else {

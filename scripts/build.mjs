@@ -11,7 +11,9 @@ const MAX_BUNDLE_BYTES = 500 * 1024;
 
 const MODULE_ORDER = [
     'src/core/constants.mjs',
+    'src/core/i18n.mjs',
     'src/core/geometry.mjs',
+    'src/core/modes.mjs',
     'src/core/persistence.mjs',
     'src/core/entities.mjs',
     'src/core/ai.mjs',

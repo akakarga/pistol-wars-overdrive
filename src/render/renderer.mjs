@@ -8,6 +8,7 @@ import {
     WORLD_W
 } from '../core/constants.mjs';
 import { clampValue, raycastArena } from '../core/geometry.mjs';
+import { uiStr } from '../core/i18n.mjs';
 
 export const WEAPON_SVGS = {
     PISTOL: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 60"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e2e8f0"/><stop offset="50%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#475569"/></linearGradient></defs><rect x="20" y="12" width="76" height="17" rx="3" fill="url(#pg)" stroke="#0f172a" stroke-width="2.5"/><rect x="30" y="16" width="38" height="4" rx="1.5" fill="#38bdf8"/><rect x="82" y="15" width="10" height="8" rx="1" fill="#1e293b"/><path d="M22 29 L46 29 L38 56 L17 53 Z" fill="#1e293b" stroke="#0f172a" stroke-width="2.5"/><rect x="46" y="29" width="16" height="11" rx="3" fill="none" stroke="#334155" stroke-width="2.5"/></svg>`,
@@ -53,14 +54,21 @@ export class GameRenderer {
         this.chromaticFlash = 0;
         this.killFocus = null;
         this.reduceMotion = false;
+        this.colorblindMode = false;
+        this.lang = 'tr';
         this.themeId = 'CLASSIC';
         this.p2ThemeId = 'CLASSIC';
 
         this.resize();
     }
 
-    setAccessibility(reduceMotion) {
+    setAccessibility(reduceMotion, colorblindMode = false) {
         this.reduceMotion = Boolean(reduceMotion);
+        this.colorblindMode = Boolean(colorblindMode);
+    }
+
+    setLanguage(lang) {
+        this.lang = lang === 'en' ? 'en' : 'tr';
     }
 
     setTheme(themeId, p2ThemeId = null) {
@@ -336,7 +344,7 @@ export class GameRenderer {
         }
     }
 
-    drawBackdrop(arenaId, timeScale, isBoss = false) {
+    drawBackdrop(arenaId, timeScale, isBoss = false, mode = 'AI') {
         if (this.currentArenaBackdrop !== arenaId) {
             this.setupBackdrop(arenaId);
         }
@@ -345,6 +353,9 @@ export class GameRenderer {
         if (isBoss) {
             grad.addColorStop(0, '#160711');
             grad.addColorStop(1, '#260b1c');
+        } else if (mode === 'DAILY') {
+            grad.addColorStop(0, '#0a1220');
+            grad.addColorStop(1, '#182436');
         } else if (arenaId === 'CYBER') {
             grad.addColorStop(0, '#070b14');
             grad.addColorStop(1, '#111827');
@@ -689,6 +700,39 @@ export class GameRenderer {
         }
         ctx.restore();
 
+        if (this.colorblindMode) {
+            ctx.save();
+            ctx.translate(cx, gun.y - 16);
+            ctx.lineWidth = 2;
+            if (gun.isBlue) {
+                ctx.fillStyle = '#38bdf8';
+                ctx.strokeStyle = '#f8fafc';
+                ctx.beginPath();
+                ctx.moveTo(0, -6);
+                ctx.lineTo(6, 0);
+                ctx.lineTo(0, 6);
+                ctx.lineTo(-6, 0);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            } else {
+                ctx.fillStyle = '#f43f5e';
+                ctx.strokeStyle = '#fde047';
+                ctx.beginPath();
+                for (let k = 0; k < 6; k++) {
+                    const ang = (Math.PI / 3) * k;
+                    const px = Math.cos(ang) * 6;
+                    const py = Math.sin(ang) * 6;
+                    if (k === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
         if (gun.laserTimer > 0 || gun.mods.permanentLaser || gun.weapon.id === 'RAILGUN') {
             const bounds = sim.getArenaBounds();
             const pose = gun.getBarrelPose();
@@ -768,7 +812,7 @@ export class GameRenderer {
                 ctx.font = '800 9px ui-monospace, monospace';
                 ctx.textAlign = 'center';
                 ctx.fillStyle = '#34d399';
-                ctx.fillText('HIZLI DOLUM [ATEŞ]', cx, baseY + 18);
+                ctx.fillText(uiStr('fastReloadHint', this.lang), cx, baseY + 18);
             }
         } else {
             const pipCount = gun.getEffectiveMaxAmmo(mutator);
@@ -866,6 +910,30 @@ export class GameRenderer {
             ctx.roundRect(-bullet.w / 2, -bullet.h / 2, bullet.w, bullet.h, 4);
             ctx.fill();
             ctx.stroke();
+        } else if (this.colorblindMode) {
+            const rx = Math.max(bullet.w * 0.62, 6);
+            const ry = Math.max(bullet.h * 0.65, 5);
+            ctx.fillStyle = bullet.isCrit ? '#fde047' : (bullet.isBlue ? '#f0f9ff' : '#fff1f2');
+            ctx.strokeStyle = bullet.isCrit ? '#f59e0b' : (bullet.isBlue ? '#38bdf8' : '#fb7185');
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            if (bullet.isBlue) {
+                ctx.moveTo(rx, 0);
+                ctx.lineTo(0, ry);
+                ctx.lineTo(-rx, 0);
+                ctx.lineTo(0, -ry);
+            } else {
+                for (let k = 0; k < 6; k++) {
+                    const ang = (Math.PI / 3) * k;
+                    const px = Math.cos(ang) * rx;
+                    const py = Math.sin(ang) * ry;
+                    if (k === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
         } else {
             ctx.fillStyle = bullet.isCrit ? '#f59e0b' : (bullet.isBlue ? '#e0f2fe' : '#ffe4e6');
             ctx.strokeStyle = bullet.isCrit ? '#fef08a' : (bullet.isBlue ? theme.p1Body : theme.p2Body);
@@ -883,7 +951,7 @@ export class GameRenderer {
         const bounds = sim.getArenaBounds();
         const arenaId = sim.getEffectiveArena();
 
-        this.drawBackdrop(arenaId, sim.timeScale, sim.isBossEncounter());
+        this.drawBackdrop(arenaId, sim.timeScale, sim.isBossEncounter(), sim.config.mode);
 
         ctx.save();
         ctx.translate(this.worldOffsetX, this.worldOffsetY);
@@ -1028,9 +1096,9 @@ export class GameRenderer {
             ctx.font = '800 13px ui-monospace, monospace';
             ctx.textAlign = 'center';
             ctx.fillStyle = 'rgba(56, 189, 248, 0.68)';
-            ctx.fillText('P1 SOL BÖLGE DOKUNUŞU', WORLD_W * 0.25, ARENA_BOTTOM - 22);
+            ctx.fillText(uiStr('p2GuideLeftTitle', this.lang), WORLD_W * 0.25, ARENA_BOTTOM - 22);
             ctx.fillStyle = 'rgba(244, 63, 94, 0.68)';
-            ctx.fillText('P2 SAĞ BÖLGE DOKUNUŞU', WORLD_W * 0.75, ARENA_BOTTOM - 22);
+            ctx.fillText(uiStr('p2GuideRightTitle', this.lang), WORLD_W * 0.75, ARENA_BOTTOM - 22);
             ctx.restore();
         }
 
@@ -1066,7 +1134,7 @@ export class GameRenderer {
             ctx.fillRect(0, 0, this.viewW, 18);
             ctx.fillRect(0, this.viewH - 18, this.viewW, 18);
 
-            const pillW = Math.min(340, this.viewW - 32);
+            const pillW = Math.min(440, this.viewW - 32);
             const pillX = (this.viewW - pillW) * 0.5;
             ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
             ctx.strokeStyle = 'rgba(244, 63, 94, 0.75)';
@@ -1079,7 +1147,7 @@ export class GameRenderer {
             ctx.font = '800 12px ui-monospace, monospace';
             ctx.textAlign = 'center';
             ctx.fillStyle = '#fda4af';
-            ctx.fillText('● SON VURUŞ TEKRARI • 0.45x (ATLA: ESC / TIK)', this.viewW * 0.5, 43);
+            ctx.fillText(uiStr('replayBanner', this.lang), this.viewW * 0.5, 43);
             ctx.restore();
         }
     }

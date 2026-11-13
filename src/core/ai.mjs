@@ -95,6 +95,28 @@ export function decideAiAction({
         const blockedByCrate = rayHit.hitType === 'CRATE' && !gun.weapon.pierceCrates && !gun.mods.pierceCrates && rng() < 0.65;
         const barrelChance = rayHit.hitType === 'BARREL' && distToTarget > 140;
 
+        // Portal trick-shot awareness: fire through a portal if exit vector aligns with enemy
+        const portalRay = rayHit.hitType === 'PORTAL'
+            ? rayHit
+            : raycastArena(pose.tipX, pose.tipY, pose.dirX, pose.dirY, 900, bounds, arenaObstacles);
+        if (portalRay.hitType === 'PORTAL' && (difficulty === 'SMART' || difficulty === 'GOD' || difficulty === 'BOSS')) {
+            const entry = portalRay.obs;
+            const twin = (typeof entry?.pairIndex === 'number' && arenaObstacles[entry.pairIndex]?.type === 'PORTAL')
+                ? arenaObstacles[entry.pairIndex]
+                : arenaObstacles.find(o => o.type === 'PORTAL' && o !== entry);
+            if (twin) {
+                const exitX = twin.x + twin.w / 2 + pose.dirX * (twin.w * 0.6 + 10);
+                const exitY = twin.y + twin.h / 2 + pose.dirY * (twin.h * 0.6 + 10);
+                const forwardDelta = (targetCx - exitX) * pose.dirX;
+                if (forwardDelta > 16) {
+                    const projectedY = exitY + (pose.dirY / (Math.abs(pose.dirX) > 0.05 ? Math.abs(pose.dirX) : 0.05)) * Math.abs(targetCx - exitX);
+                    if (Math.abs(projectedY - targetCy) < 58) {
+                        return true;
+                    }
+                }
+            }
+        }
+
         if (!blockedByBumper && !blockedByCrate && (rayHit.hitType !== 'BARREL' || barrelChance)) {
             const spd = gun.weapon.bulletSpeed * gun.mods.bulletSpeedMult;
             const vxBullet = Math.max(4, Math.abs(pose.dirX * spd));
@@ -108,8 +130,8 @@ export function decideAiAction({
             const predictedTargetY = targetCy + (target.vy * travelFrames + 0.5 * targetG * travelFrames * travelFrames) * leadFactor;
             const predictedBulletY = pose.tipY + pose.dirY * spd * travelFrames;
             const aimTolerance =
-                difficulty === 'BOSS' ? 28 :
-                difficulty === 'GOD' ? 34 :
+                difficulty === 'BOSS' ? 30 :
+                difficulty === 'GOD' ? 36 :
                 difficulty === 'SMART' ? 50 : 68;
 
             if (Math.abs(predictedBulletY - predictedTargetY) < aimTolerance) {
@@ -118,16 +140,22 @@ export function decideAiAction({
         }
     }
 
-    // 5. Climbing & repositioning
-    if (target.y < gun.y - 110 && rng() < (difficulty === 'BOSS' || difficulty === 'GOD' ? 0.2 : 0.1)) {
+    // 5. Climbing & controlled turnaround (avoid wasting final low-ammo rounds while facing away)
+    if (target.y < gun.y - 110 && rng() < (difficulty === 'BOSS' || difficulty === 'GOD' ? 0.22 : 0.1)) {
         return true;
     }
 
-    if (!facingTarget && rng() < (difficulty === 'BOSS' || difficulty === 'GOD' ? 0.18 : 0.08)) {
-        return true;
+    if (!facingTarget) {
+        const lowAmmoPenalty = (gun.ammo <= 1 && gun.weapon.maxAmmo > 1) || mutatorId === 'ONE_CHAMBER';
+        const turnChance = lowAmmoPenalty
+            ? 0.04
+            : ((difficulty === 'BOSS' || difficulty === 'GOD') ? (Math.abs(gun.vy) < 1.8 ? 0.28 : 0.14) : 0.08);
+        if (rng() < turnChance) {
+            return true;
+        }
     }
 
-    const idleJitter = difficulty === 'ROOKIE' ? 0.03 : difficulty === 'SMART' ? 0.015 : 0.004;
+    const idleJitter = difficulty === 'ROOKIE' ? 0.03 : difficulty === 'SMART' ? 0.014 : 0.004;
     return rng() < idleJitter;
 }
 

@@ -615,7 +615,9 @@ export const ACHIEVEMENTS = [
     { id: 'SURVIVAL_5', title: 'Dalga Kıran', desc: 'Hayatta Kalma modunda en az 5. dalgaya ulaş.' },
     { id: 'CARD_SYNERGY', title: 'Sinerji Ustası', desc: 'Tek bir maçta en az 3 Overdrive Kartı biriktir.' },
     { id: 'BARREL_CHAIN', title: 'Varil Kıvılcımı', desc: 'Asansör arenasındaki patlayıcı varille rakibi alt et.' },
-    { id: 'TRIALS_MASTER', title: 'Görev Şampiyonu', desc: '8 Görev (Trial) meydan okumasının tamamını bitir.' }
+    { id: 'TRIALS_MASTER', title: 'Görev Şampiyonu', desc: '8 Görev (Trial) meydan okumasının tamamını bitir.' },
+    { id: 'DAILY_CHAMP', title: 'Günlük Fatihi', desc: '3 aşamalı Günlük Mücadeleyi (Daily Run) tamamla.' },
+    { id: 'BOSS_RUSHER', title: 'Boss Avcısı', desc: '3 aşamalı Boss Rush serisini kazan.' }
 ];
 
 export const COSMETIC_THEMES = {

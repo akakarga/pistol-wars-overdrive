@@ -8,14 +8,17 @@ Tek başına çevrimdışı (`file://`) çalışabilen tek [index.html](file:///
 
 ## Öne Çıkan Özellikler
 
-### 7 Oyun Modu
-- **VS AI:** `ÇAYLAK`, `USTA` ve `EFSANE` seviyelerinde taktik yapay zekaya karşı düello.
-- **2P EKRAN:** Aynı klavye, fare veya çift gamepad ile iki kişilik yerel düello.
+### 9 Oyun Modu & 4 Hızlı Önayar
+- **VS AI:** `ÇAYLAK`, `USTA` ve `EFSANE` seviyelerinde (dahil `PORTAL_LAB` geçit trick-shot nişanlama) taktik yapay zekaya karşı düello.
+- **2P EKRAN:** Aynı klavye, fare veya çift gamepad ile iki kişilik yerel düello (mobilde otomatik bölünmüş dokunmatik rehber ile).
 - **ARCADE KUPA:** 5 aşamalı turnuva merdiveni — finalde başlangıç kalkanlı **OMEGA AEGIS** Boss'u.
 - **HAYATTA KALMA (`SURVIVAL`):** 3 canla başlanan sonsuz dalga maratonu; temizlenen her dalgada Overdrive Kart seçimi, dönen arenalar ve her 5. dalgada Boss karşılaşması (portal barınması altında reklamlı `+1 Can` desteği dahil).
+- **GÜNLÜK MÜCADELE (`DAILY`):** Yerel tarih tohumlu 3 aşamalı sabit günlük seri; ardışık gün serisi (`dailyStreak`) ve en iyi bitiriş süresi takibi.
+- **BOSS RUSH (`BOSS_RUSH`):** *IRON TURTLE*, *VOLT PHANTOM* ve *OMEGA AEGIS* boss'larına karşı 3 aşamalı arka arkaya elit düello.
 - **GÖREVLER (`TRIALS`):** Hızlı dolum, yalnızca sektirerek öldürme, zincirleme varil patlaması ve boyut geçidi düellolarını öğreten 8 aşamalı beceri parkuru.
 - **POLİGON (`TRAINING`):** Tüm 8 silahı ve 16 kartı anlık test etmeye izin veren, kariyer istatistiklerini etkilemeyen serbest deneme alanı.
-- **ONLINE 1v1 (`P2P`):** Aynı tarayıcıda 2 sekme arası `BroadcastChannel`, sunucusuz WebRTC davet kodu (`PW1:...`) veya opsiyonel yerel WebSocket relay ([scripts/relay-server.mjs](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/scripts/relay-server.mjs)) üzerinden gerçek zamanlı eşleştirme.
+- **ONLINE 1v1 (`P2P`):** Aynı tarayıcıda 2 sekme arası `BroadcastChannel`, sunucusuz WebRTC davet kodu (`PW1:...`) veya opsiyonel yerel WebSocket relay ([scripts/relay-server.mjs](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/scripts/relay-server.mjs)) üzerinden yumuşatılmış snapshot interpolasyonlu gerçek zamanlı eşleştirme.
+- **4 Hızlı Parti Önayar (`CUSTOM_PRESETS`):** *KAOS PARTİ*, *TEK MERMİ*, *SIFIR YERÇEKİMİ* ve *PRO TAKTİK* tek tık kurulumları.
 
 ### 8 İmza Silah, 16 Kart & 4 Sinerji
 - **8 Silah:** **VIPER .45** • **HELLFIRE ÇİFTE** • **VOLT-X RAILGUN** • **VECTOR SMG** • **SEKMELİ MAGNUM** • **HYDRA ROKET** • **APEX ÜÇLÜ** • **TESLA ŞOK**.
@@ -24,10 +27,10 @@ Tek başına çevrimdışı (`file://`) çalışabilen tek [index.html](file:///
 - **5 Arena Mutatörü:** `NORMAL`, `DÜŞÜK G`, `TEK MERMİ`, `KAOS SEKME`, `HIZLI ALAN`.
 - **6 Arena & Dinamik Mekanikler:** `SİBER`, `DÖKÜM`, `UZAY`, `KANYON`, `ASANSÖR` (`REACTOR`: hareketli piston + zincirleme patlayan TNT varilleri) ve `GEÇİT` (`PORTAL_LAB`: çift yönlü ışınlanma geçitleri + kasa siperi).
 
-### Ses, Killcam, Atölye & Portal Paketleme
+### Ses, Erişilebilirlik, Killcam, Atölye & Portal Paketleme
 - **Web Audio Synth Engine:** Master `DynamicsCompressorNode`, bağımsız **SFX** ve **Müzik/Ritim** ses düzeyi kaydırıcıları, yeni arena/sinerji efektleri (`PORTAL_WARP`, `BARREL_BLAST`, `SYNERGY_UNLOCK`, `TRIAL_CLEAR`), iOS Safari sessiz-tampon kilit açma ve reklam/platform sessize alma desteği.
 - **Son Vuruş Tekrarı (`0.45x` Killcam):** [ReplayRecorder](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/src/render/replayRecorder.mjs) ile maç sonu son 110 karelik anın yavaş çekim tekrarı.
-- **Atölye, Silah Ansiklopedisi & Başarımlar:** Vektör önizlemeli 8 silahlık **Codex**, bağımsız **P1 / P2 iz temaları (6 Tema)**, **12 Başarım** ve `prefers-reduced-motion` desteği (`localStorage` v2 şeması).
+- **Atölye, Çift Dil (`TR | EN`), Erişilebilirlik & Başarımlar:** Canlı `TR | EN` dil değişimi, P1 Elmas / P2 Altıgen **Renk Körlüğü Yüksek Kontrast Modu**, vektör önizlemeli 8 silahlık **Codex**, bağımsız **P1 / P2 iz temaları (6 Tema)**, **14 Başarım** ve `prefers-reduced-motion` desteği (`localStorage` v2 şeması).
 - **Portal & PWA Hazırlığı:** PokiSDK v2 (`commercialBreak`, `rewardedBreak`) + CrazyGames SDK v3 (`init`, `ad.requestAd`, `game.settings.muteAudio`) uyumu ve [scripts/package-portal.mjs](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/scripts/package-portal.mjs) ile `dist/web/` çevrimdışı PWA çıktısı.
 
 ---

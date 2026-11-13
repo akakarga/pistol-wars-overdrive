@@ -397,11 +397,43 @@ html, body {
 }
 
 .menu-header-band {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     margin-bottom: 12px;
     flex-shrink: 0;
+}
+
+.lang-switch {
+    position: absolute;
+    right: 0;
+    top: 0;
+    display: flex;
+    gap: 4px;
+    background: rgba(7, 11, 20, 0.85);
+    padding: 3px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.lang-btn {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.lang-btn.selected {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: rgba(56, 189, 248, 0.55);
+    color: #e0f2fe;
 }
 
 .title-row {
@@ -914,9 +946,153 @@ html, body {
 }
 
 #trialsPickerBlock.hidden,
+#dailyPickerBlock.hidden,
+#bossRushBlock.hidden,
 #p2pRoomBlock.hidden,
-#trainingBar.hidden {
+#trainingBar.hidden,
+#p2SplitGuide.hidden {
     display: none !important;
+}
+
+.presets-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.preset-btn {
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    color: var(--text-muted);
+    border-radius: 9px;
+    padding: 7px 8px;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.preset-btn:hover {
+    border-color: rgba(56, 189, 248, 0.45);
+    color: var(--text-main);
+    background: rgba(30, 41, 59, 0.8);
+}
+
+.preset-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 800;
+    color: #e2e8f0;
+}
+
+.preset-sub {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 2px;
+    line-height: 1.25;
+}
+
+.daily-meta-row {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: #38bdf8;
+    margin-bottom: 6px;
+}
+
+.daily-stage-list,
+.boss-rush-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.daily-stage-chip,
+.boss-rush-card {
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 9px;
+    padding: 7px 9px;
+}
+
+.daily-stage-title,
+.boss-rush-title {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #f8fafc;
+}
+
+.daily-stage-sub,
+.boss-rush-sub {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.boss-rush-card {
+    border-color: rgba(244, 63, 94, 0.32);
+    background: rgba(36, 10, 22, 0.52);
+}
+
+.p2-split-guide {
+    position: fixed;
+    inset: 0;
+    z-index: 24;
+    display: flex;
+    pointer-events: none;
+    animation: splitFade 1.85s ease forwards;
+}
+
+@keyframes splitFade {
+    0% { opacity: 0; }
+    12% { opacity: 1; }
+    80% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+.split-half {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: 84px;
+    text-align: center;
+}
+
+.split-half.blue {
+    background: linear-gradient(90deg, rgba(56, 189, 248, 0.12), transparent);
+}
+
+.split-half.red {
+    background: linear-gradient(270deg, rgba(244, 63, 94, 0.12), transparent);
+}
+
+.split-divider {
+    width: 2px;
+    border-left: 2px dashed rgba(248, 250, 252, 0.34);
+    margin: 56px 0;
+}
+
+.split-badge {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    color: #f8fafc;
+    background: rgba(15, 23, 42, 0.88);
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.split-sub {
+    font-size: 11px;
+    color: #cbd5e1;
+    margin-top: 4px;
+    background: rgba(2, 6, 23, 0.72);
+    padding: 2px 8px;
+    border-radius: 6px;
 }
 
 .synergy-row {
@@ -1218,6 +1394,10 @@ html, body {
     .card-draft-grid { grid-template-columns: 1fr; gap: 8px; }
     .menu-card { padding: 14px 14px 12px; }
     .trials-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .presets-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .daily-stage-list,
+    .boss-rush-grid { grid-template-columns: 1fr; }
+    .lang-btn { padding: 3px 6px; font-size: 10px; }
     .volume-grid,
     .codex-grid,
     .synergies-grid { grid-template-columns: 1fr; }
@@ -1262,6 +1442,18 @@ body.reduce-motion .primary-btn:hover {
 </head>
 <body>
 
+    <div id="p2SplitGuide" class="p2-split-guide hidden" aria-hidden="true">
+        <div class="split-half blue">
+            <div class="split-badge" id="p2GuideLeftTitle">P1 ATEŞ (SOL YARI)</div>
+            <div class="split-sub" id="p2GuideLeftSub">Sol ekrana dokun / Space / W</div>
+        </div>
+        <div class="split-divider"></div>
+        <div class="split-half red">
+            <div class="split-badge" id="p2GuideRightTitle">P2 ATEŞ (SAĞ YARI)</div>
+            <div class="split-sub" id="p2GuideRightSub">Sağ ekrana dokun / Enter / ↑</div>
+        </div>
+    </div>
+
     <div id="hud">
         <div class="fighter-card blue" id="blueCard">
             <div class="fighter-name">
@@ -1287,7 +1479,7 @@ body.reduce-motion .primary-btn:hover {
             <div class="toolbar">
                 <button class="tool-btn" id="btnMenu" type="button">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-                    <span>AYARLAR</span>
+                    <span id="btnMenuLabel">AYARLAR</span>
                 </button>
                 <button class="tool-btn active" id="btnSfx" type="button">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
@@ -1328,20 +1520,24 @@ body.reduce-motion .primary-btn:hover {
     </div>
 
     <div id="controlsHint">
-        <span><span class="key-pill">SPACE</span> / <span class="key-pill">W</span> / <span class="key-pill" id="p1PointerHint">TIK / DOKUN</span> P1 Ateş</span>
-        <span id="p2ControlHint" style="display:none;"><span class="key-pill">↑</span> / <span class="key-pill">ENTER</span> / <span class="key-pill">SAĞ EKRAN</span> P2 Ateş</span>
-        <span><span class="key-pill">ESC</span> Menü</span>
+        <span><span class="key-pill">SPACE</span> / <span class="key-pill">W</span> / <span class="key-pill" id="p1PointerHint">TIK / DOKUN</span> <span id="p1CtrlAction">P1 Ateş</span></span>
+        <span id="p2ControlHint" style="display:none;"><span class="key-pill">↑</span> / <span class="key-pill">ENTER</span> / <span class="key-pill" id="p2PointerHint">SAĞ EKRAN</span> <span id="p2CtrlAction">P2 Ateş</span></span>
+        <span><span class="key-pill">ESC</span> <span id="escCtrlLabel">Menü</span></span>
     </div>
 
     <!-- Pause & Setup Menu Modal -->
     <div id="menuModal" class="modal-backdrop hidden">
         <div class="menu-card">
             <div class="menu-header-band">
+                <div class="lang-switch" id="langToggleGroup" role="group" aria-label="Language">
+                    <button class="lang-btn selected" data-lang="tr" type="button">TR</button>
+                    <button class="lang-btn" data-lang="en" type="button">EN</button>
+                </div>
                 <div class="title-row">
                     <svg class="title-emblem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
                     <div class="game-title">PISTOL WARS</div>
                 </div>
-                <div class="game-subtitle">RECOIL OVERDRIVE • TAKTİK DÜELLO</div>
+                <div class="game-subtitle" id="menuSubtitle">RECOIL OVERDRIVE • TAKTİK DÜELLO</div>
             </div>
 
             <div class="menu-tabs">
@@ -1352,20 +1548,22 @@ body.reduce-motion .primary-btn:hover {
             <div id="tabPanelMatch" class="tab-panel">
                 <div class="dual-row">
                     <div class="section-block">
-                        <div class="section-label">Oyun Modu</div>
+                        <div class="section-label" id="modeSectionLabel">Oyun Modu</div>
                         <div class="segmented-grid" id="modeSelect">
                             <button class="seg-btn selected" data-val="AI" type="button">VS AI</button>
                             <button class="seg-btn" data-val="PVP" type="button">2P EKRAN</button>
                             <button class="seg-btn" data-val="ARCADE" type="button">ARCADE KUPA</button>
                             <button class="seg-btn" data-val="SURVIVAL" type="button">HAYATTA KALMA</button>
                             <button class="seg-btn" data-val="TRIALS" type="button">GÖREVLER</button>
+                            <button class="seg-btn" data-val="DAILY" type="button">GÜNLÜK</button>
+                            <button class="seg-btn" data-val="BOSS_RUSH" type="button">BOSS RUSH</button>
                             <button class="seg-btn" data-val="TRAINING" type="button">POLİGON</button>
                             <button class="seg-btn" data-val="P2P" type="button">ONLINE 1v1</button>
                         </div>
                     </div>
 
                     <div class="section-block" id="ruleBlock">
-                        <div class="section-label">Raund Kuralı</div>
+                        <div class="section-label" id="ruleSectionLabel">Raund Kuralı</div>
                         <div class="segmented-grid" id="ruleSelect">
                             <button class="seg-btn selected" data-val="CARDS" type="button">KART DÜELLOSU</button>
                             <button class="seg-btn" data-val="CLASSIC" type="button">KLASİK</button>
@@ -1373,14 +1571,30 @@ body.reduce-motion .primary-btn:hover {
                     </div>
                 </div>
 
+                <div class="section-block" id="presetsBlock">
+                    <div class="section-label" id="presetsSectionLabel">Hızlı Parti Önayarları</div>
+                    <div class="presets-grid" id="presetsGrid"></div>
+                </div>
+
                 <div class="section-block hidden" id="trialsPickerBlock">
-                    <div class="section-label">Taktik Görev Seçimi (8 Aşama)</div>
+                    <div class="section-label" id="trialsSectionLabel">Taktik Görev Seçimi (8 Aşama)</div>
                     <div class="trials-grid" id="trialsStageGrid"></div>
                     <div class="trials-desc-note" id="trialsDescNote">Görev 1 • Çaylak Bot</div>
                 </div>
 
+                <div class="section-block hidden" id="dailyPickerBlock">
+                    <div class="section-label" id="dailySectionLabel">Günlük Tohumlu Mücadele (3 Aşama)</div>
+                    <div class="daily-meta-row" id="dailyMetaLine">TOHUM: --</div>
+                    <div class="daily-stage-list" id="dailyStagePreview"></div>
+                </div>
+
+                <div class="section-block hidden" id="bossRushBlock">
+                    <div class="section-label" id="bossRushSectionLabel">Boss Rush Turnuvası (3 Özel Boss)</div>
+                    <div class="boss-rush-grid" id="bossRushPreview"></div>
+                </div>
+
                 <div class="section-block hidden" id="p2pRoomBlock">
-                    <div class="section-label">Online 1v1 Oda (Sunucusuz P2P / Aynı Tarayıcı Sekmesi)</div>
+                    <div class="section-label" id="p2pSectionLabel">Online 1v1 Oda (Sunucusuz P2P / Aynı Tarayıcı Sekmesi)</div>
                     <div class="p2p-status-pill" id="p2pStatusLine">Durum: Çevrimdışı (Oda bekleniyor)</div>
                     <div class="p2p-row">
                         <input id="p2pRoomCodeInput" class="p2p-input" type="text" maxlength="8" placeholder="ODA KODU (Örn: A7K9)" aria-label="P2P Oda Kodu">
@@ -1389,7 +1603,7 @@ body.reduce-motion .primary-btn:hover {
                         <button class="tool-btn" id="btnP2pDisconnect" type="button">AYRIL</button>
                     </div>
                     <details class="p2p-advanced">
-                        <summary>Farklı Cihaz / WebRTC Davet Kodu veya Özel WebSocket Relay</summary>
+                        <summary id="p2pAdvSummary">Farklı Cihaz / WebRTC Davet Kodu veya Özel WebSocket Relay</summary>
                         <div class="p2p-adv-body">
                             <div class="p2p-row">
                                 <button class="tool-btn" id="btnP2pRtcOffer" type="button">1. TEKLİF OLUŞTUR (HOST)</button>
@@ -1407,7 +1621,7 @@ body.reduce-motion .primary-btn:hover {
                 </div>
 
                 <div class="section-block" id="aiDiffBlock">
-                    <div class="section-label">Yapay Zeka Seviyesi</div>
+                    <div class="section-label" id="aiSectionLabel">Yapay Zeka Seviyesi</div>
                     <div class="segmented-grid" id="aiSelect">
                         <button class="seg-btn" data-val="ROOKIE" type="button">ÇAYLAK</button>
                         <button class="seg-btn selected" data-val="SMART" type="button">USTA</button>
@@ -1416,7 +1630,7 @@ body.reduce-motion .primary-btn:hover {
                 </div>
 
                 <div class="section-block" id="mutatorBlock">
-                    <div class="section-label">Arena Mutatörü</div>
+                    <div class="section-label" id="mutatorSectionLabel">Arena Mutatörü</div>
                     <div class="segmented-grid" id="mutatorSelect">
                         <button class="seg-btn selected" data-val="NONE" type="button">NORMAL</button>
                         <button class="seg-btn" data-val="LOW_GRAV" type="button">DÜŞÜK G</button>
@@ -1427,7 +1641,7 @@ body.reduce-motion .primary-btn:hover {
                 </div>
 
                 <div class="section-block" id="weaponBlock">
-                    <div class="section-label">Silah Kuralları (8 Silah)</div>
+                    <div class="section-label" id="weaponSectionLabel">Silah Kuralları (8 Silah)</div>
                     <div class="segmented-grid" id="weaponSelect">
                         <button class="seg-btn selected" data-val="DYNAMIC" type="button">DİNAMİK</button>
                         <button class="seg-btn" data-val="MIRROR" type="button">EŞİT</button>
@@ -1444,7 +1658,7 @@ body.reduce-motion .primary-btn:hover {
 
                 <div class="dual-row" id="arenaScoreBlock">
                     <div class="section-block">
-                        <div class="section-label">Arena Ortamı</div>
+                        <div class="section-label" id="arenaSectionLabel">Arena Ortamı</div>
                         <div class="segmented-grid" id="arenaSelect">
                             <button class="seg-btn selected" data-val="CYBER" type="button">SİBER</button>
                             <button class="seg-btn" data-val="FOUNDRY" type="button">DÖKÜM</button>
@@ -1456,7 +1670,7 @@ body.reduce-motion .primary-btn:hover {
                     </div>
 
                     <div class="section-block">
-                        <div class="section-label">Galibiyet Hedefi</div>
+                        <div class="section-label" id="scoreSectionLabel">Galibiyet Hedefi</div>
                         <div class="segmented-grid" id="scoreSelect">
                             <button class="seg-btn" data-val="3" type="button">3 PUAN</button>
                             <button class="seg-btn selected" data-val="5" type="button">5 PUAN</button>
@@ -1475,42 +1689,50 @@ body.reduce-motion .primary-btn:hover {
 
             <div id="tabPanelWorkshop" class="tab-panel hidden">
                 <div class="section-block">
-                    <div class="section-label">P1 Mermi &amp; Silah İz Teması</div>
+                    <div class="section-label" id="themeP1SectionLabel">P1 Mermi &amp; Silah İz Teması</div>
                     <div class="theme-grid" id="themeGrid"></div>
                 </div>
 
                 <div class="section-block">
-                    <div class="section-label">P2 / Rakip İz Teması</div>
+                    <div class="section-label" id="themeP2SectionLabel">P2 / Rakip İz Teması</div>
                     <div class="theme-grid" id="p2ThemeGrid"></div>
                 </div>
 
                 <div class="section-block volume-grid">
                     <div class="volume-control">
-                        <div class="section-label">Efekt Sesi (SFX): <span id="sfxVolumeVal">%85</span></div>
+                        <div class="section-label"><span id="sfxVolLabel">Efekt Sesi (SFX):</span> <span id="sfxVolumeVal">%85</span></div>
                         <input id="sfxVolumeSlider" type="range" min="0" max="100" step="5" value="85" aria-label="Efekt Sesi Düzeyi">
                     </div>
                     <div class="volume-control">
-                        <div class="section-label">Müzik / Ritim: <span id="musicVolumeVal">%70</span></div>
+                        <div class="section-label"><span id="musicVolLabel">Müzik / Ritim:</span> <span id="musicVolumeVal">%70</span></div>
                         <input id="musicVolumeSlider" type="range" min="0" max="100" step="5" value="70" aria-label="Müzik Düzeyi">
                     </div>
                 </div>
 
                 <div class="section-block section-row-split">
                     <div>
-                        <div class="section-label">Erişilebilirlik • Azaltılmış Hareket</div>
-                        <div class="section-subdesc">Ekran sarsıntısı ve RGB flaş etkilerini minimuma indirir.</div>
+                        <div class="section-label" id="reduceMotionTitle">Erişilebilirlik • Azaltılmış Hareket</div>
+                        <div class="section-subdesc" id="reduceMotionDesc">Ekran sarsıntısı ve RGB flaş etkilerini minimuma indirir.</div>
                     </div>
                     <button class="tool-btn" id="btnReduceMotion" type="button"><span id="reduceMotionLabel">KAPALI</span></button>
                 </div>
 
+                <div class="section-block section-row-split">
+                    <div>
+                        <div class="section-label" id="colorblindTitle">Renk Körlüğü • Yüksek Kontrast &amp; Şekil Ayrımı</div>
+                        <div class="section-subdesc" id="colorblindDesc">P1 elmas, P2 altıgen mermi şekli ve parlak kenar kontürü çizer.</div>
+                    </div>
+                    <button class="tool-btn" id="btnColorblind" type="button"><span id="colorblindLabel">KAPALI</span></button>
+                </div>
+
                 <div class="section-block">
-                    <div class="section-label">Silah Ansiklopedisi (8 Silah) &amp; Sinerjiler</div>
+                    <div class="section-label" id="codexTitleLabel">Silah Ansiklopedisi (8 Silah) &amp; Sinerjiler</div>
                     <div class="codex-grid" id="codexGrid"></div>
                     <div class="synergies-grid" id="synergiesList"></div>
                 </div>
 
                 <div class="section-block">
-                    <div class="section-label">Kariyer Başarımları (12 Başarım)</div>
+                    <div class="section-label" id="achTitleLabel">Kariyer Başarımları (14 Başarım)</div>
                     <div class="ach-grid" id="achievementsList"></div>
                 </div>
             </div>
@@ -1525,12 +1747,12 @@ body.reduce-motion .primary-btn:hover {
     <!-- Between-Round Overdrive Card Draft Modal -->
     <div id="cardDraftModal" class="modal-backdrop hidden">
         <div class="menu-card draft-card-shell">
-            <div class="winner-badge draft-header-badge">
+            <div class="winner-badge draft-header-badge" id="draftHeaderBadge">
                 KART DÜELLOSU • YENİLEN GÜÇLENİR
             </div>
             <div class="winner-headline" id="draftRecipientLabel">SENİN YÜKSELTME KARTIN</div>
-            <div class="draft-subhint">
-                3 taktik karttan 1 tanesini seçerek sıradaki raunda avantajla gir <span class="desktop-key-hint">(<span class="key-pill">1</span> <span class="key-pill">2</span> <span class="key-pill">3</span>)</span>.
+            <div class="draft-subhint" id="draftSubhint">
+                3 taktik karttan 1 tanesini seçerek sıradaki raunda avantajla gir (1 / 2 / 3).
             </div>
             <div class="card-draft-grid" id="draftCardsGrid"></div>
         </div>
@@ -1555,19 +1777,19 @@ body.reduce-motion .primary-btn:hover {
 
             <div class="stats-grid">
                 <div class="stat-box">
-                    <div class="stat-label">Ateşlenen Mermi</div>
+                    <div class="stat-label" id="statShotsLabel">Ateşlenen Mermi</div>
                     <div class="stat-val" id="statShots">0 / 0</div>
                 </div>
                 <div class="stat-box">
-                    <div class="stat-label">Mermi Çarpışması (Parry)</div>
+                    <div class="stat-label" id="statParriesLabel">Mermi Çarpışması (Parry)</div>
                     <div class="stat-val" id="statParries">0</div>
                 </div>
                 <div class="stat-box">
-                    <div class="stat-label">Kıl Payı Kaçış</div>
+                    <div class="stat-label" id="statNearMissLabel">Kıl Payı Kaçış</div>
                     <div class="stat-val" id="statNearMiss">0 / 0</div>
                 </div>
                 <div class="stat-box">
-                    <div class="stat-label">Toplanan İkmal</div>
+                    <div class="stat-label" id="statCratesLabel">Toplanan İkmal</div>
                     <div class="stat-val" id="statCrates">0 / 0</div>
                 </div>
             </div>
@@ -2194,7 +2416,9 @@ const ACHIEVEMENTS = [
     { id: 'SURVIVAL_5', title: 'Dalga Kıran', desc: 'Hayatta Kalma modunda en az 5. dalgaya ulaş.' },
     { id: 'CARD_SYNERGY', title: 'Sinerji Ustası', desc: 'Tek bir maçta en az 3 Overdrive Kartı biriktir.' },
     { id: 'BARREL_CHAIN', title: 'Varil Kıvılcımı', desc: 'Asansör arenasındaki patlayıcı varille rakibi alt et.' },
-    { id: 'TRIALS_MASTER', title: 'Görev Şampiyonu', desc: '8 Görev (Trial) meydan okumasının tamamını bitir.' }
+    { id: 'TRIALS_MASTER', title: 'Görev Şampiyonu', desc: '8 Görev (Trial) meydan okumasının tamamını bitir.' },
+    { id: 'DAILY_CHAMP', title: 'Günlük Fatihi', desc: '3 aşamalı Günlük Mücadeleyi (Daily Run) tamamla.' },
+    { id: 'BOSS_RUSHER', title: 'Boss Avcısı', desc: '3 aşamalı Boss Rush serisini kazan.' }
 ];
 const COSMETIC_THEMES = {
     CLASSIC: {
@@ -2271,6 +2495,391 @@ const DEFAULT_CONFIG = {
     arena: 'CYBER',         // 'CYBER' | 'FOUNDRY' | 'ORBITAL' | 'CANYON' | 'REACTOR' | 'PORTAL_LAB'
     winScore: 5
 };
+
+// --- src/core/i18n.mjs ---
+const SUPPORTED_LANGS = ['tr', 'en'];
+
+const UI_STRINGS = {
+    tr: {
+        appSubtitle: 'RECOIL OVERDRIVE • TAKTİK DÜELLO',
+        tabMatch: 'MAÇ & SİLAHLAR',
+        tabWorkshop: 'ATÖLYE & BAŞARIM',
+        sectionMode: 'Oyun Modu',
+        sectionRule: 'Raund Kuralı',
+        sectionPresets: 'Hızlı Parti Önayarları',
+        sectionTrials: 'Taktik Görev Seçimi (8 Aşama)',
+        sectionDaily: 'Günlük Tohumlu Mücadele (3 Aşama)',
+        sectionBossRush: 'Boss Rush Turnuvası (3 Özel Boss)',
+        sectionP2p: 'Online 1v1 Oda (Sunucusuz P2P / Aynı Tarayıcı Sekmesi)',
+        p2pWaiting: 'Durum: Çevrimdışı (Oda bekleniyor)',
+        p2pHostBtn: 'ODA KUR (HOST)',
+        p2pJoinBtn: 'KATIL (MİSAFİR)',
+        p2pDiscBtn: 'AYRIL',
+        p2pAdvanced: 'Farklı Cihaz / WebRTC Davet Kodu veya Özel WebSocket Relay',
+        p2pOfferBtn: '1. TEKLİF OLUŞTUR (HOST)',
+        p2pAnswerBtn: '2. YANIT ÜRET (MİSAFİR)',
+        p2pCompleteBtn: '3. BAĞLANTIYI TAMAMLA',
+        p2pWsHostBtn: 'WS HOST',
+        p2pWsJoinBtn: 'WS KATIL',
+        sectionAi: 'Yapay Zeka Seviyesi',
+        sectionMutator: 'Arena Mutatörü',
+        sectionWeapons: 'Silah Kuralları (8 Silah)',
+        sectionArena: 'Arena Ortamı',
+        sectionScore: 'Galibiyet Hedefi',
+        menuDirtyNote: 'Değişikliklerin uygulanması için YENİ MAÇ BAŞLAT seçin (DEVAM ET mevcut maçı korur).',
+        gamepadNote: 'Gamepad desteği aktif: Bağlı kontrolcü otomatik algılanır.',
+        gamepadConnectedPrefix: 'Gamepad Bağlı: ',
+        themeP1Label: 'P1 Mermi & Silah İz Teması',
+        themeP2Label: 'P2 / Rakip İz Teması',
+        sfxVolLabel: 'Efekt Sesi (SFX):',
+        musicVolLabel: 'Müzik / Ritim:',
+        reduceMotionTitle: 'Erişilebilirlik • Azaltılmış Hareket',
+        reduceMotionDesc: 'Ekran sarsıntısı ve RGB flaş etkilerini minimuma indirir.',
+        colorblindTitle: 'Renk Körlüğü • Yüksek Kontrast & Şekil Ayrımı',
+        colorblindDesc: 'P1 elmas, P2 altıgen mermi şekli ve parlak kenar kontürü çizer.',
+        codexTitle: 'Silah Ansiklopedisi (8 Silah) & Sinerjiler',
+        achievementsTitle: 'Kariyer Başarımları (14 Başarım)',
+        btnStartMatch: 'YENİ MAÇ BAŞLAT',
+        btnResumeMatch: 'DEVAM ET',
+        btnMenuLabel: 'AYARLAR',
+        sfxOn: 'SES: AÇIK',
+        sfxOff: 'SES: KAPALI',
+        musicOn: 'RİTİM: AÇIK',
+        musicOff: 'RİTİM: KAPALI',
+        onLabel: 'AÇIK',
+        offLabel: 'KAPALI',
+        draftBadge: 'KART DÜELLOSU • YENİLEN GÜÇLENİR',
+        draftHeadline: 'SENİN YÜKSELTME KARTIN',
+        draftSubhint: '3 taktik karttan 1 tanesini seçerek sıradaki raunda avantajla gir (1 / 2 / 3).',
+        btnPlayAgain: 'TEKRAR OYNA',
+        btnOpenConfigFromEnd: 'AYARLAR',
+        btnKillcamReplay: 'SON VURUŞU İZLE (0.45x)',
+        btnPortalRevive: 'REKLAM İZLE (+1 CAN)',
+        p1FireLabel: 'P1 Ateş',
+        p2FireLabel: 'P2 Ateş',
+        menuKeyLabel: 'Menü',
+        tapTouch: 'TIK / DOKUN',
+        p2Touch: 'P2 ATEŞ',
+        p2TouchSide: 'SAĞ EKRAN',
+        trainingAddCard: '+ KART',
+        trainingClear: 'TEMİZLE',
+        trainingDummyOff: 'BOT ATIŞ: KAPALI',
+        trainingDummyOn: 'BOT ATIŞ: AÇIK',
+        p2GuideLeftTitle: 'P1 ATEŞ (SOL YARI)',
+        p2GuideRightTitle: 'P2 ATEŞ (SAĞ YARI)',
+        unlockedBadge: 'AÇILDI',
+        lockedBadge: 'KİLİTLİ',
+        lockPrefix: 'Kilit: ',
+        ammoPrefix: 'MERMİ:',
+        reloadingLabel: 'DOLDURULUYOR...',
+        ammoSingle: 'TEK MERMİ',
+        buffShield: 'KALKAN',
+        buffLaser: 'LAZER',
+        buffOvercharge: 'SERİ',
+        buffGiant: 'DEV',
+        buffSpeed: 'HIZ',
+        buffSlow: 'YAVAŞ',
+        roundWord: 'RAUND',
+        targetWord: 'HEDEF',
+        waveWord: 'DALGA',
+        livesWord: 'CAN',
+        stageWord: 'AŞAMA',
+        trialWord: 'GÖREV',
+        dailyWord: 'GÜNLÜK',
+        bossRushWord: 'BOSS RUSH',
+        bluePlayerName: 'MAVİ NİŞANCI (P1)',
+        redPlayerName: 'KIRMIZI NİŞANCI (P2)',
+        p1SplitTouchSub: 'Sol ekrana dokun / Space / W',
+        p2SplitTouchSub: 'Sağ ekrana dokun / Enter / ↑',
+        replayBanner: '● SON VURUŞ TEKRARI • 0.45x • ATLAMAK İÇİN TIKLA',
+        fastReloadHint: 'HIZLI DOLUM [ATEŞ]'
+    },
+    en: {
+        appSubtitle: 'RECOIL OVERDRIVE • TACTICAL DUEL',
+        tabMatch: 'MATCH & WEAPONS',
+        tabWorkshop: 'WORKSHOP & STATS',
+        sectionMode: 'Game Mode',
+        sectionRule: 'Round Rule',
+        sectionPresets: 'Quick Party Presets',
+        sectionTrials: 'Tactical Trials (8 Stages)',
+        sectionDaily: 'Daily Seeded Run (3 Stages)',
+        sectionBossRush: 'Boss Rush Gauntlet (3 Bosses)',
+        sectionP2p: 'Online 1v1 Room (Serverless P2P / Browser Tabs)',
+        p2pWaiting: 'Status: Offline (Waiting for room)',
+        p2pHostBtn: 'HOST ROOM',
+        p2pJoinBtn: 'JOIN (GUEST)',
+        p2pDiscBtn: 'LEAVE',
+        p2pAdvanced: 'Cross-Device WebRTC Invite Code or Custom WebSocket Relay',
+        p2pOfferBtn: '1. CREATE OFFER (HOST)',
+        p2pAnswerBtn: '2. BUILD ANSWER (GUEST)',
+        p2pCompleteBtn: '3. COMPLETE LINK',
+        p2pWsHostBtn: 'WS HOST',
+        p2pWsJoinBtn: 'WS JOIN',
+        sectionAi: 'AI Difficulty',
+        sectionMutator: 'Arena Mutator',
+        sectionWeapons: 'Weapon Rules (8 Weapons)',
+        sectionArena: 'Arena Environment',
+        sectionScore: 'Win Target',
+        menuDirtyNote: 'Press START NEW MATCH to apply changes (RESUME keeps current match).',
+        gamepadNote: 'Gamepad support active: Plugged controllers auto-bind.',
+        gamepadConnectedPrefix: 'Gamepad Connected: ',
+        themeP1Label: 'P1 Bullet & Trail Theme',
+        themeP2Label: 'P2 / Rival Trail Theme',
+        sfxVolLabel: 'SFX Volume:',
+        musicVolLabel: 'Music / Beat:',
+        reduceMotionTitle: 'Accessibility • Reduced Motion',
+        reduceMotionDesc: 'Minimizes screen shake and RGB chromatic flashes.',
+        colorblindTitle: 'Colorblind • High-Contrast Shapes',
+        colorblindDesc: 'Draws diamond P1 / hexagon P2 rounds with crisp borders.',
+        codexTitle: 'Weapon Codex (8 Weapons) & Synergies',
+        achievementsTitle: 'Career Achievements (14 Total)',
+        btnStartMatch: 'START NEW MATCH',
+        btnResumeMatch: 'RESUME',
+        btnMenuLabel: 'SETTINGS',
+        sfxOn: 'SFX: ON',
+        sfxOff: 'SFX: OFF',
+        musicOn: 'BEAT: ON',
+        musicOff: 'BEAT: OFF',
+        onLabel: 'ON',
+        offLabel: 'OFF',
+        draftBadge: 'CARD DUEL • UNDERDOG POWERS UP',
+        draftHeadline: 'YOUR OVERDRIVE UPGRADE',
+        draftSubhint: 'Pick 1 of 3 tactical cards to gain an edge next round (1 / 2 / 3).',
+        btnPlayAgain: 'PLAY AGAIN',
+        btnOpenConfigFromEnd: 'SETTINGS',
+        btnKillcamReplay: 'WATCH KILLCAM (0.45x)',
+        btnPortalRevive: 'WATCH AD (+1 LIFE)',
+        p1FireLabel: 'P1 Fire',
+        p2FireLabel: 'P2 Fire',
+        menuKeyLabel: 'Menu',
+        tapTouch: 'CLICK / TAP',
+        p2Touch: 'P2 FIRE',
+        p2TouchSide: 'RIGHT HALF',
+        trainingAddCard: '+ CARD',
+        trainingClear: 'CLEAR',
+        trainingDummyOff: 'BOT FIRE: OFF',
+        trainingDummyOn: 'BOT FIRE: ON',
+        p2GuideLeftTitle: 'P1 FIRE (LEFT HALF)',
+        p2GuideRightTitle: 'P2 FIRE (RIGHT HALF)',
+        unlockedBadge: 'UNLOCKED',
+        lockedBadge: 'LOCKED',
+        lockPrefix: 'Locked: ',
+        ammoPrefix: 'AMMO:',
+        reloadingLabel: 'RELOADING...',
+        ammoSingle: 'ONE BULLET',
+        buffShield: 'SHIELD',
+        buffLaser: 'LASER',
+        buffOvercharge: 'RAPID',
+        buffGiant: 'GIANT',
+        buffSpeed: 'SPEED',
+        buffSlow: 'SLOW',
+        roundWord: 'ROUND',
+        targetWord: 'GOAL',
+        waveWord: 'WAVE',
+        livesWord: 'LIVES',
+        stageWord: 'STAGE',
+        trialWord: 'TRIAL',
+        dailyWord: 'DAILY',
+        bossRushWord: 'BOSS RUSH',
+        bluePlayerName: 'BLUE DUELIST (P1)',
+        redPlayerName: 'CRIMSON DUELIST (P2)',
+        p1SplitTouchSub: 'Tap left half / Space / W',
+        p2SplitTouchSub: 'Tap right half / Enter / ↑',
+        replayBanner: '● KILLCAM REPLAY • 0.45x • CLICK OR PRESS KEY TO SKIP',
+        fastReloadHint: 'FAST RELOAD [FIRE]'
+    }
+};
+
+const MODE_LABELS_EN = {
+    AI: 'VS AI',
+    PVP: '2P COUCH',
+    ARCADE: 'ARCADE CUP',
+    SURVIVAL: 'SURVIVAL',
+    TRIALS: 'TRIALS',
+    TRAINING: 'RANGE',
+    DAILY: 'DAILY RUN',
+    BOSS_RUSH: 'BOSS RUSH',
+    P2P: 'ONLINE 1v1'
+};
+
+const RULE_LABELS_EN = {
+    CARDS: 'CARD DUEL',
+    CLASSIC: 'CLASSIC'
+};
+
+const AI_LABELS_EN = {
+    ROOKIE: 'ROOKIE',
+    SMART: 'VETERAN',
+    GOD: 'LEGEND'
+};
+
+const AI_TITLES = {
+    tr: { ROOKIE: 'ÇAYLAK AI', SMART: 'USTA AI', GOD: 'EFSANE AI', BOSS: 'OMEGA AEGIS' },
+    en: { ROOKIE: 'ROOKIE AI', SMART: 'VETERAN AI', GOD: 'LEGEND AI', BOSS: 'OMEGA AEGIS' }
+};
+
+const MUTATOR_EN = {
+    NONE: { label: 'NORMAL', desc: 'Standard competitive rules.' },
+    LOW_GRAV: { label: 'LOW-G', desc: 'All guns float slower, extending aerial duels.' },
+    ONE_CHAMBER: { label: 'ONE CHAMBER', desc: 'Single bullet capacity with ultra-fast reload.' },
+    CHAOS_BOUNCE: { label: 'CHAOS BOUNCE', desc: 'Every projectile gains +2 extra wall ricochets.' },
+    FAST_SUDDEN: { label: 'FAST WALLS', desc: 'Arena walls begin closing at 10 seconds.' }
+};
+
+const ARENA_EN = {
+    CYBER: { label: 'CYBER', desc: 'Open high-speed neon dueling floor.' },
+    FOUNDRY: { label: 'FOUNDRY', desc: 'Central steel bumper block for bank shots.' },
+    ORBITAL: { label: 'ORBITAL', desc: 'Low orbital gravity and twin steel bumpers.' },
+    CANYON: { label: 'CANYON', desc: 'Breakable wooden cover crates down center.' },
+    REACTOR: { label: 'REACTOR', desc: 'Moving center piston & explosive TNT barrels.' },
+    PORTAL_LAB: { label: 'PORTALS', desc: 'Bidirectional warpgates teleporting projectiles.' }
+};
+
+const WEAPON_TIPS_EN = {
+    PISTOL: 'Balanced velocity, crisp reload, steady control.',
+    SHOTGUN: '4-pellet spread burst with heavy recoil punch.',
+    RAILGUN: 'Fixed sight beam, crate-piercing & parry crusher.',
+    SMG: 'Rapid-fire suppression and agile airborne drift.',
+    MAGNUM: 'Lethal high-speed slug with 2 guaranteed ricochets.',
+    ROCKET: 'Wide AoE shockwave blast and heavy knockback.',
+    BURST: '3-round disciplined burst keeping barrel lock.',
+    SHOCK: 'Bouncing EMP orb disrupting enemy rounds.'
+};
+
+const WEAPON_MODE_LABELS_EN = {
+    DYNAMIC: 'DYNAMIC',
+    MIRROR: 'MIRROR',
+    PISTOL: 'VIPER .45',
+    SHOTGUN: 'HELLFIRE',
+    RAILGUN: 'RAILGUN',
+    SMG: 'VECTOR SMG',
+    MAGNUM: 'MAGNUM',
+    ROCKET: 'HYDRA ROCKET',
+    BURST: 'APEX BURST',
+    SHOCK: 'TESLA SHOCK'
+};
+
+const CARDS_EN = {
+    RICOCHET_PLUS: { name: 'Ricochet Master', badge: 'BOUNCE +1', desc: 'Bullets ricochet +1 extra time and accelerate on bounce.' },
+    SPLIT_BARREL: { name: 'Twin Barrel', badge: 'BULLET +1', desc: 'Fires +1 additional projectile per trigger pull.' },
+    TURBO_CHAMBER: { name: 'Turbo Chamber', badge: 'RELOAD -25%', desc: '25% faster reload speed and quicker trigger cycling.' },
+    HEAVY_CALIBER: { name: 'Heavy Caliber', badge: 'CRUSH PARRY', desc: 'Enlarged shells crush light enemy bullets cleanly.' },
+    AEGIS_CORE: { name: 'Aegis Core', badge: 'START SHIELD', desc: 'Begin every round shielded from one lethal hit.' },
+    FEATHER_FRAME: { name: 'Feather Frame', badge: 'LOW GRAVITY', desc: '24% lighter chassis for extended aerial maneuvering.' },
+    OPTIC_LOCK: { name: 'Tactical Laser', badge: 'PERMA LASER', desc: 'Permanent full-length ricochet laser sightline.' },
+    DRUM_MAG: { name: 'Drum Magazine', badge: 'AMMO +3', desc: '+3 extra magazine capacity before needing reload.' },
+    SHIELD_PIERCE: { name: 'Kinetic Core', badge: 'SHIELD PIERCE', desc: 'Shatter shields AND pass through crates faster.' },
+    BLAST_CORE: { name: 'Blast Core', badge: 'MINI BLAST', desc: 'Adds 48px explosive splash wave to every impact.' },
+    THRUST_RECOIL: { name: 'Vector Thrusters', badge: 'CRISP RECOIL', desc: '+18% stronger recoil thrust and faster spin.' },
+    FAST_HANDS: { name: 'Master Reflex', badge: '45% RELOAD', desc: 'Fast Reload window triggers earlier at 45% progress.' },
+    HOMING_ARC: { name: 'Smart Homing', badge: 'HOMING', desc: 'Projectiles gently curve toward enemy position mid-flight.' },
+    VAMPIRIC_SHIELD: { name: 'Vampiric Shield', badge: 'PARRY=SHIELD', desc: 'Recharges your energy shield on bullet parry or shatter.' },
+    REVERSAL_ROUND: { name: 'Boomerang Case', badge: 'REVERSAL', desc: 'Missed rounds reverse mid-air for a second ambush pass.' },
+    GROWTH_SHOT: { name: 'Momentum Core', badge: 'GROWTH', desc: 'Bullets expand in size and speed as distance travels.' }
+};
+
+const SYNERGY_EN = {
+    SYN_PINBALL: { name: 'Chaos Pinball', desc: '+1 extra ricochet and bounce shockwaves.' },
+    SYN_CARPET_BOMB: { name: 'Carpet Bomb', desc: 'Explosion splash radius grows by +18px.' },
+    SYN_IMMORTAL_DUELIST: { name: 'Immortal Duelist', desc: 'Fast Reload grants 1.5s Overcharge rapid fire.' },
+    SYN_SURGEON_BEAM: { name: 'Surgeon Laser', desc: 'All projectiles gain +15% muzzle velocity.' }
+};
+
+const ACHIEVEMENTS_EN = {
+    FIRST_WIN: { title: 'First Victory', desc: 'Win any solo duel match.' },
+    PARRY_DUELIST: { title: 'Iron Nerves', desc: 'Trigger 3 or more mid-air bullet parries in one match.' },
+    RICOCHET_KILL: { title: 'Angle Master', desc: 'Score a point with a wall/bumper ricochet shot.' },
+    CARD_TACTICIAN: { title: 'Card Tactician', desc: 'Win a full match under Card Duel rules.' },
+    HEAVY_ARSENAL: { title: 'Heavy Artillery', desc: 'Win a round with Rocket, Burst, or Tesla Shock.' },
+    FLAWLESS_WIN: { title: 'Untouchable', desc: 'Win a match (3+ score) without conceding a point.' },
+    STREAK_FIVE: { title: 'Unstoppable', desc: 'Achieve a 5-win streak against AI.' },
+    ARCADE_CHAMP: { title: 'Arena Legend', desc: 'Defeat Omega Aegis in the 5-stage Arcade Cup.' },
+    SURVIVAL_5: { title: 'Wave Breaker', desc: 'Reach at least Wave 5 in Survival mode.' },
+    CARD_SYNERGY: { title: 'Synergy Savant', desc: 'Collect at least 3 Overdrive cards in a single match.' },
+    BARREL_CHAIN: { title: 'Barrel Spark', desc: 'Eliminate an opponent with an explosive Reactor barrel.' },
+    TRIALS_MASTER: { title: 'Trial Champion', desc: 'Complete all 8 tactical Trial stages.' },
+    DAILY_CHAMP: { title: 'Daily Conqueror', desc: 'Finish the 3-stage seeded Daily Run.' },
+    BOSS_RUSHER: { title: 'Boss Hunter', desc: 'Clear the 3-stage Boss Rush gauntlet.' }
+};
+
+const THEMES_EN = {
+    CLASSIC: { name: 'Tactical Neon', desc: 'High-contrast classic cyan & crimson tracers.', unlockHint: 'Unlocked by default' },
+    CRYSTAL: { name: 'Subzero Crystal', desc: 'Ice aqua and bright coral plasma trails.', unlockHint: 'Unlocked by default' },
+    GOLD_OVERDRIVE: { name: 'Champion Gold', desc: 'Golden champion shells and solar plasma.', unlockHint: 'Lock: Unlock First Victory' },
+    PLASMA_VOID: { name: 'Void Plasma', desc: 'Violet-electric storm energy tracers.', unlockHint: 'Lock: Unlock Card Tactician' },
+    APEX_CROWN: { name: 'Omega Crown', desc: 'Emerald-gold aura reserved for Arcade champions.', unlockHint: 'Lock: Win Arcade Cup' },
+    PRISM_NEXUS: { name: 'Prism Dawn', desc: 'Sapphire-rose prism spectrum for Trial Masters.', unlockHint: 'Lock: Unlock Trial Champion' }
+};
+
+const TRIALS_EN = {
+    1: { title: 'TRIAL 1 • QUICK REFLEX', desc: 'Use Fast Reload (62%+) and clean shots to beat Rookie AI.' },
+    2: { title: 'TRIAL 2 • ANGLE ENGINEER', desc: 'Only RICOCHET shots off walls or steel count for points!' },
+    3: { title: 'TRIAL 3 • BLAST CHAIN', desc: 'Use explosive Reactor TNT barrels and rockets.' },
+    4: { title: 'TRIAL 4 • PORTAL ASSASSIN', desc: 'Fire across dimension portals to bypass enemy cover.' },
+    5: { title: 'TRIAL 5 • ONE BULLET DISCIPLINE', desc: 'Master single-shot reloading in the Canyon duel.' },
+    6: { title: 'TRIAL 6 • ORBITAL SHOCKWAVE', desc: 'Break bullet storms with Tesla orbs under low gravity.' },
+    7: { title: 'TRIAL 7 • CHAOS PISTON', desc: 'Outmaneuver Legend AI with 3-round Burst on Reactor.' },
+    8: { title: 'TRIAL 8 • OMEGA GAUNTLET', desc: 'Face Omega Aegis under closing walls in Portal Lab.' }
+};
+function uiStr(key, lang = 'tr') {
+    const table = UI_STRINGS[lang] || UI_STRINGS.tr;
+    return table[key] !== undefined ? table[key] : (UI_STRINGS.tr[key] ?? key);
+}
+function getAiDifficultyTitle(difficultyKey, lang = 'tr') {
+    const map = AI_TITLES[lang] || AI_TITLES.tr;
+    return map[difficultyKey] || map.SMART;
+}
+function localizeCard(card, lang = 'tr') {
+    if (!card || lang !== 'en') return card;
+    const tr = CARDS_EN[card.id];
+    return tr ? { ...card, ...tr } : card;
+}
+function localizeSynergy(syn, lang = 'tr') {
+    if (!syn || lang !== 'en') return syn;
+    const tr = SYNERGY_EN[syn.id];
+    return tr ? { ...syn, ...tr } : syn;
+}
+function localizeAchievement(ach, lang = 'tr') {
+    if (!ach || lang !== 'en') return ach;
+    const tr = ACHIEVEMENTS_EN[ach.id];
+    return tr ? { ...ach, ...tr } : ach;
+}
+function localizeTheme(theme, lang = 'tr') {
+    if (!theme || lang !== 'en') return theme;
+    const tr = THEMES_EN[theme.id];
+    return tr ? { ...theme, ...tr } : theme;
+}
+function localizeTrial(stage, lang = 'tr') {
+    if (!stage || lang !== 'en') return stage;
+    const tr = TRIALS_EN[stage.trial];
+    return tr ? { ...stage, ...tr } : stage;
+}
+function localizeWeaponTip(weaponKey, defaultTip, lang = 'tr') {
+    if (lang === 'en' && WEAPON_TIPS_EN[weaponKey]) return WEAPON_TIPS_EN[weaponKey];
+    return defaultTip;
+}
+function localizeArena(arenaObj, lang = 'tr') {
+    if (!arenaObj || lang !== 'en') return arenaObj;
+    const tr = ARENA_EN[arenaObj.id];
+    return tr ? { ...arenaObj, ...tr } : arenaObj;
+}
+function localizeMutator(mutObj, lang = 'tr') {
+    if (!mutObj || lang !== 'en') return mutObj;
+    const tr = MUTATOR_EN[mutObj.id];
+    return tr ? { ...mutObj, ...tr } : mutObj;
+}
+function localizeModeButton(val, trText, lang = 'tr') {
+    return (lang === 'en' && MODE_LABELS_EN[val]) ? MODE_LABELS_EN[val] : trText;
+}
+function localizeRuleButton(val, trText, lang = 'tr') {
+    return (lang === 'en' && RULE_LABELS_EN[val]) ? RULE_LABELS_EN[val] : trText;
+}
+function localizeAiButton(val, trText, lang = 'tr') {
+    return (lang === 'en' && AI_LABELS_EN[val]) ? AI_LABELS_EN[val] : trText;
+}
+function localizeWeaponButton(val, trText, lang = 'tr') {
+    return (lang === 'en' && WEAPON_MODE_LABELS_EN[val]) ? WEAPON_MODE_LABELS_EN[val] : trText;
+}
 
 // --- src/core/geometry.mjs ---
 function clampValue(value, min, max) {
@@ -2397,6 +3006,312 @@ function raycastArena(ox, oy, dx, dy, maxDist, bounds, arenaObstacles) {
     return best;
 }
 
+// --- src/core/modes.mjs ---
+function getLocalDateKey(date = new Date()) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+function computeNextDailyStreak(prevDateKey, prevStreak, todayKey) {
+    if (!todayKey) return Math.max(1, prevStreak || 0);
+    if (prevDateKey === todayKey) return Math.max(1, prevStreak || 0);
+    const parseUtcDay = (key) => {
+        if (typeof key !== 'string') return NaN;
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
+        if (!m) return NaN;
+        return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    };
+    const prevMs = parseUtcDay(prevDateKey);
+    const todayMs = parseUtcDay(todayKey);
+    if (Number.isFinite(prevMs) && Number.isFinite(todayMs) && (todayMs - prevMs) === 86400000) {
+        return (prevStreak || 0) + 1;
+    }
+    return 1;
+}
+function createSeededPrng(seedInput) {
+    const str = String(seedInput || '2026-11-14');
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619) >>> 0;
+    }
+    let state = h >>> 0;
+    return () => {
+        state = (state + 0x6d2b79f5) >>> 0;
+        let t = Math.imul(state ^ (state >>> 15), 1 | state);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+const BOSS_RUSH_STAGES = [
+    {
+        stage: 1,
+        title: 'BOSS 1/3 • DEMİR VANGUARD',
+        titleEn: 'BOSS 1/3 • IRON VANGUARD',
+        enemyName: 'DEMİR VANGUARD',
+        enemyNameEn: 'IRON VANGUARD',
+        difficulty: 'BOSS',
+        arena: 'FOUNDRY',
+        weaponMode: 'ROCKET',
+        mutator: 'NONE',
+        winScore: 3,
+        enemyCards: ['AEGIS_CORE', 'HEAVY_CALIBER'],
+        isBoss: true
+    },
+    {
+        stage: 2,
+        title: 'BOSS 2/3 • PORTAL HAYALET',
+        titleEn: 'BOSS 2/3 • PORTAL PHANTOM',
+        enemyName: 'PORTAL HAYALET',
+        enemyNameEn: 'PORTAL PHANTOM',
+        difficulty: 'BOSS',
+        arena: 'PORTAL_LAB',
+        weaponMode: 'RAILGUN',
+        mutator: 'CHAOS_BOUNCE',
+        winScore: 4,
+        enemyCards: ['OPTIC_LOCK', 'REVERSAL_ROUND'],
+        isBoss: true
+    },
+    {
+        stage: 3,
+        title: 'BOSS 3/3 • OMEGA AEGIS MK.II',
+        titleEn: 'BOSS 3/3 • OMEGA AEGIS MK.II',
+        enemyName: 'OMEGA AEGIS MK.II',
+        enemyNameEn: 'OMEGA AEGIS MK.II',
+        difficulty: 'BOSS',
+        arena: 'REACTOR',
+        weaponMode: 'BOSS_ARSENAL',
+        mutator: 'FAST_SUDDEN',
+        winScore: 4,
+        enemyCards: ['TURBO_CHAMBER', 'VAMPIRIC_SHIELD', 'SPLIT_BARREL'],
+        isBoss: true
+    }
+];
+const CUSTOM_PRESETS = [
+    {
+        id: 'ROCKET_MAYHEM',
+        label: 'Roket Kaosu',
+        labelEn: 'Rocket Mayhem',
+        desc: 'Hızlı kapanan Asansör arenasında Hydra Roket düellosu.',
+        descEn: 'Hydra Rocket chaos inside the Reactor pit.',
+        patch: {
+            mode: 'AI',
+            ruleMode: 'CARDS',
+            weaponMode: 'ROCKET',
+            arena: 'REACTOR',
+            mutator: 'FAST_SUDDEN',
+            winScore: 5
+        }
+    },
+    {
+        id: 'PINBALL_RICOCHET',
+        label: 'Sekme Fırtınası',
+        labelEn: 'Ricochet Storm',
+        desc: 'Dökümhanede +2 ekstra sekme ile Magnum şov.',
+        descEn: 'Magnum bank shots with +2 extra bounces in Foundry.',
+        patch: {
+            mode: 'AI',
+            ruleMode: 'CARDS',
+            weaponMode: 'MAGNUM',
+            arena: 'FOUNDRY',
+            mutator: 'CHAOS_BOUNCE',
+            winScore: 5
+        }
+    },
+    {
+        id: 'LOW_G_SNIPER',
+        label: 'Uzay Sniper',
+        labelEn: 'Zero-G Sniper',
+        desc: 'Düşük yerçekiminde havada süzülen Railgun keskinliği.',
+        descEn: 'Floating Railgun precision under low orbital gravity.',
+        patch: {
+            mode: 'AI',
+            ruleMode: 'CLASSIC',
+            weaponMode: 'RAILGUN',
+            arena: 'ORBITAL',
+            mutator: 'LOW_GRAV',
+            winScore: 3
+        }
+    },
+    {
+        id: 'ONE_BULLET_PRO',
+        label: 'Tek Kurşun',
+        labelEn: 'One Chamber',
+        desc: 'Geçit üssünde tek mermili hızlı refleks imtihanı.',
+        descEn: 'Single-bullet discipline across dimensional portals.',
+        patch: {
+            mode: 'AI',
+            ruleMode: 'CARDS',
+            weaponMode: 'PISTOL',
+            arena: 'PORTAL_LAB',
+            mutator: 'ONE_CHAMBER',
+            winScore: 3
+        }
+    }
+];
+function buildDailyChallengeStages(dateKey = getLocalDateKey()) {
+    const rng = createSeededPrng(`PISTOL_WARS_DAILY_${dateKey}`);
+    const arenaPool = ['CYBER', 'FOUNDRY', 'ORBITAL', 'CANYON', 'REACTOR', 'PORTAL_LAB'];
+    const mutatorPool = ['NONE', 'LOW_GRAV', 'ONE_CHAMBER', 'CHAOS_BOUNCE', 'FAST_SUDDEN'];
+    const cardPool = [
+        'RICOCHET_PLUS', 'SPLIT_BARREL', 'TURBO_CHAMBER', 'HEAVY_CALIBER',
+        'AEGIS_CORE', 'OPTIC_LOCK', 'HOMING_ARC', 'REVERSAL_ROUND', 'GROWTH_SHOT'
+    ];
+
+    const pick = (arr) => arr[Math.floor(rng() * arr.length)];
+    const stageTemplates = [
+        { stage: 1, difficulty: 'SMART', winScore: 2, isBoss: false, nameTr: 'GÜNÜN ÖNCÜSÜ', nameEn: 'DAILY VANGUARD' },
+        { stage: 2, difficulty: 'GOD', winScore: 3, isBoss: false, nameTr: 'GÜNÜN KESKİNİ', nameEn: 'DAILY MARKSMAN' },
+        { stage: 3, difficulty: 'BOSS', winScore: 3, isBoss: true, nameTr: 'GÜNLÜK AEGIS', nameEn: 'DAILY AEGIS' }
+    ];
+
+    return stageTemplates.map((tpl, idx) => {
+        const arena = pick(arenaPool);
+        const mutator = mutatorPool[(Math.floor(rng() * mutatorPool.length) + idx) % mutatorPool.length];
+        const weaponMode = tpl.isBoss ? 'BOSS_ARSENAL' : pick(WEAPON_KEYS);
+        const c1 = pick(cardPool);
+        const c2 = pick(cardPool.filter(c => c !== c1 && !(mutator === 'ONE_CHAMBER' && c === 'DRUM_MAG')));
+        const enemyCards = idx === 0 ? [c1] : (idx === 1 ? [c1, c2] : ['OPTIC_LOCK', c1, c2]);
+
+        return {
+            stage: tpl.stage,
+            dateKey,
+            title: `GÜNLÜK ${tpl.stage}/3 • ${tpl.nameTr}`,
+            titleEn: `DAILY ${tpl.stage}/3 • ${tpl.nameEn}`,
+            enemyName: tpl.nameTr,
+            enemyNameEn: tpl.nameEn,
+            difficulty: tpl.difficulty,
+            arena,
+            weaponMode,
+            mutator,
+            winScore: tpl.winScore,
+            enemyCards,
+            isBoss: tpl.isBoss
+        };
+    });
+}
+function buildSurvivalEnemyCards(wave) {
+    const isBoss = wave % 5 === 0;
+    const cardPool = ['TURBO_CHAMBER', 'RICOCHET_PLUS', 'HEAVY_CALIBER', 'OPTIC_LOCK', 'FEATHER_FRAME', 'GROWTH_SHOT'];
+    const cardCount = Math.min(4, Math.floor((wave - 1) / 2));
+    const enemyCards = [];
+    for (let i = 0; i < cardCount; i++) {
+        const candidate = cardPool[(wave + i) % cardPool.length];
+        if (!enemyCards.includes(candidate)) enemyCards.push(candidate);
+    }
+    if (isBoss && !enemyCards.includes('OPTIC_LOCK')) enemyCards.push('OPTIC_LOCK');
+    return { isBoss, enemyCards };
+}
+function resolveModeSnapshot(ctx) {
+    const {
+        config,
+        arcadeStageIndex,
+        trialIndex,
+        dailyStageIndex,
+        dailyStages,
+        bossRushIndex,
+        survivalWave,
+        trainingManualWeapon
+    } = ctx;
+
+    const mode = config.mode;
+
+    if (mode === 'ARCADE') {
+        const st = ARCADE_STAGES[arcadeStageIndex] || ARCADE_STAGES[0];
+        return {
+            arena: st.arena,
+            mutator: config.mutator,
+            winScore: st.winScore,
+            difficulty: st.difficulty,
+            weaponMode: st.weaponMode,
+            isBoss: Boolean(st.isBoss),
+            stageObj: st,
+            requireRicochetKill: false
+        };
+    }
+
+    if (mode === 'TRIALS') {
+        const tr = TRIAL_STAGES[trialIndex] || TRIAL_STAGES[0];
+        return {
+            arena: tr.arena,
+            mutator: tr.mutator,
+            winScore: tr.winScore,
+            difficulty: tr.difficulty,
+            weaponMode: tr.weaponMode,
+            isBoss: Boolean(tr.isBoss),
+            stageObj: tr,
+            requireRicochetKill: Boolean(tr.requireRicochetKill)
+        };
+    }
+
+    if (mode === 'DAILY') {
+        const list = Array.isArray(dailyStages) && dailyStages.length > 0 ? dailyStages : buildDailyChallengeStages();
+        const dl = list[dailyStageIndex] || list[0];
+        return {
+            arena: dl.arena,
+            mutator: dl.mutator,
+            winScore: dl.winScore,
+            difficulty: dl.difficulty,
+            weaponMode: dl.weaponMode,
+            isBoss: Boolean(dl.isBoss),
+            stageObj: dl,
+            requireRicochetKill: false
+        };
+    }
+
+    if (mode === 'BOSS_RUSH') {
+        const br = BOSS_RUSH_STAGES[bossRushIndex] || BOSS_RUSH_STAGES[0];
+        return {
+            arena: br.arena,
+            mutator: br.mutator,
+            winScore: br.winScore,
+            difficulty: br.difficulty,
+            weaponMode: br.weaponMode,
+            isBoss: true,
+            stageObj: br,
+            requireRicochetKill: false
+        };
+    }
+
+    if (mode === 'SURVIVAL') {
+        return {
+            arena: SURVIVAL_ARENAS[Math.floor((survivalWave - 1) / 2) % SURVIVAL_ARENAS.length],
+            mutator: config.mutator,
+            winScore: 999,
+            difficulty: survivalWave % 5 === 0 ? 'BOSS' : (survivalWave <= 2 ? 'ROOKIE' : (survivalWave <= 4 ? 'SMART' : 'GOD')),
+            weaponMode: survivalWave % 5 === 0 ? 'BOSS_ARSENAL' : config.weaponMode,
+            isBoss: survivalWave % 5 === 0,
+            stageObj: null,
+            requireRicochetKill: false
+        };
+    }
+
+    if (mode === 'TRAINING') {
+        return {
+            arena: config.arena,
+            mutator: config.mutator,
+            winScore: 999,
+            difficulty: config.aiDifficulty,
+            weaponMode: trainingManualWeapon || config.weaponMode,
+            isBoss: false,
+            stageObj: null,
+            requireRicochetKill: false
+        };
+    }
+
+    return {
+        arena: config.arena,
+        mutator: config.mutator,
+        winScore: config.winScore,
+        difficulty: config.aiDifficulty,
+        weaponMode: config.weaponMode,
+        isBoss: false,
+        stageObj: null,
+        requireRicochetKill: false
+    };
+}
+
 // --- src/core/persistence.mjs ---
 const STORAGE_KEY_V1 = 'pistol_wars_overdrive_v1';
 const STORAGE_KEY_V2 = 'pistol_wars_overdrive_v2';
@@ -2409,6 +3324,8 @@ function createDefaultState() {
         sfxVolume: 0.85,
         musicVolume: 0.70,
         reduceMotion: false,
+        colorblindMode: false,
+        lang: 'tr',
         selectedTheme: 'CLASSIC',
         p2Theme: 'CLASSIC',
         careerStats: {
@@ -2420,7 +3337,12 @@ function createDefaultState() {
             arcadeClears: 0,
             arcadeBestStage: 0,
             bestSurvivalWave: 0,
-            completedTrials: []
+            completedTrials: [],
+            dailyClears: 0,
+            dailyStreak: 0,
+            lastDailyDate: '',
+            dailyBestMs: 0,
+            bossRushClears: 0
         },
         achievements: []
     };
@@ -2429,7 +3351,9 @@ function createDefaultState() {
 function sanitizeConfig(rawConfig, fallback) {
     const out = { ...fallback };
     if (!rawConfig || typeof rawConfig !== 'object') return out;
-    if (['AI', 'PVP', 'ARCADE', 'SURVIVAL', 'TRIALS', 'TRAINING'].includes(rawConfig.mode)) out.mode = rawConfig.mode;
+    if (['AI', 'PVP', 'ARCADE', 'SURVIVAL', 'TRIALS', 'TRAINING', 'DAILY', 'BOSS_RUSH'].includes(rawConfig.mode)) {
+        out.mode = rawConfig.mode;
+    }
     if (['ROOKIE', 'SMART', 'GOD'].includes(rawConfig.aiDifficulty)) out.aiDifficulty = rawConfig.aiDifficulty;
     if (['CARDS', 'CLASSIC'].includes(rawConfig.ruleMode)) out.ruleMode = rawConfig.ruleMode;
     if (MUTATORS[rawConfig.mutator]) out.mutator = rawConfig.mutator;
@@ -2476,6 +3400,13 @@ function sanitizeCareerStats(rawStats, fallback) {
     out.arcadeBestStage = sanitizeInt(rawStats.arcadeBestStage, fallback.arcadeBestStage, 5);
     out.bestSurvivalWave = sanitizeInt(rawStats.bestSurvivalWave, fallback.bestSurvivalWave);
     out.completedTrials = sanitizeCompletedTrials(rawStats.completedTrials);
+    out.dailyClears = sanitizeInt(rawStats.dailyClears, fallback.dailyClears || 0);
+    out.dailyStreak = sanitizeInt(rawStats.dailyStreak, fallback.dailyStreak || 0);
+    out.lastDailyDate = typeof rawStats.lastDailyDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawStats.lastDailyDate)
+        ? rawStats.lastDailyDate
+        : '';
+    out.dailyBestMs = sanitizeInt(rawStats.dailyBestMs, fallback.dailyBestMs || 0);
+    out.bossRushClears = sanitizeInt(rawStats.bossRushClears, fallback.bossRushClears || 0);
     return out;
 }
 function migrateV1ToV2(v1Saved) {
@@ -2508,6 +3439,8 @@ function loadPersistedState(storage) {
                 state.sfxVolume = sanitizeVolume(parsed.sfxVolume, state.sfxVolume);
                 state.musicVolume = sanitizeVolume(parsed.musicVolume, state.musicVolume);
                 if (typeof parsed.reduceMotion === 'boolean') state.reduceMotion = parsed.reduceMotion;
+                if (typeof parsed.colorblindMode === 'boolean') state.colorblindMode = parsed.colorblindMode;
+                if (parsed.lang === 'tr' || parsed.lang === 'en') state.lang = parsed.lang;
                 state.careerStats = sanitizeCareerStats(parsed.careerStats, state.careerStats);
                 if (Array.isArray(parsed.achievements)) {
                     const validIds = new Set(ACHIEVEMENTS.map(a => a.id));
@@ -2546,6 +3479,8 @@ function savePersistedState(storage, state) {
             sfxVolume: sanitizeVolume(state.sfxVolume, 0.85),
             musicVolume: sanitizeVolume(state.musicVolume, 0.70),
             reduceMotion: state.reduceMotion,
+            colorblindMode: Boolean(state.colorblindMode),
+            lang: state.lang === 'en' ? 'en' : 'tr',
             selectedTheme: state.selectedTheme,
             p2Theme: state.p2Theme || 'CLASSIC',
             careerStats: state.careerStats,
@@ -2585,6 +3520,8 @@ function evaluateMatchAchievements(state, summary) {
     if ((summary.blueCardsCount || 0) >= 3) award('CARD_SYNERGY');
     if (summary.barrelKillByBlue) award('BARREL_CHAIN');
     if ((state.careerStats.completedTrials || []).length >= TRIAL_STAGES.length) award('TRIALS_MASTER');
+    if (summary.completedDaily) award('DAILY_CHAMP');
+    if (summary.bossRushWonTournament) award('BOSS_RUSHER');
 
     state.achievements = Array.from(unlockedSet);
     return newlyUnlocked;
@@ -3170,6 +4107,28 @@ function decideAiAction({
         const blockedByCrate = rayHit.hitType === 'CRATE' && !gun.weapon.pierceCrates && !gun.mods.pierceCrates && rng() < 0.65;
         const barrelChance = rayHit.hitType === 'BARREL' && distToTarget > 140;
 
+        // Portal trick-shot awareness: fire through a portal if exit vector aligns with enemy
+        const portalRay = rayHit.hitType === 'PORTAL'
+            ? rayHit
+            : raycastArena(pose.tipX, pose.tipY, pose.dirX, pose.dirY, 900, bounds, arenaObstacles);
+        if (portalRay.hitType === 'PORTAL' && (difficulty === 'SMART' || difficulty === 'GOD' || difficulty === 'BOSS')) {
+            const entry = portalRay.obs;
+            const twin = (typeof entry?.pairIndex === 'number' && arenaObstacles[entry.pairIndex]?.type === 'PORTAL')
+                ? arenaObstacles[entry.pairIndex]
+                : arenaObstacles.find(o => o.type === 'PORTAL' && o !== entry);
+            if (twin) {
+                const exitX = twin.x + twin.w / 2 + pose.dirX * (twin.w * 0.6 + 10);
+                const exitY = twin.y + twin.h / 2 + pose.dirY * (twin.h * 0.6 + 10);
+                const forwardDelta = (targetCx - exitX) * pose.dirX;
+                if (forwardDelta > 16) {
+                    const projectedY = exitY + (pose.dirY / (Math.abs(pose.dirX) > 0.05 ? Math.abs(pose.dirX) : 0.05)) * Math.abs(targetCx - exitX);
+                    if (Math.abs(projectedY - targetCy) < 58) {
+                        return true;
+                    }
+                }
+            }
+        }
+
         if (!blockedByBumper && !blockedByCrate && (rayHit.hitType !== 'BARREL' || barrelChance)) {
             const spd = gun.weapon.bulletSpeed * gun.mods.bulletSpeedMult;
             const vxBullet = Math.max(4, Math.abs(pose.dirX * spd));
@@ -3183,8 +4142,8 @@ function decideAiAction({
             const predictedTargetY = targetCy + (target.vy * travelFrames + 0.5 * targetG * travelFrames * travelFrames) * leadFactor;
             const predictedBulletY = pose.tipY + pose.dirY * spd * travelFrames;
             const aimTolerance =
-                difficulty === 'BOSS' ? 28 :
-                difficulty === 'GOD' ? 34 :
+                difficulty === 'BOSS' ? 30 :
+                difficulty === 'GOD' ? 36 :
                 difficulty === 'SMART' ? 50 : 68;
 
             if (Math.abs(predictedBulletY - predictedTargetY) < aimTolerance) {
@@ -3193,16 +4152,22 @@ function decideAiAction({
         }
     }
 
-    // 5. Climbing & repositioning
-    if (target.y < gun.y - 110 && rng() < (difficulty === 'BOSS' || difficulty === 'GOD' ? 0.2 : 0.1)) {
+    // 5. Climbing & controlled turnaround (avoid wasting final low-ammo rounds while facing away)
+    if (target.y < gun.y - 110 && rng() < (difficulty === 'BOSS' || difficulty === 'GOD' ? 0.22 : 0.1)) {
         return true;
     }
 
-    if (!facingTarget && rng() < (difficulty === 'BOSS' || difficulty === 'GOD' ? 0.18 : 0.08)) {
-        return true;
+    if (!facingTarget) {
+        const lowAmmoPenalty = (gun.ammo <= 1 && gun.weapon.maxAmmo > 1) || mutatorId === 'ONE_CHAMBER';
+        const turnChance = lowAmmoPenalty
+            ? 0.04
+            : ((difficulty === 'BOSS' || difficulty === 'GOD') ? (Math.abs(gun.vy) < 1.8 ? 0.28 : 0.14) : 0.08);
+        if (rng() < turnChance) {
+            return true;
+        }
     }
 
-    const idleJitter = difficulty === 'ROOKIE' ? 0.03 : difficulty === 'SMART' ? 0.015 : 0.004;
+    const idleJitter = difficulty === 'ROOKIE' ? 0.03 : difficulty === 'SMART' ? 0.014 : 0.004;
     return rng() < idleJitter;
 }
 
@@ -3301,23 +4266,35 @@ class GameSimulation {
             arcadeClears: 0,
             arcadeBestStage: 0,
             bestSurvivalWave: 0,
-            completedTrials: []
+            completedTrials: [],
+            dailyClears: 0,
+            dailyStreak: 0,
+            lastDailyDate: '',
+            dailyBestMs: 0,
+            bossRushClears: 0
         };
         if (!Array.isArray(this.careerStats.completedTrials)) {
             this.careerStats.completedTrials = [];
         }
         this.achievements = options.achievements || [];
         this.config = { ...DEFAULT_CONFIG, ...(options.config || {}) };
+        this.lang = options.lang === 'en' ? 'en' : 'tr';
 
         this.gameState = 'READY';
         this.stateBeforeMenu = 'READY';
         this.arcadeStageIndex = 0;
         this.trialIndex = 0;
+        this.dailyDateKey = options.dailyDateKey || getLocalDateKey();
+        this.dailyStages = buildDailyChallengeStages(this.dailyDateKey);
+        this.dailyStageIndex = 0;
+        this.dailyTotalElapsedMs = 0;
+        this.bossRushIndex = 0;
         this.survivalWave = 1;
         this.survivalLives = 3;
         this.trainingDummyActive = false;
         this.trainingManualWeapon = null;
         this.fastReloadHintsRemaining = 3;
+        this.netTargetSnapshot = null;
         this.blueScore = 0;
         this.redScore = 0;
         this.currentRound = 1;
@@ -3372,100 +4349,66 @@ class GameSimulation {
         this.events.push(event);
     }
 
+    setLanguage(lang) {
+        this.lang = lang === 'en' ? 'en' : 'tr';
+        this.emit({ type: 'HUD_DIRTY' });
+    }
+
+    getModeInfo() {
+        return resolveModeSnapshot({
+            config: this.config,
+            arcadeStageIndex: this.arcadeStageIndex,
+            trialIndex: this.trialIndex,
+            dailyStageIndex: this.dailyStageIndex,
+            dailyStages: this.dailyStages,
+            bossRushIndex: this.bossRushIndex,
+            survivalWave: this.survivalWave,
+            trainingManualWeapon: this.trainingManualWeapon
+        });
+    }
+
     getCurrentTrial() {
         if (this.config.mode !== 'TRIALS') return null;
         return TRIAL_STAGES[this.trialIndex] || TRIAL_STAGES[0];
     }
 
+    getCurrentDailyStage() {
+        if (this.config.mode !== 'DAILY') return null;
+        return this.dailyStages[this.dailyStageIndex] || this.dailyStages[0];
+    }
+
+    getCurrentBossRushStage() {
+        if (this.config.mode !== 'BOSS_RUSH') return null;
+        return BOSS_RUSH_STAGES[this.bossRushIndex] || BOSS_RUSH_STAGES[0];
+    }
+
     getEffectiveMutator() {
-        if (this.config.mode === 'TRIALS') {
-            return this.getCurrentTrial()?.mutator || 'NONE';
-        }
-        return this.config.mutator;
+        return this.getModeInfo().mutator;
     }
 
     getEffectiveArena() {
-        if (this.config.mode === 'ARCADE') {
-            return ARCADE_STAGES[this.arcadeStageIndex]?.arena || 'CYBER';
-        }
-        if (this.config.mode === 'TRIALS') {
-            return this.getCurrentTrial()?.arena || 'CYBER';
-        }
-        if (this.config.mode === 'SURVIVAL') {
-            return SURVIVAL_ARENAS[Math.floor((this.survivalWave - 1) / 2) % SURVIVAL_ARENAS.length];
-        }
-        return this.config.arena;
+        return this.getModeInfo().arena;
     }
 
     getEffectiveWinScore() {
-        if (this.config.mode === 'ARCADE') {
-            return ARCADE_STAGES[this.arcadeStageIndex]?.winScore || 3;
-        }
-        if (this.config.mode === 'TRIALS') {
-            return this.getCurrentTrial()?.winScore || 2;
-        }
-        if (this.config.mode === 'SURVIVAL' || this.config.mode === 'TRAINING') {
-            return 999;
-        }
-        return this.config.winScore;
+        return this.getModeInfo().winScore;
     }
 
     getEffectiveDifficulty() {
-        if (this.config.mode === 'ARCADE') {
-            return ARCADE_STAGES[this.arcadeStageIndex]?.difficulty || 'SMART';
-        }
-        if (this.config.mode === 'TRIALS') {
-            return this.getCurrentTrial()?.difficulty || 'SMART';
-        }
-        if (this.config.mode === 'SURVIVAL') {
-            if (this.survivalWave % 5 === 0) return 'BOSS';
-            if (this.survivalWave <= 2) return 'ROOKIE';
-            if (this.survivalWave <= 4) return 'SMART';
-            return 'GOD';
-        }
-        return this.config.aiDifficulty;
+        return this.getModeInfo().difficulty;
     }
 
     getEffectiveWeaponMode() {
-        if (this.config.mode === 'ARCADE') {
-            return ARCADE_STAGES[this.arcadeStageIndex]?.weaponMode || 'DYNAMIC';
-        }
-        if (this.config.mode === 'TRIALS') {
-            return this.getCurrentTrial()?.weaponMode || 'PISTOL';
-        }
-        if (this.config.mode === 'TRAINING') {
-            return this.trainingManualWeapon || this.config.weaponMode;
-        }
-        if (this.config.mode === 'SURVIVAL') {
-            return this.survivalWave % 5 === 0 ? 'BOSS_ARSENAL' : this.config.weaponMode;
-        }
-        return this.config.weaponMode;
+        return this.getModeInfo().weaponMode;
     }
 
     isBossEncounter() {
-        if (this.config.mode === 'ARCADE') {
-            return Boolean(ARCADE_STAGES[this.arcadeStageIndex]?.isBoss);
-        }
-        if (this.config.mode === 'TRIALS') {
-            return Boolean(this.getCurrentTrial()?.isBoss);
-        }
-        if (this.config.mode === 'SURVIVAL') {
-            return this.survivalWave % 5 === 0;
-        }
-        return false;
+        return this.getModeInfo().isBoss;
     }
 
     applySurvivalWaveEnemySetup() {
-        const isBoss = this.survivalWave % 5 === 0;
+        const { isBoss, enemyCards } = buildSurvivalEnemyCards(this.survivalWave);
         this.redGun.isBoss = isBoss;
-        const cardPool = ['TURBO_CHAMBER', 'RICOCHET_PLUS', 'HEAVY_CALIBER', 'OPTIC_LOCK', 'FEATHER_FRAME'];
-        const cardCount = Math.min(4, Math.floor((this.survivalWave - 1) / 2));
-        const enemyCards = [];
-        for (let i = 0; i < cardCount; i++) {
-            const candidate = cardPool[(this.survivalWave + i) % cardPool.length];
-            if (!enemyCards.includes(candidate)) enemyCards.push(candidate);
-        }
-        if (isBoss && !enemyCards.includes('OPTIC_LOCK')) enemyCards.push('OPTIC_LOCK');
         this.redGun.setCards(enemyCards);
     }
 
@@ -3539,7 +4482,33 @@ class GameSimulation {
         } else if (this.config.mode !== 'TRIALS' || !keepTrialStage) {
             this.trialIndex = 0;
         }
+        const keepDailyStage = Boolean(options.keepDailyStage);
+        if (options.dailyDateKey) {
+            this.dailyDateKey = options.dailyDateKey;
+            this.dailyStages = buildDailyChallengeStages(this.dailyDateKey);
+        } else if (this.config.mode === 'DAILY' && !keepDailyStage) {
+            const todayKey = getLocalDateKey();
+            if (todayKey !== this.dailyDateKey) {
+                this.dailyDateKey = todayKey;
+                this.dailyStages = buildDailyChallengeStages(todayKey);
+            }
+        }
+        if (typeof options.dailyStageIndex === 'number') {
+            this.dailyStageIndex = options.dailyStageIndex;
+        } else if (this.config.mode !== 'DAILY' || !keepDailyStage) {
+            this.dailyStageIndex = 0;
+        }
+        if (this.config.mode !== 'DAILY' || (!keepDailyStage && typeof options.dailyStageIndex !== 'number')) {
+            this.dailyTotalElapsedMs = 0;
+        }
+        const keepBossRushStage = Boolean(options.keepBossRushStage);
+        if (typeof options.bossRushIndex === 'number') {
+            this.bossRushIndex = options.bossRushIndex;
+        } else if (this.config.mode !== 'BOSS_RUSH' || !keepBossRushStage) {
+            this.bossRushIndex = 0;
+        }
 
+        this.netTargetSnapshot = null;
         this.survivalWave = 1;
         this.survivalLives = 3;
         this.blueScore = 0;
@@ -3563,34 +4532,31 @@ class GameSimulation {
         this.crateSpawnTimer = 280;
         this.arenaObstacles = createArenaLayout(this.getEffectiveArena());
 
-        if (this.config.mode !== 'TRAINING' || !options.keepTrainingLoadout) {
+        if (!options.keepStageCards && (this.config.mode !== 'TRAINING' || !options.keepTrainingLoadout)) {
             this.blueGun.setCards([]);
             if (this.config.mode !== 'TRAINING') {
                 this.trainingManualWeapon = null;
             }
+        } else if (options.keepStageCards) {
+            this.blueGun.setCards([...this.blueGun.cards]);
         }
         this.blueGun.isBoss = false;
 
-        if (this.config.mode === 'ARCADE') {
-            const stage = ARCADE_STAGES[this.arcadeStageIndex] || ARCADE_STAGES[0];
-            this.redGun.isBoss = Boolean(stage.isBoss);
-            const mut = this.getEffectiveMutator();
-            const enemyCards = (stage.enemyCards || []).map(id =>
-                (mut === 'ONE_CHAMBER' && id === 'DRUM_MAG') ? 'TURBO_CHAMBER' : id
+        const modeInfo = this.getModeInfo();
+        const effectiveMutator = modeInfo.mutator;
+        if (this.config.mode === 'SURVIVAL') {
+            this.applySurvivalWaveEnemySetup();
+        } else if (modeInfo.stageObj && Array.isArray(modeInfo.stageObj.enemyCards)) {
+            this.redGun.isBoss = Boolean(modeInfo.isBoss);
+            const enemyCards = modeInfo.stageObj.enemyCards.map(id =>
+                (effectiveMutator === 'ONE_CHAMBER' && id === 'DRUM_MAG') ? 'TURBO_CHAMBER' : id
             );
             this.redGun.setCards(enemyCards);
-        } else if (this.config.mode === 'TRIALS') {
-            const trial = this.getCurrentTrial();
-            this.redGun.isBoss = Boolean(trial.isBoss);
-            this.redGun.setCards([...(trial.enemyCards || [])]);
-        } else if (this.config.mode === 'SURVIVAL') {
-            this.applySurvivalWaveEnemySetup();
         } else {
             this.redGun.isBoss = false;
             this.redGun.setCards([]);
         }
 
-        const effectiveMutator = this.getEffectiveMutator();
         this.assignRoundWeapons();
         this.blueGun.resetState(this.simTimeMs, { mutator: effectiveMutator, rng: this.rng });
         this.redGun.resetState(this.simTimeMs, { mutator: effectiveMutator, rng: this.rng });
@@ -3598,17 +4564,11 @@ class GameSimulation {
         this.emit({ type: 'RESET_VISUALS', arena: this.getEffectiveArena() });
         this.emit({ type: 'HUD_DIRTY' });
 
-        const stage = this.config.mode === 'ARCADE' ? ARCADE_STAGES[this.arcadeStageIndex] : null;
+        const roundTitle = this.getRoundStageTitle();
         const trial = this.getCurrentTrial();
-        const roundTitle = stage
-            ? stage.title
-            : (trial
-                ? trial.title
-                : (this.config.mode === 'SURVIVAL'
-                    ? `DALGA ${this.survivalWave} • HAYATTA KALMA`
-                    : (this.config.mode === 'TRAINING' ? 'POLİGON • SERBEST ALAN' : 'RAUND 1')));
-        const activeSub = trial
-            ? trial.desc
+        const localizedTrial = trial ? localizeTrial(trial, this.lang) : null;
+        const activeSub = localizedTrial
+            ? localizedTrial.desc
             : `${this.blueGun.weapon.name} vs ${this.redGun.weapon.name}`;
 
         if (startImmediately) {
@@ -3630,30 +4590,53 @@ class GameSimulation {
             this.emit({
                 type: 'BANNER',
                 title: roundTitle,
-                subtitle: 'BAŞLAMAK İÇİN TIKLA VEYA ATEŞ TUŞUNA BAS',
+                subtitle: this.lang === 'en' ? 'CLICK OR PRESS FIRE TO START' : 'BAŞLAMAK İÇİN TIKLA VEYA ATEŞ TUŞUNA BAS',
                 color: this.isBossEncounter() ? '#f43f5e' : '#38bdf8',
                 duration: null
             });
         }
     }
 
+    getRoundStageTitle(startMode = false) {
+        if (this.config.mode === 'ARCADE') {
+            const stage = ARCADE_STAGES[this.arcadeStageIndex] || ARCADE_STAGES[0];
+            return stage.title;
+        }
+        if (this.config.mode === 'TRIALS') {
+            const tr = localizeTrial(this.getCurrentTrial(), this.lang);
+            return tr ? tr.title : `${uiStr('trialWord', this.lang)} 1`;
+        }
+        if (this.config.mode === 'DAILY') {
+            const dl = this.getCurrentDailyStage();
+            return this.lang === 'en' ? dl.titleEn : dl.title;
+        }
+        if (this.config.mode === 'BOSS_RUSH') {
+            const br = this.getCurrentBossRushStage();
+            return this.lang === 'en' ? br.titleEn : br.title;
+        }
+        if (this.config.mode === 'SURVIVAL') {
+            const waveTxt = `${uiStr('waveWord', this.lang)} ${this.survivalWave}`;
+            if (startMode && this.isBossEncounter()) {
+                return `BOSS ${waveTxt}`;
+            }
+            return `${waveTxt} • ${this.lang === 'en' ? 'SURVIVAL' : 'HAYATTA KALMA'}`;
+        }
+        if (this.config.mode === 'TRAINING') {
+            return this.lang === 'en' ? 'SHOOTING RANGE • FREE PLAY' : 'POLİGON • SERBEST ALAN';
+        }
+        return `${uiStr('roundWord', this.lang)} ${this.currentRound}`;
+    }
+
     startFromReady() {
         if (this.gameState !== 'READY') return false;
         this.gameState = 'PLAYING';
         this.stateBeforeMenu = 'PLAYING';
-        const stage = this.config.mode === 'ARCADE' ? ARCADE_STAGES[this.arcadeStageIndex] : null;
         const trial = this.getCurrentTrial();
-        const title = stage
-            ? stage.title
-            : (trial
-                ? trial.title
-                : (this.config.mode === 'SURVIVAL'
-                    ? `DALGA ${this.survivalWave}`
-                    : (this.config.mode === 'TRAINING' ? 'POLİGON AKTİF' : `RAUND ${this.currentRound}`)));
+        const localizedTrial = trial ? localizeTrial(trial, this.lang) : null;
         this.emit({
             type: 'BANNER',
-            title,
-            subtitle: trial ? trial.desc : `${this.blueGun.weapon.name} vs ${this.redGun.weapon.name}`,
+            title: this.getRoundStageTitle(true),
+            subtitle: localizedTrial ? localizedTrial.desc : `${this.blueGun.weapon.name} vs ${this.redGun.weapon.name}`,
             color: this.isBossEncounter() ? '#f43f5e' : '#38bdf8',
             duration: trial ? 2000 : 1300
         });
@@ -3684,12 +4667,13 @@ class GameSimulation {
             if (isBlue && this.fastReloadHintsRemaining > 0) {
                 this.fastReloadHintsRemaining--;
             }
+            const en = this.lang === 'en';
             this.emit({ type: 'SFX', name: 'FAST_RELOAD' });
             this.emit({
                 type: 'CALLOUT',
                 x: gun.x + gun.w / 2,
                 y: gun.y - 22,
-                text: 'HIZLI DOLUM!',
+                text: en ? 'FAST RELOAD!' : 'HIZLI DOLUM!',
                 color: '#10b981',
                 scale: 0.92
             });
@@ -3699,7 +4683,7 @@ class GameSimulation {
                     type: 'CALLOUT',
                     x: gun.x + gun.w / 2,
                     y: gun.y - 44,
-                    text: 'SİNERJİ: SERİ ATIŞ!',
+                    text: en ? 'SYNERGY: RAPID FIRE!' : 'SİNERJİ: SERİ ATIŞ!',
                     color: '#34d399',
                     scale: 0.9
                 });
@@ -3843,7 +4827,7 @@ class GameSimulation {
                 type: 'CALLOUT',
                 x: gun.x + gun.w / 2,
                 y: gun.y - 22,
-                text: 'KRİTİK MERMİ!',
+                text: this.lang === 'en' ? 'CRIT ROUND!' : 'KRİTİK MERMİ!',
                 color: '#f59e0b',
                 scale: 0.95
             });
@@ -3884,7 +4868,7 @@ class GameSimulation {
                     type: 'CALLOUT',
                     x: gun.x + gun.w / 2,
                     y: gun.y - 16,
-                    text: 'ŞARJÖR DOLU',
+                    text: this.lang === 'en' ? 'RELOADED' : 'ŞARJÖR DOLU',
                     color: gun.color,
                     scale: 0.85
                 });
@@ -4001,23 +4985,24 @@ class GameSimulation {
         this.emit({ type: 'SFX', name: 'POWERUP' });
         this.emit({ type: 'SHOCKWAVE', x: crate.x + crate.w / 2, y: crate.y + crate.h / 2, radius: 70, color: gun.color });
 
+        const en = this.lang === 'en';
         if (crate.type === 'SHIELD') {
             gun.hasShield = true;
-            this.emit({ type: 'CALLOUT', x: gun.x + gun.w / 2, y: gun.y - 24, text: '+ENERJİ KALKANI', color: '#38bdf8', scale: 1.05 });
+            this.emit({ type: 'CALLOUT', x: gun.x + gun.w / 2, y: gun.y - 24, text: en ? '+ENERGY SHIELD' : '+ENERJİ KALKANI', color: '#38bdf8', scale: 1.05 });
         } else if (crate.type === 'LASER') {
             gun.laserTimer = 420;
-            this.emit({ type: 'CALLOUT', x: gun.x + gun.w / 2, y: gun.y - 24, text: '+LAZER NİŞANGAH', color: '#10b981', scale: 1.05 });
+            this.emit({ type: 'CALLOUT', x: gun.x + gun.w / 2, y: gun.y - 24, text: en ? '+LASER SIGHT' : '+LAZER NİŞANGAH', color: '#10b981', scale: 1.05 });
         } else if (crate.type === 'OVERCHARGE') {
             gun.overchargeTimer = 260;
             gun.isReloading = false;
             gun.ammo = gun.getEffectiveMaxAmmo(this.getEffectiveMutator());
-            this.emit({ type: 'CALLOUT', x: gun.x + gun.w / 2, y: gun.y - 24, text: '+SERİ ATIŞ', color: '#f43f5e', scale: 1.05 });
+            this.emit({ type: 'CALLOUT', x: gun.x + gun.w / 2, y: gun.y - 24, text: en ? '+RAPID FIRE' : '+SERİ ATIŞ', color: '#f43f5e', scale: 1.05 });
         } else if (crate.type === 'GIANT_AMMO') {
             gun.giantAmmoTimer = 360;
-            this.emit({ type: 'CALLOUT', x: gun.x + gun.w / 2, y: gun.y - 24, text: '+DEV MERMİ', color: '#f59e0b', scale: 1.05 });
+            this.emit({ type: 'CALLOUT', x: gun.x + gun.w / 2, y: gun.y - 24, text: en ? '+GIANT ROUND' : '+DEV MERMİ', color: '#f59e0b', scale: 1.05 });
         } else if (crate.type === 'SPEED_BOOST') {
             gun.speedBoostTimer = 360;
-            this.emit({ type: 'CALLOUT', x: gun.x + gun.w / 2, y: gun.y - 24, text: '+TURBO HIZ', color: '#22d3ee', scale: 1.05 });
+            this.emit({ type: 'CALLOUT', x: gun.x + gun.w / 2, y: gun.y - 24, text: en ? '+TURBO SPEED' : '+TURBO HIZ', color: '#22d3ee', scale: 1.05 });
         } else {
             const chosen = CRATE_POWER_WEAPONS[Math.floor(this.rng() * CRATE_POWER_WEAPONS.length)];
             gun.assignWeapon(chosen, this.getEffectiveMutator());
@@ -4072,6 +5057,7 @@ class GameSimulation {
         }
 
         // Splash vs enemy (occluded by steel bumpers)
+        const en = this.lang === 'en';
         const enemy = shooterIsBlue ? this.redGun : this.blueGun;
         if (!skipDirectTarget && this.gameState === 'PLAYING' && enemy.alive && enemy.spawnProtectTimer <= 0) {
             const ecx = enemy.x + enemy.w / 2;
@@ -4079,13 +5065,15 @@ class GameSimulation {
             const dist = Math.hypot(ecx - x, ecy - y);
             if (dist <= radius && !this.isBlastBlockedByBumper(x, y, ecx, ecy)) {
                 if (dist <= radius * 0.62) {
-                    const label = isBarrelBlast ? 'VARİL PATLAMASI!' : 'PATLAMA İMHASI!';
+                    const label = isBarrelBlast
+                        ? (en ? 'BARREL BLAST!' : 'VARİL PATLAMASI!')
+                        : (en ? 'BLAST KO!' : 'PATLAMA İMHASI!');
                     this.damageOrKillGun(enemy, shooterIsBlue, label, (ecx >= x ? 1 : -1) * 7, isRicochet, sourceWeaponId, isBarrelBlast);
                 } else {
                     const angle = Math.atan2(ecy - y, ecx - x);
                     enemy.vx += Math.cos(angle) * 7.5;
                     enemy.vy += Math.sin(angle) * 7.5 - 3;
-                    this.emit({ type: 'CALLOUT', x: ecx, y: enemy.y - 18, text: 'ŞOK DALGASI!', color: '#fb923c', scale: 0.92 });
+                    this.emit({ type: 'CALLOUT', x: ecx, y: enemy.y - 18, text: en ? 'SHOCKWAVE!' : 'ŞOK DALGASI!', color: '#fb923c', scale: 0.92 });
                 }
             }
         }
@@ -4104,7 +5092,7 @@ class GameSimulation {
                     self.hasShield = false;
                     self.spawnProtectTimer = Math.max(self.spawnProtectTimer, 18);
                     this.emit({ type: 'SFX', name: 'SHIELD_BREAK' });
-                    this.emit({ type: 'CALLOUT', x: scx, y: self.y - 18, text: 'KENDİ ŞOKUN!', color: '#fb923c', scale: 0.9 });
+                    this.emit({ type: 'CALLOUT', x: scx, y: self.y - 18, text: en ? 'SELF SHOCK!' : 'KENDİ ŞOKUN!', color: '#fb923c', scale: 0.9 });
                     this.emit({ type: 'HUD_DIRTY' });
                 }
             }
@@ -4145,6 +5133,7 @@ class GameSimulation {
         if (this.gameState !== 'PLAYING' || !target.alive || target.spawnProtectTimer > 0) return;
 
         if (target.hasShield) {
+            const en = this.lang === 'en';
             target.hasShield = false;
             target.vx = pushVx;
             target.vy = -5.0;
@@ -4153,12 +5142,12 @@ class GameSimulation {
             this.triggerHitStop(55);
             this.emit({ type: 'SHAKE', amount: 8 });
             this.emit({ type: 'SHOCKWAVE', x: target.x + target.w / 2, y: target.y + target.h / 2, radius: 75, color: '#38bdf8' });
-            this.emit({ type: 'CALLOUT', x: target.x + target.w / 2, y: target.y - 20, text: 'KALKAN KIRILDI!', color: '#38bdf8', scale: 1.05 });
+            this.emit({ type: 'CALLOUT', x: target.x + target.w / 2, y: target.y - 20, text: en ? 'SHIELD BROKEN!' : 'KALKAN KIRILDI!', color: '#38bdf8', scale: 1.05 });
 
             const attacker = killerIsBlue ? this.blueGun : this.redGun;
             if (attacker.alive && attacker.mods.vampiricShield && !attacker.hasShield) {
                 attacker.hasShield = true;
-                this.emit({ type: 'CALLOUT', x: attacker.x + attacker.w / 2, y: attacker.y - 26, text: '+VAMPİRİK KALKAN!', color: '#34d399', scale: 0.92 });
+                this.emit({ type: 'CALLOUT', x: attacker.x + attacker.w / 2, y: attacker.y - 26, text: en ? '+VAMPIRIC SHIELD!' : '+VAMPİRİK KALKAN!', color: '#34d399', scale: 0.92 });
             }
             this.emit({ type: 'HUD_DIRTY' });
             return;
@@ -4258,14 +5247,17 @@ class GameSimulation {
                     const clashX = (b1PrevCx + (b1Cx - b1PrevCx) * parry.t + b2.prevX + b2.w / 2 + ((b2.x - b2.prevX) * parry.t)) * 0.5;
                     const clashY = (b1PrevCy + (b1Cy - b1PrevCy) * parry.t + b2.prevY + b2.h / 2 + ((b2.y - b2.prevY) * parry.t)) * 0.5;
 
+                    const en = this.lang === 'en';
                     this.emit({ type: 'SFX', name: 'PARRY', combo: this.parryCombo });
                     this.triggerHitStop(45);
                     this.emit({ type: 'SHAKE', amount: 6 + Math.min(6, this.parryCombo * 2) });
                     this.emit({ type: 'SPARKS', x: clashX, y: clashY, count: 18 + this.parryCombo * 3, color: '#fde047', speed: 7 });
                     this.emit({ type: 'SHOCKWAVE', x: clashX, y: clashY, radius: 58 + this.parryCombo * 12, color: '#fde047' });
                     const label = crushWinner
-                        ? 'EZİCİ ÇARPIŞMA!'
-                        : (this.parryCombo >= 2 ? `${this.parryCombo}x PARRY SERİSİ!` : 'MERMİ ÇARPIŞMASI!');
+                        ? (en ? 'CRUSHING CLASH!' : 'EZİCİ ÇARPIŞMA!')
+                        : (this.parryCombo >= 2
+                            ? (en ? `${this.parryCombo}x PARRY STREAK!` : `${this.parryCombo}x PARRY SERİSİ!`)
+                            : (en ? 'BULLET CLASH!' : 'MERMİ ÇARPIŞMASI!'));
                     this.emit({ type: 'CALLOUT', x: clashX, y: clashY - 14, text: label, color: '#fde047', scale: this.parryCombo >= 2 ? 1.15 : 1.0 });
 
                     if (!b1.active && b1.empRadius > 0) this.triggerEmpPulse(clashX, clashY, b1.empRadius, b1.isBlue);
@@ -4275,12 +5267,12 @@ class GameSimulation {
 
                     if (this.blueGun.alive && this.blueGun.mods.vampiricShield && !this.blueGun.hasShield) {
                         this.blueGun.hasShield = true;
-                        this.emit({ type: 'CALLOUT', x: this.blueGun.x + this.blueGun.w / 2, y: this.blueGun.y - 26, text: '+VAMPİRİK KALKAN!', color: '#34d399', scale: 0.9 });
+                        this.emit({ type: 'CALLOUT', x: this.blueGun.x + this.blueGun.w / 2, y: this.blueGun.y - 26, text: en ? '+VAMPIRIC SHIELD!' : '+VAMPİRİK KALKAN!', color: '#34d399', scale: 0.9 });
                         this.emit({ type: 'HUD_DIRTY' });
                     }
                     if (this.redGun.alive && this.redGun.mods.vampiricShield && !this.redGun.hasShield) {
                         this.redGun.hasShield = true;
-                        this.emit({ type: 'CALLOUT', x: this.redGun.x + this.redGun.w / 2, y: this.redGun.y - 26, text: '+VAMPİRİK KALKAN!', color: '#34d399', scale: 0.9 });
+                        this.emit({ type: 'CALLOUT', x: this.redGun.x + this.redGun.w / 2, y: this.redGun.y - 26, text: en ? '+VAMPIRIC SHIELD!' : '+VAMPİRİK KALKAN!', color: '#34d399', scale: 0.9 });
                         this.emit({ type: 'HUD_DIRTY' });
                     }
 
@@ -4488,7 +5480,7 @@ class GameSimulation {
                             type: 'CALLOUT',
                             x: target.x + target.w / 2,
                             y: target.y - 22,
-                            text: 'SEKTİRME ŞART!',
+                            text: this.lang === 'en' ? 'RICOCHET ONLY!' : 'SEKTİRME ŞART!',
                             color: '#fbbf24',
                             scale: 0.95
                         });
@@ -4496,9 +5488,10 @@ class GameSimulation {
                     }
 
                     b.active = false;
+                    const en = this.lang === 'en';
                     const callout = b.isCrit
-                        ? 'KRİTİK İMHA!'
-                        : (isRicochet ? 'SEKMELİ İSABET!' : 'TAM İSABET!');
+                        ? (en ? 'CRITICAL HIT!' : 'KRİTİK İMHA!')
+                        : (isRicochet ? (en ? 'RICOCHET HIT!' : 'SEKMELİ İSABET!') : (en ? 'DIRECT HIT!' : 'TAM İSABET!'));
 
                     if (b.empRadius > 0) {
                         this.triggerEmpPulse(hitX, hitY, b.empRadius, b.isBlue);
@@ -4530,20 +5523,21 @@ class GameSimulation {
                     b.nearMissTriggered = true;
                     this.matchStats.nearMisses[target.isBlue ? 'blue' : 'red']++;
                     this.triggerSlowMo(0.42, 190);
-                    this.emit({ type: 'CALLOUT', x: tcx, y: target.y - 22, text: 'KIL PAYI!', color: '#e2e8f0', scale: 0.88 });
+                    this.emit({ type: 'CALLOUT', x: tcx, y: target.y - 22, text: this.lang === 'en' ? 'NEAR MISS!' : 'KIL PAYI!', color: '#e2e8f0', scale: 0.88 });
                 }
             }
         }
     }
 
     handleRoundPointScored(blueWonRound) {
+        const en = this.lang === 'en';
         if (this.config.mode === 'TRAINING') {
             this.gameState = 'ROUND_OVER';
             this.roundEndCountdownMs = 750;
             this.emit({
                 type: 'BANNER',
-                title: blueWonRound ? 'HEDEF VURULDU' : 'DUMANLI İSABET',
-                subtitle: 'POLİGON YENİLENİYOR...',
+                title: blueWonRound ? (en ? 'TARGET HIT' : 'HEDEF VURULDU') : (en ? 'SMOKE HIT' : 'DUMANLI İSABET'),
+                subtitle: en ? 'RESETTING RANGE...' : 'POLİGON YENİLENİYOR...',
                 color: blueWonRound ? '#38bdf8' : '#f43f5e',
                 duration: 750
             });
@@ -4558,16 +5552,20 @@ class GameSimulation {
             if (blueWonRound) {
                 this.emit({
                     type: 'BANNER',
-                    title: `DALGA ${this.survivalWave} TEMİZLENDİ!`,
-                    subtitle: `KALAN CAN: ${this.survivalLives}`,
+                    title: en ? `WAVE ${this.survivalWave} CLEARED!` : `DALGA ${this.survivalWave} TEMİZLENDİ!`,
+                    subtitle: en ? `LIVES LEFT: ${this.survivalLives}` : `KALAN CAN: ${this.survivalLives}`,
                     color: '#10b981',
                     duration: 1100
                 });
             } else {
                 this.emit({
                     type: 'BANNER',
-                    title: this.survivalLives > 0 ? 'İSABET ALDIN!' : 'SON CAN KAYBEDİLDİ',
-                    subtitle: this.survivalLives > 0 ? `KALAN CAN: ${this.survivalLives}` : `${this.survivalWave}. DALGADA DÜŞTÜN`,
+                    title: this.survivalLives > 0
+                        ? (en ? 'YOU WERE HIT!' : 'İSABET ALDIN!')
+                        : (en ? 'LAST LIFE LOST' : 'SON CAN KAYBEDİLDİ'),
+                    subtitle: this.survivalLives > 0
+                        ? (en ? `LIVES LEFT: ${this.survivalLives}` : `KALAN CAN: ${this.survivalLives}`)
+                        : (en ? `FELL AT WAVE ${this.survivalWave}` : `${this.survivalWave}. DALGADA DÜŞTÜN`),
                     color: '#f43f5e',
                     duration: 1100
                 });
@@ -4578,8 +5576,10 @@ class GameSimulation {
         const winScore = this.getEffectiveWinScore();
         if (this.blueScore < winScore && this.redScore < winScore) {
             const scorerName = blueWonRound
-                ? 'MAVİ NİŞANCI PUAN ALDI'
-                : (this.config.mode === 'PVP' ? 'KIRMIZI NİŞANCI PUAN ALDI' : 'YAPAY ZEKA PUAN ALDI');
+                ? (en ? 'BLUE DUELIST SCORED' : 'MAVİ NİŞANCI PUAN ALDI')
+                : ((this.config.mode === 'PVP' || this.config.mode === 'P2P')
+                    ? (en ? 'RED DUELIST SCORED' : 'KIRMIZI NİŞANCI PUAN ALDI')
+                    : (en ? 'AI OPPONENT SCORED' : 'YAPAY ZEKA PUAN ALDI'));
             this.emit({
                 type: 'BANNER',
                 title: `${this.blueScore} - ${this.redScore}`,
@@ -4591,8 +5591,9 @@ class GameSimulation {
     }
 
     advanceAfterRoundOver() {
+        const en = this.lang === 'en';
         if (this.config.mode === 'TRAINING') {
-            this.startNextRound('POLİGON HAZIR');
+            this.startNextRound(en ? 'RANGE READY' : 'POLİGON HAZIR');
             return;
         }
 
@@ -4608,17 +5609,17 @@ class GameSimulation {
                     const cards = drawRandomCards(3, this.blueGun.cards, this.rng, this.getEffectiveMutator());
                     this.pendingCardDraft = {
                         recipientSide: 'blue',
-                        recipientLabel: `DALGA ${this.survivalWave} ÖDÜLÜ`,
+                        recipientLabel: en ? `WAVE ${this.survivalWave} REWARD` : `DALGA ${this.survivalWave} ÖDÜLÜ`,
                         cards
                     };
                     this.gameState = 'CARD_DRAFT';
                     this.emit({ type: 'CARD_DRAFT_OPEN', draft: this.pendingCardDraft });
                     return;
                 }
-                this.startNextRound(`DALGA ${this.survivalWave}`);
+                this.startNextRound(en ? `WAVE ${this.survivalWave}` : `DALGA ${this.survivalWave}`);
                 return;
             }
-            this.startNextRound(`TEKRAR • KALAN CAN: ${this.survivalLives}`);
+            this.startNextRound(en ? `RETRY • LIVES LEFT: ${this.survivalLives}` : `TEKRAR • KALAN CAN: ${this.survivalLives}`);
             return;
         }
 
@@ -4641,15 +5642,16 @@ class GameSimulation {
                     if (recipientGun.mods.activeSynergies.length > prevSynCount) {
                         this.emit({ type: 'SFX', name: 'SYNERGY_UNLOCK' });
                     }
-                    this.startNextRound(`AI KART SEÇTİ: ${aiChoice.name.toUpperCase()}`);
+                    const locAiCard = localizeCard(aiChoice, this.lang);
+                    this.startNextRound(`${this.lang === 'en' ? 'AI PICKED' : 'AI KART SEÇTİ'}: ${locAiCard.name.toUpperCase()}`);
                     return;
                 }
             } else {
                 this.pendingCardDraft = {
                     recipientSide: loserSide,
                     recipientLabel: loserSide === 'blue'
-                        ? ((this.config.mode === 'PVP' || this.config.mode === 'P2P') ? 'MAVİ NİŞANCI (P1)' : 'SENİN YÜKSELTME KARTIN')
-                        : 'KIRMIZI NİŞANCI (P2)',
+                        ? ((this.config.mode === 'PVP' || this.config.mode === 'P2P') ? uiStr('bluePlayerName', this.lang) : uiStr('draftHeadline', this.lang))
+                        : uiStr('redPlayerName', this.lang),
                     cards
                 };
                 this.gameState = 'CARD_DRAFT';
@@ -4670,10 +5672,13 @@ class GameSimulation {
         const prevSynCount = targetGun.mods.activeSynergies.length;
         targetGun.addCard(card.id);
         const synergyUnlocked = targetGun.mods.activeSynergies.length > prevSynCount;
+        const locCard = localizeCard(card, this.lang);
         this.pendingCardDraft = null;
         this.emit({ type: 'SFX', name: synergyUnlocked ? 'SYNERGY_UNLOCK' : 'CARD_PICK' });
         this.emit({ type: 'CARD_DRAFT_CLOSE' });
-        this.startNextRound(synergyUnlocked ? `SİNERJİ AÇILDI + ${card.name.toUpperCase()}!` : `${card.name.toUpperCase()} AKTİF!`);
+        const synPrefix = this.lang === 'en' ? 'SYNERGY UNLOCKED + ' : 'SİNERJİ AÇILDI + ';
+        const activeSuffix = this.lang === 'en' ? ' ACTIVE!' : ' AKTİF!';
+        this.startNextRound(synergyUnlocked ? `${synPrefix}${locCard.name.toUpperCase()}!` : `${locCard.name.toUpperCase()}${activeSuffix}`);
         return true;
     }
 
@@ -4699,15 +5704,9 @@ class GameSimulation {
         this.emit({ type: 'CLEAR_KILL_FOCUS' });
         this.emit({ type: 'RESET_VISUALS', arena: this.getEffectiveArena() });
         this.emit({ type: 'HUD_DIRTY' });
-        const trial = this.getCurrentTrial();
-        const title = trial
-            ? trial.title
-            : (this.config.mode === 'SURVIVAL'
-                ? (this.isBossEncounter() ? `BOSS DALGASI • DALGA ${this.survivalWave}` : `DALGA ${this.survivalWave}`)
-                : (this.config.mode === 'TRAINING' ? 'POLİGON • SERBEST ALAN' : `RAUND ${this.currentRound}`));
         this.emit({
             type: 'BANNER',
-            title,
+            title: this.getRoundStageTitle(true),
             subtitle: extraSubtitle || `${this.blueGun.weapon.name} vs ${this.redGun.weapon.name}`,
             color: this.isBossEncounter() ? '#f43f5e' : '#f8fafc',
             duration: 1200
@@ -4766,6 +5765,40 @@ class GameSimulation {
             this.emit({ type: 'SFX', name: 'TRIAL_CLEAR' });
         }
 
+        let dailyHasNext = false;
+        let completedDaily = false;
+        if (this.config.mode === 'DAILY' && blueWon) {
+            if (this.dailyStageIndex < this.dailyStages.length - 1) {
+                dailyHasNext = true;
+            } else {
+                completedDaily = true;
+                this.careerStats.dailyClears = (this.careerStats.dailyClears || 0) + 1;
+                this.careerStats.dailyStreak = computeNextDailyStreak(
+                    this.careerStats.lastDailyDate,
+                    this.careerStats.dailyStreak,
+                    this.dailyDateKey
+                );
+                this.careerStats.lastDailyDate = this.dailyDateKey;
+                const runMs = Math.max(1, Math.round(this.dailyTotalElapsedMs));
+                if (!this.careerStats.dailyBestMs || runMs < this.careerStats.dailyBestMs) {
+                    this.careerStats.dailyBestMs = runMs;
+                }
+            }
+            this.emit({ type: 'SFX', name: 'TRIAL_CLEAR' });
+        }
+
+        let bossRushHasNext = false;
+        let bossRushWonTournament = false;
+        if (this.config.mode === 'BOSS_RUSH' && blueWon) {
+            if (this.bossRushIndex < BOSS_RUSH_STAGES.length - 1) {
+                bossRushHasNext = true;
+            } else {
+                bossRushWonTournament = true;
+                this.careerStats.bossRushClears = (this.careerStats.bossRushClears || 0) + 1;
+            }
+            this.emit({ type: 'SFX', name: 'TRIAL_CLEAR' });
+        }
+
         const stateForAch = { careerStats: this.careerStats, achievements: this.achievements };
         const newlyUnlocked = evaluateMatchAchievements(stateForAch, {
             mode: this.config.mode,
@@ -4779,7 +5812,9 @@ class GameSimulation {
             ruleMode: this.config.ruleMode,
             arcadeWonTournament,
             survivalWave: isSurvival ? this.survivalWave : 0,
-            blueCardsCount: this.blueGun.cards.length
+            blueCardsCount: this.blueGun.cards.length,
+            completedDaily,
+            bossRushWonTournament
         });
         this.achievements = stateForAch.achievements;
         this.onPersist();
@@ -4796,6 +5831,14 @@ class GameSimulation {
             trialIndex: this.trialIndex,
             trialHasNext,
             completedAllTrials,
+            dailyDateKey: this.dailyDateKey,
+            dailyStageIndex: this.dailyStageIndex,
+            dailyHasNext,
+            completedDaily,
+            dailyTotalElapsedMs: Math.round(this.dailyTotalElapsedMs),
+            bossRushIndex: this.bossRushIndex,
+            bossRushHasNext,
+            bossRushWonTournament,
             newlyUnlocked
         };
 
@@ -4818,6 +5861,35 @@ class GameSimulation {
         if (this.trialIndex < TRIAL_STAGES.length - 1) {
             this.trialIndex++;
             this.restartMatch(true, { keepTrialStage: true, trialIndex: this.trialIndex });
+            return true;
+        }
+        return false;
+    }
+
+    advanceDailyStage() {
+        if (this.config.mode !== 'DAILY') return false;
+        if (this.dailyStageIndex < this.dailyStages.length - 1) {
+            this.dailyStageIndex++;
+            this.restartMatch(true, {
+                keepDailyStage: true,
+                dailyStageIndex: this.dailyStageIndex,
+                dailyDateKey: this.dailyDateKey,
+                keepStageCards: true
+            });
+            return true;
+        }
+        return false;
+    }
+
+    advanceBossRushStage() {
+        if (this.config.mode !== 'BOSS_RUSH') return false;
+        if (this.bossRushIndex < BOSS_RUSH_STAGES.length - 1) {
+            this.bossRushIndex++;
+            this.restartMatch(true, {
+                keepBossRushStage: true,
+                bossRushIndex: this.bossRushIndex,
+                keepStageCards: true
+            });
             return true;
         }
         return false;
@@ -4867,12 +5939,15 @@ class GameSimulation {
     }
 
     toggleTrainingDummyAi(forceState = null) {
+        const en = this.lang === 'en';
         this.trainingDummyActive = forceState === null ? !this.trainingDummyActive : Boolean(forceState);
         this.emit({
             type: 'CALLOUT',
             x: this.redGun.x + this.redGun.w / 2,
             y: this.redGun.y - 24,
-            text: this.trainingDummyActive ? 'BOT ATIŞ: AÇIK' : 'BOT ATIŞ: PASİF',
+            text: this.trainingDummyActive
+                ? (en ? 'BOT FIRE: ON' : 'BOT ATIŞ: AÇIK')
+                : (en ? 'BOT FIRE: OFF' : 'BOT ATIŞ: PASİF'),
             color: this.trainingDummyActive ? '#f43f5e' : '#94a3b8',
             scale: 0.95
         });
@@ -4884,7 +5959,7 @@ class GameSimulation {
         if (this.config.mode !== 'SURVIVAL' || this.gameState !== 'GAMEOVER') return false;
         if (this.survivalLives > 0) return false;
         this.survivalLives = 1;
-        this.startNextRound(`SON ŞANS • DALGA ${this.survivalWave}`);
+        this.startNextRound(this.lang === 'en' ? `LAST CHANCE • WAVE ${this.survivalWave}` : `SON ŞANS • DALGA ${this.survivalWave}`);
         return true;
     }
 
@@ -4978,15 +6053,17 @@ class GameSimulation {
         };
     }
 
-    applyNetworkSnapshot(snap) {
+    applyNetworkState(snap, includeTransform = true) {
         if (!snap) return;
         const applyGun = (gun, src) => {
             if (!src) return;
-            gun.x = src.x;
-            gun.y = src.y;
+            if (includeTransform) {
+                gun.x = src.x;
+                gun.y = src.y;
+                gun.angle = src.angle;
+            }
             gun.vx = src.vx;
             gun.vy = src.vy;
-            gun.angle = src.angle;
             gun.facing = src.facing;
             gun.alive = src.alive;
             gun.ammo = src.ammo;
@@ -5025,6 +6102,51 @@ class GameSimulation {
         }));
         this.arenaObstacles = (snap.arenaObstacles || []).map(o => ({ ...o }));
         this.supplyCrates = (snap.supplyCrates || []).map(c => ({ ...c, active: true }));
+    }
+
+    applyNetworkSnapshot(snap) {
+        this.applyNetworkState(snap, true);
+    }
+
+    queueNetworkSnapshot(snap) {
+        if (!snap) return;
+        const distBlue = snap.blueGun ? Math.hypot(snap.blueGun.x - this.blueGun.x, snap.blueGun.y - this.blueGun.y) : 0;
+        const distRed = snap.redGun ? Math.hypot(snap.redGun.x - this.redGun.x, snap.redGun.y - this.redGun.y) : 0;
+
+        const forceSnap = !this.netTargetSnapshot
+            || snap.currentRound !== this.currentRound
+            || (!this.blueGun.alive && snap.blueGun && snap.blueGun.alive)
+            || (!this.redGun.alive && snap.redGun && snap.redGun.alive)
+            || distBlue > 160
+            || distRed > 160;
+
+        this.netTargetSnapshot = snap;
+        this.applyNetworkState(snap, forceSnap);
+    }
+
+    interpolateNetworkState(alpha = 0.3) {
+        const snap = this.netTargetSnapshot;
+        if (!snap) return;
+        const blend = clampValue(alpha, 0.05, 1.0);
+        const lerpAngle = (a, b, t) => {
+            const diff = Math.atan2(Math.sin(b - a), Math.cos(b - a));
+            return a + diff * t;
+        };
+        const blendGun = (gun, target) => {
+            if (!target) return;
+            const d = Math.hypot(target.x - gun.x, target.y - gun.y);
+            if (d > 160) {
+                gun.x = target.x;
+                gun.y = target.y;
+                gun.angle = target.angle;
+                return;
+            }
+            gun.x += (target.x - gun.x) * blend;
+            gun.y += (target.y - gun.y) * blend;
+            gun.angle = lerpAngle(gun.angle, target.angle, blend);
+        };
+        blendGun(this.blueGun, snap.blueGun);
+        blendGun(this.redGun, snap.redGun);
     }
 
     updateObstacles(dt, bounds) {
@@ -5069,14 +6191,18 @@ class GameSimulation {
 
         if (this.gameState === 'PLAYING' && this.config.mode !== 'TRAINING') {
             this.roundElapsedMs += rawDeltaMs * this.timeScale;
+            if (this.config.mode === 'DAILY') {
+                this.dailyTotalElapsedMs += rawDeltaMs * this.timeScale;
+            }
             const sdStart = this.getEffectiveMutator() === 'FAST_SUDDEN' ? 10000 : SUDDEN_DEATH_START_MS;
             if (!this.suddenDeathAnnounced && this.roundElapsedMs >= sdStart) {
+                const en = this.lang === 'en';
                 this.suddenDeathAnnounced = true;
                 this.emit({ type: 'SHAKE', amount: 6 });
                 this.emit({
                     type: 'BANNER',
-                    title: 'DARALAN ALAN!',
-                    subtitle: 'DUVARLAR KAPANMAYA BAŞLADI',
+                    title: en ? 'SHRINKING ARENA!' : 'DARALAN ALAN!',
+                    subtitle: en ? 'WALLS CLOSING IN' : 'DUVARLAR KAPANMAYA BAŞLADI',
                     color: '#f43f5e',
                     duration: 1400
                 });
@@ -5140,7 +6266,7 @@ class GameSimulation {
                 if (ev.type === 'BOOMERANG') {
                     this.emit({ type: 'SFX', name: 'FAST_RELOAD' });
                     this.emit({ type: 'SPARKS', x: ev.x, y: ev.y, count: 10, color: '#c084fc', speed: 5.2 });
-                    this.emit({ type: 'CALLOUT', x: ev.x, y: ev.y - 14, text: 'BUMERANG!', color: '#c084fc', scale: 0.88 });
+                    this.emit({ type: 'CALLOUT', x: ev.x, y: ev.y - 14, text: this.lang === 'en' ? 'BOOMERANG!' : 'BUMERANG!', color: '#c084fc', scale: 0.88 });
                 } else if (ev.type === 'RICOCHET') {
                     this.emit({ type: 'SFX', name: 'RICOCHET' });
                     this.emit({ type: 'SPARKS', x: ev.x, y: ev.y, count: 8, color: '#fde047', speed: 5 });
@@ -5148,7 +6274,7 @@ class GameSimulation {
                         this.emit({ type: 'SHOCKWAVE', x: ev.x, y: ev.y, radius: 42, color: '#fb923c' });
                     }
                     if (!ev.silentBanner) {
-                        this.emit({ type: 'CALLOUT', x: ev.x, y: ev.y - 12, text: 'SEKME!', color: '#fde047', scale: 0.8 });
+                        this.emit({ type: 'CALLOUT', x: ev.x, y: ev.y - 12, text: this.lang === 'en' ? 'RICOCHET!' : 'SEKME!', color: '#fde047', scale: 0.8 });
                     }
                     if (b.empRadius > 0) this.triggerEmpPulse(ev.x, ev.y, b.empRadius, b.isBlue);
                 } else {
@@ -6224,14 +7350,21 @@ class GameRenderer {
         this.chromaticFlash = 0;
         this.killFocus = null;
         this.reduceMotion = false;
+        this.colorblindMode = false;
+        this.lang = 'tr';
         this.themeId = 'CLASSIC';
         this.p2ThemeId = 'CLASSIC';
 
         this.resize();
     }
 
-    setAccessibility(reduceMotion) {
+    setAccessibility(reduceMotion, colorblindMode = false) {
         this.reduceMotion = Boolean(reduceMotion);
+        this.colorblindMode = Boolean(colorblindMode);
+    }
+
+    setLanguage(lang) {
+        this.lang = lang === 'en' ? 'en' : 'tr';
     }
 
     setTheme(themeId, p2ThemeId = null) {
@@ -6507,7 +7640,7 @@ class GameRenderer {
         }
     }
 
-    drawBackdrop(arenaId, timeScale, isBoss = false) {
+    drawBackdrop(arenaId, timeScale, isBoss = false, mode = 'AI') {
         if (this.currentArenaBackdrop !== arenaId) {
             this.setupBackdrop(arenaId);
         }
@@ -6516,6 +7649,9 @@ class GameRenderer {
         if (isBoss) {
             grad.addColorStop(0, '#160711');
             grad.addColorStop(1, '#260b1c');
+        } else if (mode === 'DAILY') {
+            grad.addColorStop(0, '#0a1220');
+            grad.addColorStop(1, '#182436');
         } else if (arenaId === 'CYBER') {
             grad.addColorStop(0, '#070b14');
             grad.addColorStop(1, '#111827');
@@ -6860,6 +7996,39 @@ class GameRenderer {
         }
         ctx.restore();
 
+        if (this.colorblindMode) {
+            ctx.save();
+            ctx.translate(cx, gun.y - 16);
+            ctx.lineWidth = 2;
+            if (gun.isBlue) {
+                ctx.fillStyle = '#38bdf8';
+                ctx.strokeStyle = '#f8fafc';
+                ctx.beginPath();
+                ctx.moveTo(0, -6);
+                ctx.lineTo(6, 0);
+                ctx.lineTo(0, 6);
+                ctx.lineTo(-6, 0);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            } else {
+                ctx.fillStyle = '#f43f5e';
+                ctx.strokeStyle = '#fde047';
+                ctx.beginPath();
+                for (let k = 0; k < 6; k++) {
+                    const ang = (Math.PI / 3) * k;
+                    const px = Math.cos(ang) * 6;
+                    const py = Math.sin(ang) * 6;
+                    if (k === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
         if (gun.laserTimer > 0 || gun.mods.permanentLaser || gun.weapon.id === 'RAILGUN') {
             const bounds = sim.getArenaBounds();
             const pose = gun.getBarrelPose();
@@ -6939,7 +8108,7 @@ class GameRenderer {
                 ctx.font = '800 9px ui-monospace, monospace';
                 ctx.textAlign = 'center';
                 ctx.fillStyle = '#34d399';
-                ctx.fillText('HIZLI DOLUM [ATEŞ]', cx, baseY + 18);
+                ctx.fillText(uiStr('fastReloadHint', this.lang), cx, baseY + 18);
             }
         } else {
             const pipCount = gun.getEffectiveMaxAmmo(mutator);
@@ -7037,6 +8206,30 @@ class GameRenderer {
             ctx.roundRect(-bullet.w / 2, -bullet.h / 2, bullet.w, bullet.h, 4);
             ctx.fill();
             ctx.stroke();
+        } else if (this.colorblindMode) {
+            const rx = Math.max(bullet.w * 0.62, 6);
+            const ry = Math.max(bullet.h * 0.65, 5);
+            ctx.fillStyle = bullet.isCrit ? '#fde047' : (bullet.isBlue ? '#f0f9ff' : '#fff1f2');
+            ctx.strokeStyle = bullet.isCrit ? '#f59e0b' : (bullet.isBlue ? '#38bdf8' : '#fb7185');
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            if (bullet.isBlue) {
+                ctx.moveTo(rx, 0);
+                ctx.lineTo(0, ry);
+                ctx.lineTo(-rx, 0);
+                ctx.lineTo(0, -ry);
+            } else {
+                for (let k = 0; k < 6; k++) {
+                    const ang = (Math.PI / 3) * k;
+                    const px = Math.cos(ang) * rx;
+                    const py = Math.sin(ang) * ry;
+                    if (k === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
         } else {
             ctx.fillStyle = bullet.isCrit ? '#f59e0b' : (bullet.isBlue ? '#e0f2fe' : '#ffe4e6');
             ctx.strokeStyle = bullet.isCrit ? '#fef08a' : (bullet.isBlue ? theme.p1Body : theme.p2Body);
@@ -7054,7 +8247,7 @@ class GameRenderer {
         const bounds = sim.getArenaBounds();
         const arenaId = sim.getEffectiveArena();
 
-        this.drawBackdrop(arenaId, sim.timeScale, sim.isBossEncounter());
+        this.drawBackdrop(arenaId, sim.timeScale, sim.isBossEncounter(), sim.config.mode);
 
         ctx.save();
         ctx.translate(this.worldOffsetX, this.worldOffsetY);
@@ -7199,9 +8392,9 @@ class GameRenderer {
             ctx.font = '800 13px ui-monospace, monospace';
             ctx.textAlign = 'center';
             ctx.fillStyle = 'rgba(56, 189, 248, 0.68)';
-            ctx.fillText('P1 SOL BÖLGE DOKUNUŞU', WORLD_W * 0.25, ARENA_BOTTOM - 22);
+            ctx.fillText(uiStr('p2GuideLeftTitle', this.lang), WORLD_W * 0.25, ARENA_BOTTOM - 22);
             ctx.fillStyle = 'rgba(244, 63, 94, 0.68)';
-            ctx.fillText('P2 SAĞ BÖLGE DOKUNUŞU', WORLD_W * 0.75, ARENA_BOTTOM - 22);
+            ctx.fillText(uiStr('p2GuideRightTitle', this.lang), WORLD_W * 0.75, ARENA_BOTTOM - 22);
             ctx.restore();
         }
 
@@ -7237,7 +8430,7 @@ class GameRenderer {
             ctx.fillRect(0, 0, this.viewW, 18);
             ctx.fillRect(0, this.viewH - 18, this.viewW, 18);
 
-            const pillW = Math.min(340, this.viewW - 32);
+            const pillW = Math.min(440, this.viewW - 32);
             const pillX = (this.viewW - pillW) * 0.5;
             ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
             ctx.strokeStyle = 'rgba(244, 63, 94, 0.75)';
@@ -7250,7 +8443,7 @@ class GameRenderer {
             ctx.font = '800 12px ui-monospace, monospace';
             ctx.textAlign = 'center';
             ctx.fillStyle = '#fda4af';
-            ctx.fillText('● SON VURUŞ TEKRARI • 0.45x (ATLA: ESC / TIK)', this.viewW * 0.5, 43);
+            ctx.fillText(uiStr('replayBanner', this.lang), this.viewW * 0.5, 43);
             ctx.restore();
         }
     }
@@ -7626,8 +8819,10 @@ class DomController {
         this.onJoinP2pGuest = onJoinP2pGuest;
 
         this.menuDraft = { ...sim.config };
+        this.lang = this.persistentState.lang === 'en' ? 'en' : 'tr';
         this.selectedTrialIndex = sim.trialIndex || 0;
         this.bannerTimer = null;
+        this.splitGuideTimer = null;
         this.lastGameOverAtMs = 0;
 
         this.inputManager.onPadChange = () => this.updateGamepadStatusNote();
@@ -7636,8 +8831,11 @@ class DomController {
         this.syncMenuControls();
         this.syncAudioButtons();
         this.syncReduceMotionButton();
+        this.syncColorblindButton();
+        this.renderPresetsRow();
         this.renderTrainingToolbar();
         this.renderWorkshop();
+        this.applyLanguage(this.lang, false);
     }
 
     isMatchInProgress() {
@@ -7660,6 +8858,8 @@ class DomController {
         const weaponBlock = document.getElementById('weaponBlock');
         const arenaScoreBlock = document.getElementById('arenaScoreBlock');
         const trialsBlock = document.getElementById('trialsPickerBlock');
+        const dailyBlock = document.getElementById('dailyPickerBlock');
+        const bossRushBlock = document.getElementById('bossRushBlock');
         const p2pBlock = document.getElementById('p2pRoomBlock');
 
         const ruleLocked = mode === 'TRIALS' || mode === 'TRAINING';
@@ -7668,27 +8868,35 @@ class DomController {
             ruleBlock.style.pointerEvents = ruleLocked ? 'none' : 'auto';
         }
 
-        const aiLocked = mode === 'PVP' || mode === 'P2P' || mode === 'ARCADE' || mode === 'SURVIVAL' || mode === 'TRIALS' || mode === 'TRAINING';
+        const aiLocked = mode === 'PVP' || mode === 'P2P' || mode === 'ARCADE' || mode === 'SURVIVAL' || mode === 'TRIALS' || mode === 'DAILY' || mode === 'BOSS_RUSH' || mode === 'TRAINING';
         aiBlock.style.opacity = aiLocked ? '0.35' : '1';
         aiBlock.style.pointerEvents = aiLocked ? 'none' : 'auto';
 
         if (mutatorBlock) {
-            const mutLocked = mode === 'TRIALS';
+            const mutLocked = mode === 'TRIALS' || mode === 'DAILY' || mode === 'BOSS_RUSH';
             mutatorBlock.style.opacity = mutLocked ? '0.35' : '1';
             mutatorBlock.style.pointerEvents = mutLocked ? 'none' : 'auto';
         }
 
-        const weaponLocked = mode === 'ARCADE' || mode === 'TRIALS';
+        const weaponLocked = mode === 'ARCADE' || mode === 'TRIALS' || mode === 'DAILY' || mode === 'BOSS_RUSH';
         weaponBlock.style.opacity = weaponLocked ? '0.35' : '1';
         weaponBlock.style.pointerEvents = weaponLocked ? 'none' : 'auto';
 
-        const arenaLocked = mode === 'ARCADE' || mode === 'SURVIVAL' || mode === 'TRIALS';
+        const arenaLocked = mode === 'ARCADE' || mode === 'SURVIVAL' || mode === 'TRIALS' || mode === 'DAILY' || mode === 'BOSS_RUSH';
         arenaScoreBlock.style.opacity = arenaLocked ? '0.35' : '1';
         arenaScoreBlock.style.pointerEvents = arenaLocked ? 'none' : 'auto';
 
         if (trialsBlock) {
             trialsBlock.classList.toggle('hidden', mode !== 'TRIALS');
             if (mode === 'TRIALS') this.renderTrialsPicker();
+        }
+        if (dailyBlock) {
+            dailyBlock.classList.toggle('hidden', mode !== 'DAILY');
+            if (mode === 'DAILY') this.renderDailyPreview();
+        }
+        if (bossRushBlock) {
+            bossRushBlock.classList.toggle('hidden', mode !== 'BOSS_RUSH');
+            if (mode === 'BOSS_RUSH') this.renderBossRushPreview();
         }
         if (p2pBlock) {
             p2pBlock.classList.toggle('hidden', mode !== 'P2P');
@@ -7699,6 +8907,93 @@ class DomController {
                 }
             }
         }
+    }
+
+    renderPresetsRow() {
+        const grid = document.getElementById('presetsGrid');
+        if (!grid) return;
+        const nodes = CUSTOM_PRESETS.map(preset => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'preset-btn';
+            btn.dataset.presetId = preset.id;
+
+            const title = document.createElement('div');
+            title.className = 'preset-title';
+            title.textContent = this.lang === 'en' ? preset.labelEn : preset.label;
+
+            const sub = document.createElement('div');
+            sub.className = 'preset-sub';
+            sub.textContent = this.lang === 'en' ? preset.descEn : preset.desc;
+
+            btn.append(title, sub);
+            btn.addEventListener('click', () => {
+                Object.assign(this.menuDraft, preset.patch);
+                this.syncMenuControls();
+            });
+            return btn;
+        });
+        grid.replaceChildren(...nodes);
+    }
+
+    renderDailyPreview() {
+        const meta = document.getElementById('dailyMetaLine');
+        const list = document.getElementById('dailyStagePreview');
+        if (!meta || !list) return;
+        const cs = this.sim.careerStats || {};
+        const bestSec = cs.dailyBestMs > 0 ? `${(cs.dailyBestMs / 1000).toFixed(1)}s` : '--';
+        if (this.lang === 'en') {
+            meta.textContent = `SEED: ${this.sim.dailyDateKey} • CLEARS: ${cs.dailyClears || 0} • STREAK: ${cs.dailyStreak || 0}d • BEST: ${bestSec}`;
+        } else {
+            meta.textContent = `TOHUM: ${this.sim.dailyDateKey} • BİTİRME: ${cs.dailyClears || 0} • SERİ: ${cs.dailyStreak || 0} GÜN • REKOR: ${bestSec}`;
+        }
+
+        const chips = (this.sim.dailyStages || []).map(st => {
+            const box = document.createElement('div');
+            box.className = 'daily-stage-chip';
+            const t = document.createElement('div');
+            t.className = 'daily-stage-title';
+            t.textContent = this.lang === 'en' ? st.titleEn : st.title;
+            const s = document.createElement('div');
+            s.className = 'daily-stage-sub';
+            const arenaLoc = localizeArena({ id: st.arena, label: st.arena }, this.lang).label;
+            const mutLoc = localizeMutator({ id: st.mutator, label: st.mutator }, this.lang).label;
+            s.textContent = `${arenaLoc} • ${mutLoc} • ${st.weaponMode}`;
+            box.append(t, s);
+            return box;
+        });
+        list.replaceChildren(...chips);
+    }
+
+    renderBossRushPreview() {
+        const grid = document.getElementById('bossRushPreview');
+        if (!grid) return;
+        const nodes = BOSS_RUSH_STAGES.map(st => {
+            const box = document.createElement('div');
+            box.className = 'boss-rush-card';
+            const t = document.createElement('div');
+            t.className = 'boss-rush-title';
+            t.textContent = this.lang === 'en' ? st.titleEn : st.title;
+            const s = document.createElement('div');
+            s.className = 'boss-rush-sub';
+            const arenaLoc = localizeArena({ id: st.arena, label: st.arena }, this.lang).label;
+            s.textContent = `${arenaLoc} • ${st.weaponMode} • ${uiStr('targetWord', this.lang)}: ${st.winScore}`;
+            box.append(t, s);
+            return box;
+        });
+        grid.replaceChildren(...nodes);
+    }
+
+    triggerSplitGuide() {
+        const guide = document.getElementById('p2SplitGuide');
+        if (!guide || this.sim.config.mode !== 'PVP') return;
+        guide.classList.remove('hidden');
+        void guide.offsetWidth;
+        if (this.splitGuideTimer) clearTimeout(this.splitGuideTimer);
+        this.splitGuideTimer = setTimeout(() => {
+            guide.classList.add('hidden');
+            this.splitGuideTimer = null;
+        }, 1850);
     }
 
     renderTrialsPicker() {
@@ -7714,7 +9009,8 @@ class DomController {
                 (idx === this.selectedTrialIndex ? ' selected' : '') +
                 (isCleared ? ' cleared' : '');
             btn.dataset.trialIdx = String(idx);
-            btn.textContent = isCleared ? `GÖREV ${stage.trial} ✓` : `GÖREV ${stage.trial}`;
+            const prefix = uiStr('trialWord', this.lang);
+            btn.textContent = isCleared ? `${prefix} ${stage.trial} ✓` : `${prefix} ${stage.trial}`;
             btn.addEventListener('click', () => {
                 this.selectedTrialIndex = idx;
                 this.renderTrialsPicker();
@@ -7722,7 +9018,8 @@ class DomController {
             return btn;
         });
         grid.replaceChildren(...buttons);
-        const cur = TRIAL_STAGES[this.selectedTrialIndex] || TRIAL_STAGES[0];
+        const curRaw = TRIAL_STAGES[this.selectedTrialIndex] || TRIAL_STAGES[0];
+        const cur = localizeTrial(curRaw, this.lang);
         if (descNote && cur) {
             descNote.textContent = `${cur.title}: ${cur.desc}`;
         }
@@ -7732,7 +9029,8 @@ class DomController {
         const el = document.getElementById('p2pStatusLine');
         if (!el || !statusObj) return;
         const pingText = statusObj.pingMs ? ` • ${statusObj.pingMs} ms` : '';
-        el.textContent = `Durum (${statusObj.role || 'YOK'}): ${statusObj.detail || statusObj.state}${pingText}`;
+        const prefix = this.lang === 'en' ? 'Status' : 'Durum';
+        el.textContent = `${prefix} (${statusObj.role || 'NONE'}): ${statusObj.detail || statusObj.state}${pingText}`;
         el.classList.toggle('connected', Boolean(statusObj.connected));
         this.updateHudLabels();
     }
@@ -7742,8 +9040,8 @@ class DomController {
         const gpNote = document.getElementById('gamepadStatusNote');
         if (gpNote) {
             gpNote.textContent = padCount > 0
-                ? `Gamepad algılandı: ${padCount} aktif kontrolcü bağlı.`
-                : 'Gamepad desteği aktif: Bağlı kontrolcü otomatik algılanır.';
+                ? `${uiStr('gamepadConnectedPrefix', this.lang)}${padCount}`
+                : uiStr('gamepadNote', this.lang);
         }
     }
 
@@ -7839,9 +9137,9 @@ class DomController {
         const sfxBtn = document.getElementById('btnSfx');
         const musicBtn = document.getElementById('btnMusic');
         sfxBtn.classList.toggle('active', this.audio.sfxEnabled);
-        document.getElementById('sfxLabel').textContent = this.audio.sfxEnabled ? 'SES: AÇIK' : 'SES: KAPALI';
+        document.getElementById('sfxLabel').textContent = uiStr(this.audio.sfxEnabled ? 'sfxOn' : 'sfxOff', this.lang);
         musicBtn.classList.toggle('active', this.audio.musicEnabled);
-        document.getElementById('musicLabel').textContent = this.audio.musicEnabled ? 'RİTİM: AÇIK' : 'RİTİM: KAPALI';
+        document.getElementById('musicLabel').textContent = uiStr(this.audio.musicEnabled ? 'musicOn' : 'musicOff', this.lang);
 
         const sfxPct = Math.round((this.audio.sfxVolume ?? 0.85) * 100);
         const musPct = Math.round((this.audio.musicVolume ?? 0.70) * 100);
@@ -7860,11 +9158,140 @@ class DomController {
         const label = document.getElementById('reduceMotionLabel');
         const active = Boolean(this.persistentState.reduceMotion);
         btn.classList.toggle('active', active);
-        label.textContent = active ? 'AÇIK' : 'KAPALI';
+        label.textContent = uiStr(active ? 'onLabel' : 'offLabel', this.lang);
         if (typeof document !== 'undefined' && document.body) {
             document.body.classList.toggle('reduce-motion', active);
         }
-        this.renderer.setAccessibility(active);
+        this.renderer.setAccessibility(active, this.persistentState.colorblindMode);
+    }
+
+    syncColorblindButton() {
+        const btn = document.getElementById('btnColorblind');
+        const label = document.getElementById('colorblindLabel');
+        const active = Boolean(this.persistentState.colorblindMode);
+        if (btn) btn.classList.toggle('active', active);
+        if (label) label.textContent = uiStr(active ? 'onLabel' : 'offLabel', this.lang);
+        if (typeof document !== 'undefined' && document.body) {
+            document.body.classList.toggle('colorblind-mode', active);
+        }
+        this.renderer.setAccessibility(this.persistentState.reduceMotion, active);
+    }
+
+    applyLanguage(lang, save = true) {
+        this.lang = lang === 'en' ? 'en' : 'tr';
+        this.persistentState.lang = this.lang;
+        this.sim.setLanguage(this.lang);
+        this.renderer.setLanguage(this.lang);
+        if (typeof document !== 'undefined' && document.documentElement) {
+            document.documentElement.lang = this.lang;
+        }
+
+        document.querySelectorAll('#langToggleGroup .lang-btn').forEach(btn => {
+            btn.classList.toggle('selected', btn.dataset.lang === this.lang);
+        });
+
+        const setText = (id, key) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = uiStr(key, this.lang);
+        };
+        setText('menuSubtitle', 'appSubtitle');
+        setText('tabBtnMatch', 'tabMatch');
+        setText('tabBtnWorkshop', 'tabWorkshop');
+        setText('modeSectionLabel', 'sectionMode');
+        setText('ruleSectionLabel', 'sectionRule');
+        setText('presetsSectionLabel', 'sectionPresets');
+        setText('trialsSectionLabel', 'sectionTrials');
+        setText('dailySectionLabel', 'sectionDaily');
+        setText('bossRushSectionLabel', 'sectionBossRush');
+        setText('p2pSectionLabel', 'sectionP2p');
+        setText('p2pAdvSummary', 'p2pAdvanced');
+        setText('btnP2pHostLocal', 'p2pHostBtn');
+        setText('btnP2pJoinLocal', 'p2pJoinBtn');
+        setText('btnP2pDisconnect', 'p2pDiscBtn');
+        setText('btnP2pRtcOffer', 'p2pOfferBtn');
+        setText('btnP2pRtcAnswer', 'p2pAnswerBtn');
+        setText('btnP2pRtcComplete', 'p2pCompleteBtn');
+        setText('btnP2pWsHost', 'p2pWsHostBtn');
+        setText('btnP2pWsJoin', 'p2pWsJoinBtn');
+        setText('aiSectionLabel', 'sectionAi');
+        setText('mutatorSectionLabel', 'sectionMutator');
+        setText('weaponSectionLabel', 'sectionWeapons');
+        setText('arenaSectionLabel', 'sectionArena');
+        setText('scoreSectionLabel', 'sectionScore');
+        setText('menuDirtyNote', 'menuDirtyNote');
+        setText('themeP1SectionLabel', 'themeP1Label');
+        setText('themeP2SectionLabel', 'themeP2Label');
+        setText('sfxVolLabel', 'sfxVolLabel');
+        setText('musicVolLabel', 'musicVolLabel');
+        setText('reduceMotionTitle', 'reduceMotionTitle');
+        setText('reduceMotionDesc', 'reduceMotionDesc');
+        setText('colorblindTitle', 'colorblindTitle');
+        setText('colorblindDesc', 'colorblindDesc');
+        setText('codexTitleLabel', 'codexTitle');
+        setText('achTitleLabel', 'achievementsTitle');
+        setText('btnStartMatch', 'btnStartMatch');
+        setText('btnResumeMatch', 'btnResumeMatch');
+        setText('btnMenuLabel', 'btnMenuLabel');
+        setText('draftHeaderBadge', 'draftBadge');
+        setText('draftSubhint', 'draftSubhint');
+        setText('btnPlayAgain', 'btnPlayAgain');
+        setText('btnOpenConfigFromEnd', 'btnOpenConfigFromEnd');
+        setText('btnKillcamReplay', 'btnKillcamReplay');
+        setText('btnPortalRevive', 'btnPortalRevive');
+        setText('p1CtrlAction', 'p1FireLabel');
+        setText('p2CtrlAction', 'p2FireLabel');
+        setText('escCtrlLabel', 'menuKeyLabel');
+        setText('p2PointerHint', 'p2TouchSide');
+        setText('p2GuideLeftTitle', 'p2GuideLeftTitle');
+        setText('p2GuideRightTitle', 'p2GuideRightTitle');
+        setText('p2GuideLeftSub', 'p1SplitTouchSub');
+        setText('p2GuideRightSub', 'p2SplitTouchSub');
+        setText('btnTrainingAddCard', 'trainingAddCard');
+        setText('btnTrainingClearCards', 'trainingClear');
+
+        const statShotsLabel = document.getElementById('statShotsLabel');
+        const statParriesLabel = document.getElementById('statParriesLabel');
+        const statNearMissLabel = document.getElementById('statNearMissLabel');
+        const statCratesLabel = document.getElementById('statCratesLabel');
+        if (statShotsLabel) statShotsLabel.textContent = this.lang === 'en' ? 'Shots Fired' : 'Ateşlenen Mermi';
+        if (statParriesLabel) statParriesLabel.textContent = this.lang === 'en' ? 'Bullet Parries' : 'Mermi Çarpışması (Parry)';
+        if (statNearMissLabel) statNearMissLabel.textContent = this.lang === 'en' ? 'Close Escapes' : 'Kıl Payı Kaçış';
+        if (statCratesLabel) statCratesLabel.textContent = this.lang === 'en' ? 'Crates Collected' : 'Toplanan İkmal';
+
+        const localizeSegGroup = (id, fn) => {
+            const container = document.getElementById(id);
+            if (!container) return;
+            container.querySelectorAll('.seg-btn').forEach(btn => {
+                if (!btn.dataset.trText) btn.dataset.trText = btn.textContent;
+                btn.textContent = fn(btn.dataset.val, btn.dataset.trText, this.lang);
+            });
+        };
+        localizeSegGroup('modeSelect', localizeModeButton);
+        localizeSegGroup('ruleSelect', localizeRuleButton);
+        localizeSegGroup('aiSelect', localizeAiButton);
+        localizeSegGroup('mutatorSelect', (v, tr, l) => localizeMutator({ id: v, label: tr }, l).label);
+        localizeSegGroup('weaponSelect', localizeWeaponButton);
+        localizeSegGroup('arenaSelect', (v, tr, l) => localizeArena({ id: v, label: tr }, l).label);
+        localizeSegGroup('scoreSelect', (v, tr, l) => l === 'en' ? `${v} PTS` : tr);
+
+        this.renderPresetsRow();
+        this.renderTrialsPicker();
+        this.renderDailyPreview();
+        this.renderBossRushPreview();
+        this.updateGamepadStatusNote();
+        this.syncAudioButtons();
+        this.syncReduceMotionButton();
+        this.syncColorblindButton();
+        this.renderWorkshop();
+        this.renderTrainingToolbar(true);
+        this.updateHudLabels();
+        if (this.sim.gameState === 'CARD_DRAFT' && this.sim.pendingCardDraft) {
+            this.openCardDraftModal(this.sim.pendingCardDraft);
+        }
+        if (this.sim.gameState === 'GAMEOVER' && this.sim.lastMatchSummary) {
+            this.showGameOverModal(this.sim.lastMatchSummary);
+        }
+        if (save) this.onSaveState();
     }
 
     renderWorkshop() {
@@ -7875,7 +9302,8 @@ class DomController {
         const achGrid = document.getElementById('achievementsList');
         const unlocked = this.persistentState.achievements || [];
 
-        const buildThemeButtons = (selectedId, itemClass, onPick) => Object.values(COSMETIC_THEMES).map(theme => {
+        const buildThemeButtons = (selectedId, itemClass, onPick) => Object.values(COSMETIC_THEMES).map(rawTheme => {
+            const theme = localizeTheme(rawTheme, this.lang);
             const canUse = isThemeUnlocked(theme.id, unlocked);
             const isSelected = selectedId === theme.id;
 
@@ -7940,8 +9368,13 @@ class DomController {
                 const statsEl = document.createElement('div');
                 statsEl.className = 'codex-stats';
                 const sp = w.bulletSpeed;
-                const bounceTag = (w.bounces || 0) > 0 ? `${w.bounces}x SEKME` : (w.blastRadius > 0 ? 'PATLAMA' : (w.empRadius > 0 ? 'EMP' : 'DELİCİ'));
-                statsEl.textContent = `Hız ${sp} • Şarjör ${w.maxAmmo} • ${(w.reloadTime / 1000).toFixed(1)}s • ${bounceTag}`;
+                const isEn = this.lang === 'en';
+                const bounceTag = (w.bounces || 0) > 0
+                    ? `${w.bounces}x ${isEn ? 'BOUNCE' : 'SEKME'}`
+                    : (w.blastRadius > 0 ? (isEn ? 'BLAST' : 'PATLAMA') : (w.empRadius > 0 ? 'EMP' : (isEn ? 'PIERCE' : 'DELİCİ')));
+                statsEl.textContent = isEn
+                    ? `Speed ${sp} • Mag ${w.maxAmmo} • ${(w.reloadTime / 1000).toFixed(1)}s • ${bounceTag}`
+                    : `Hız ${sp} • Şarjör ${w.maxAmmo} • ${(w.reloadTime / 1000).toFixed(1)}s • ${bounceTag}`;
                 titleWrap.append(nameEl, statsEl);
 
                 const img = document.createElement('img');
@@ -7953,7 +9386,7 @@ class DomController {
 
                 const tipEl = document.createElement('div');
                 tipEl.className = 'codex-tip';
-                tipEl.textContent = w.tip || '';
+                tipEl.textContent = localizeWeaponTip(key, w.tip || '', this.lang);
 
                 card.append(head, tipEl);
                 return card;
@@ -7962,10 +9395,14 @@ class DomController {
         }
 
         if (synergiesList) {
-            const synNodes = CARD_SYNERGIES.map(syn => {
+            const synNodes = CARD_SYNERGIES.map(rawSyn => {
+                const syn = localizeSynergy(rawSyn, this.lang);
                 const box = document.createElement('div');
                 box.className = 'synergy-card';
-                const reqNames = syn.requires.map(id => OVERDRIVE_CARDS.find(c => c.id === id)?.name || id);
+                const reqNames = rawSyn.requires.map(id => {
+                    const cardObj = OVERDRIVE_CARDS.find(c => c.id === id);
+                    return cardObj ? localizeCard(cardObj, this.lang).name : id;
+                });
                 const titleEl = document.createElement('div');
                 titleEl.className = 'synergy-card-title';
                 titleEl.textContent = `${syn.name} (${reqNames.join(' + ')})`;
@@ -7978,7 +9415,8 @@ class DomController {
             synergiesList.replaceChildren(...synNodes);
         }
 
-        const achNodes = ACHIEVEMENTS.map(ach => {
+        const achNodes = ACHIEVEMENTS.map(rawAch => {
+            const ach = localizeAchievement(rawAch, this.lang);
             const done = unlocked.includes(ach.id);
             const box = document.createElement('div');
             box.className = 'ach-item' + (done ? ' unlocked' : '');
@@ -7989,7 +9427,7 @@ class DomController {
             titleText.textContent = ach.title;
             const statusText = document.createElement('span');
             statusText.className = 'ach-status';
-            statusText.textContent = done ? 'AÇILDI' : 'KİLİTLİ';
+            statusText.textContent = uiStr(done ? 'unlockedBadge' : 'lockedBadge', this.lang);
             titleRow.append(titleText, statusText);
 
             const desc = document.createElement('div');
@@ -8066,12 +9504,25 @@ class DomController {
         el.replaceChildren(...nodes);
     }
 
-    renderTrainingToolbar() {
+    renderTrainingToolbar(forceRebuildSelect = false) {
         const bar = document.getElementById('trainingBar');
         const weaponsRow = document.getElementById('trainingWeaponsRow');
         const cardSel = document.getElementById('trainingCardSelect');
         const dummyBtn = document.getElementById('btnTrainingDummy');
         if (!bar) return;
+
+        if (cardSel && (cardSel.options.length === 0 || forceRebuildSelect)) {
+            const prevVal = cardSel.value;
+            cardSel.replaceChildren();
+            OVERDRIVE_CARDS.forEach(rawCard => {
+                const c = localizeCard(rawCard, this.lang);
+                const opt = document.createElement('option');
+                opt.value = c.id;
+                opt.textContent = `${c.name} (${c.badge})`;
+                cardSel.appendChild(opt);
+            });
+            if (prevVal) cardSel.value = prevVal;
+        }
 
         const visible = this.sim.config.mode === 'TRAINING' && this.sim.gameState !== 'MENU';
         bar.classList.toggle('hidden', !visible);
@@ -8095,92 +9546,106 @@ class DomController {
             weaponsRow.replaceChildren(...nodes);
         }
 
-        if (cardSel && cardSel.options.length === 0) {
-            OVERDRIVE_CARDS.forEach(c => {
-                const opt = document.createElement('option');
-                opt.value = c.id;
-                opt.textContent = `${c.name} (${c.badge})`;
-                cardSel.appendChild(opt);
-            });
-        }
-
         if (dummyBtn) {
-            dummyBtn.textContent = this.sim.trainingDummyActive ? 'BOT ATIŞ: AÇIK' : 'BOT ATIŞ: KAPALI';
+            dummyBtn.textContent = uiStr(this.sim.trainingDummyActive ? 'trainingDummyOn' : 'trainingDummyOff', this.lang);
             dummyBtn.classList.toggle('active', this.sim.trainingDummyActive);
         }
     }
 
     updateHudLabels() {
         const { blueGun, redGun, config } = this.sim;
+        const l = this.lang;
+        const isEn = l === 'en';
+        document.getElementById('blueNameLabel').textContent = uiStr('bluePlayerName', l);
         document.getElementById('blueWeaponBadge').textContent = blueGun.weapon.name;
         document.getElementById('redWeaponBadge').textContent = redGun.weapon.name;
 
         const stagePill = document.getElementById('arcadeStageBanner');
-        const aiTitleMap = { ROOKIE: 'ÇAYLAK AI', SMART: 'USTA AI', GOD: 'EFSANE AI', BOSS: 'OMEGA AEGIS' };
+        const roundPrefix = uiStr('roundWord', l);
+        const goalPrefix = uiStr('targetWord', l);
+        const aiName = getAiDifficultyTitle(this.sim.getEffectiveDifficulty(), l);
 
         if (config.mode === 'SURVIVAL') {
-            document.getElementById('roundLabel').textContent = `DALGA ${this.sim.survivalWave}`;
-            document.getElementById('winTargetLabel').textContent = `SKOR • CAN (${this.sim.survivalLives}/3)`;
+            document.getElementById('roundLabel').textContent = `${uiStr('waveWord', l)} ${this.sim.survivalWave}`;
+            document.getElementById('winTargetLabel').textContent = `${uiStr('livesWord', l)} (${this.sim.survivalLives}/3)`;
             stagePill.style.display = 'inline-block';
             stagePill.textContent = this.sim.isBossEncounter()
-                ? `BOSS DALGASI • ${this.sim.survivalWave}`
-                : `HAYATTA KALMA • DALGA ${this.sim.survivalWave}`;
-            document.getElementById('redNameLabel').textContent = aiTitleMap[this.sim.getEffectiveDifficulty()];
+                ? `BOSS ${uiStr('waveWord', l)} • ${this.sim.survivalWave}`
+                : `${isEn ? 'SURVIVAL' : 'HAYATTA KALMA'} • ${uiStr('waveWord', l)} ${this.sim.survivalWave}`;
+            document.getElementById('redNameLabel').textContent = aiName;
         } else if (config.mode === 'ARCADE') {
-            document.getElementById('roundLabel').textContent = `RAUND ${this.sim.currentRound}`;
-            document.getElementById('winTargetLabel').textContent = `HEDEF: ${this.sim.getEffectiveWinScore()}`;
+            document.getElementById('roundLabel').textContent = `${roundPrefix} ${this.sim.currentRound}`;
+            document.getElementById('winTargetLabel').textContent = `${goalPrefix}: ${this.sim.getEffectiveWinScore()}`;
             const stage = ARCADE_STAGES[this.sim.arcadeStageIndex] || ARCADE_STAGES[0];
             stagePill.style.display = 'inline-block';
             stagePill.textContent = stage.title;
             document.getElementById('redNameLabel').textContent = stage.enemyName;
         } else if (config.mode === 'TRIALS') {
-            const trial = this.sim.getCurrentTrial() || TRIAL_STAGES[0];
-            document.getElementById('roundLabel').textContent = `RAUND ${this.sim.currentRound}`;
-            document.getElementById('winTargetLabel').textContent = `HEDEF: ${this.sim.getEffectiveWinScore()}`;
+            const trial = localizeTrial(this.sim.getCurrentTrial() || TRIAL_STAGES[0], l);
+            document.getElementById('roundLabel').textContent = `${roundPrefix} ${this.sim.currentRound}`;
+            document.getElementById('winTargetLabel').textContent = `${goalPrefix}: ${this.sim.getEffectiveWinScore()}`;
             stagePill.style.display = 'inline-block';
             stagePill.textContent = trial.title;
-            document.getElementById('redNameLabel').textContent = aiTitleMap[this.sim.getEffectiveDifficulty()];
-        } else if (config.mode === 'TRAINING') {
-            document.getElementById('roundLabel').textContent = 'POLİGON';
-            document.getElementById('winTargetLabel').textContent = 'SERBEST ATIŞ';
+            document.getElementById('redNameLabel').textContent = aiName;
+        } else if (config.mode === 'DAILY') {
+            const dl = this.sim.getCurrentDailyStage();
+            document.getElementById('roundLabel').textContent = `${roundPrefix} ${this.sim.currentRound}`;
+            document.getElementById('winTargetLabel').textContent = `${goalPrefix}: ${this.sim.getEffectiveWinScore()}`;
             stagePill.style.display = 'inline-block';
-            stagePill.textContent = 'SERBEST POLİGON • SINIRSIZ DENEME';
-            document.getElementById('redNameLabel').textContent = this.sim.trainingDummyActive ? 'AKTİF HEDEF' : 'SABİT HEDEF';
+            stagePill.textContent = isEn ? dl.titleEn : dl.title;
+            document.getElementById('redNameLabel').textContent = isEn ? dl.enemyNameEn : dl.enemyName;
+        } else if (config.mode === 'BOSS_RUSH') {
+            const br = this.sim.getCurrentBossRushStage();
+            document.getElementById('roundLabel').textContent = `${roundPrefix} ${this.sim.currentRound}`;
+            document.getElementById('winTargetLabel').textContent = `${goalPrefix}: ${this.sim.getEffectiveWinScore()}`;
+            stagePill.style.display = 'inline-block';
+            stagePill.textContent = isEn ? br.titleEn : br.title;
+            document.getElementById('redNameLabel').textContent = isEn ? br.enemyNameEn : br.enemyName;
+        } else if (config.mode === 'TRAINING') {
+            document.getElementById('roundLabel').textContent = isEn ? 'RANGE' : 'POLİGON';
+            document.getElementById('winTargetLabel').textContent = isEn ? 'FREE PLAY' : 'SERBEST ATIŞ';
+            stagePill.style.display = 'inline-block';
+            stagePill.textContent = isEn ? 'FREE RANGE • UNLIMITED SANDBOX' : 'SERBEST POLİGON • SINIRSIZ DENEME';
+            document.getElementById('redNameLabel').textContent = this.sim.trainingDummyActive
+                ? (isEn ? 'ACTIVE BOT' : 'AKTİF HEDEF')
+                : (isEn ? 'STATIC DUMMY' : 'SABİT HEDEF');
         } else if (config.mode === 'P2P') {
-            document.getElementById('roundLabel').textContent = `RAUND ${this.sim.currentRound}`;
-            document.getElementById('winTargetLabel').textContent = `HEDEF: ${this.sim.getEffectiveWinScore()}`;
+            document.getElementById('roundLabel').textContent = `${roundPrefix} ${this.sim.currentRound}`;
+            document.getElementById('winTargetLabel').textContent = `${goalPrefix}: ${this.sim.getEffectiveWinScore()}`;
             stagePill.style.display = 'inline-block';
             const pingPart = this.p2p?.pingMs ? ` • ${this.p2p.pingMs} ms` : '';
             stagePill.textContent = this.p2p?.connected
                 ? `ONLINE 1v1 (${this.p2p.role || 'P2P'})${pingPart}`
-                : 'ONLINE 1v1 • BAĞLANTI BEKLENİYOR';
-            document.getElementById('redNameLabel').textContent = this.p2p?.role === 'GUEST' ? 'EV SAHİBİ (P1) / SEN P2' : 'MİSAFİR (P2)';
+                : (isEn ? 'ONLINE 1v1 • WAITING' : 'ONLINE 1v1 • BAĞLANTI BEKLENİYOR');
+            document.getElementById('redNameLabel').textContent = this.p2p?.role === 'GUEST'
+                ? (isEn ? 'HOST (P1) / YOU P2' : 'EV SAHİBİ (P1) / SEN P2')
+                : (isEn ? 'GUEST (P2)' : 'MİSAFİR (P2)');
         } else {
-            document.getElementById('roundLabel').textContent = `RAUND ${this.sim.currentRound}`;
-            document.getElementById('winTargetLabel').textContent = `HEDEF: ${this.sim.getEffectiveWinScore()}`;
+            document.getElementById('roundLabel').textContent = `${roundPrefix} ${this.sim.currentRound}`;
+            document.getElementById('winTargetLabel').textContent = `${goalPrefix}: ${this.sim.getEffectiveWinScore()}`;
             stagePill.style.display = 'none';
             document.getElementById('redNameLabel').textContent =
-                config.mode === 'PVP' ? 'KIRMIZI NİŞANCI (P2)' : aiTitleMap[config.aiDifficulty];
+                config.mode === 'PVP' ? uiStr('redPlayerName', l) : getAiDifficultyTitle(config.aiDifficulty, l);
         }
 
         document.getElementById('p2ControlHint').style.display = config.mode === 'PVP' ? 'inline' : 'none';
         document.getElementById('p1PointerHint').textContent = config.mode === 'PVP'
-            ? 'SOL EKRAN'
-            : (config.mode === 'P2P' && this.p2p?.role === 'GUEST' ? 'P2 ATEŞ' : 'TIK / DOKUN');
+            ? (isEn ? 'LEFT HALF' : 'SOL EKRAN')
+            : (config.mode === 'P2P' && this.p2p?.role === 'GUEST' ? uiStr('p2Touch', l) : uiStr('tapTouch', l));
 
         const activeMut = this.sim.getEffectiveMutator();
         const formatBuffs = (gun) => {
             const list = [];
-            if (gun.hasShield) list.push('KALKAN AKTİF');
-            if (gun.empSlowTimer > 0) list.push('EMP YAVAŞ');
-            if (gun.overchargeTimer > 0) list.push('SERİ ATIŞ');
-            if (gun.laserTimer > 0 || gun.mods.permanentLaser) list.push('LAZER');
-            if (gun.giantAmmoTimer > 0) list.push('DEV MERMİ');
-            if (gun.speedBoostTimer > 0) list.push('TURBO');
-            if (gun.isReloading) list.push('DOLDURULUYOR...');
+            if (gun.hasShield) list.push(uiStr('buffShield', l));
+            if (gun.empSlowTimer > 0) list.push(`EMP ${uiStr('buffSlow', l)}`);
+            if (gun.overchargeTimer > 0) list.push(uiStr('buffOvercharge', l));
+            if (gun.laserTimer > 0 || gun.mods.permanentLaser) list.push(uiStr('buffLaser', l));
+            if (gun.giantAmmoTimer > 0) list.push(uiStr('buffGiant', l));
+            if (gun.speedBoostTimer > 0) list.push(uiStr('buffSpeed', l));
+            if (gun.isReloading) list.push(uiStr('reloadingLabel', l));
             return list.length > 0
                 ? list.join(' • ')
-                : `MERMİ: ${gun.ammo}/${gun.getEffectiveMaxAmmo(activeMut)}`;
+                : `${uiStr('ammoPrefix', l)} ${gun.ammo}/${gun.getEffectiveMaxAmmo(activeMut)}`;
         };
 
         document.getElementById('blueBuffText').textContent = formatBuffs(blueGun);
@@ -8202,9 +9667,12 @@ class DomController {
         label.textContent = draft.recipientLabel;
         label.style.color = draft.recipientSide === 'blue' ? '#38bdf8' : '#f43f5e';
 
-        const tierLabelMap = { common: 'TAKVİYE', rare: 'NADİR', overdrive: 'OVERDRIVE' };
+        const tierLabelMap = this.lang === 'en'
+            ? { common: 'BOOST', rare: 'RARE', overdrive: 'OVERDRIVE' }
+            : { common: 'TAKVİYE', rare: 'NADİR', overdrive: 'OVERDRIVE' };
 
-        const cards = draft.cards.map((card, idx) => {
+        const cards = draft.cards.map((rawCard, idx) => {
+            const card = localizeCard(rawCard, this.lang);
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'draft-card';
@@ -8293,58 +9761,108 @@ class DomController {
             trialIndex,
             trialHasNext,
             completedAllTrials,
+            dailyStageIndex,
+            dailyHasNext,
+            completedDaily,
+            dailyTotalElapsedMs,
+            bossRushIndex,
+            bossRushHasNext,
+            bossRushWonTournament,
             newlyUnlocked
         } = summary;
         const { careerStats, matchStats } = this.sim;
+        const isEn = this.lang === 'en';
 
         if (mode === 'SURVIVAL') {
-            badge.textContent = (survivalWave || 1) >= 5 ? 'HAYATTA KALMA • EFSANE KOŞU' : 'HAYATTA KALMA SONU';
-            headline.textContent = `${survivalWave || 1}. DALGAYA ULAŞTIN!`;
+            badge.textContent = (survivalWave || 1) >= 5
+                ? (isEn ? 'SURVIVAL • LEGEND RUN' : 'HAYATTA KALMA • EFSANE KOŞU')
+                : (isEn ? 'SURVIVAL ENDED' : 'HAYATTA KALMA SONU');
+            headline.textContent = isEn ? `REACHED WAVE ${survivalWave || 1}!` : `${survivalWave || 1}. DALGAYA ULAŞTIN!`;
             headline.style.color = (survivalWave || 1) >= 5 ? '#34d399' : '#38bdf8';
-            subline.textContent = `TEMİZLENEN DALGA: ${blueScore} • REKOR: ${careerStats.bestSurvivalWave || survivalWave || 1}. DALGA`;
+            subline.textContent = isEn
+                ? `WAVES CLEARED: ${blueScore} • BEST: WAVE ${careerStats.bestSurvivalWave || survivalWave || 1}`
+                : `TEMİZLENEN DALGA: ${blueScore} • REKOR: ${careerStats.bestSurvivalWave || survivalWave || 1}. DALGA`;
         } else if (mode === 'TRIALS' && completedAllTrials) {
-            badge.textContent = 'GÖREV USTASI • 8/8';
-            headline.textContent = 'TÜM GÖREVLER TAMAMLANDI!';
+            badge.textContent = isEn ? 'TRIAL MASTER • 8/8' : 'GÖREV USTASI • 8/8';
+            headline.textContent = isEn ? 'ALL TRIALS CLEARED!' : 'TÜM GÖREVLER TAMAMLANDI!';
             headline.style.color = '#34d399';
-            subline.textContent = `SKOR: ${blueScore} - ${redScore} • PRİZMİK ÇEKİRDEK TEMASI AÇILDI`;
+            subline.textContent = isEn
+                ? `SCORE: ${blueScore} - ${redScore} • PRISM DAWN THEME UNLOCKED`
+                : `SKOR: ${blueScore} - ${redScore} • PRİZMİK ÇEKİRDEK TEMASI AÇILDI`;
         } else if (mode === 'TRIALS' && blueWon) {
-            badge.textContent = `GÖREV ${(trialIndex || 0) + 1}/8 TAMAMLANDI`;
-            headline.textContent = 'GÖREV BAŞARILI!';
+            badge.textContent = isEn ? `TRIAL ${(trialIndex || 0) + 1}/8 CLEARED` : `GÖREV ${(trialIndex || 0) + 1}/8 TAMAMLANDI`;
+            headline.textContent = isEn ? 'TRIAL CLEARED!' : 'GÖREV BAŞARILI!';
             headline.style.color = '#38bdf8';
-            subline.textContent = `SKOR: ${blueScore} - ${redScore} • SIRADAKİ GÖREV AÇILDI`;
-        } else if (arcadeWonTournament) {
-            badge.textContent = 'ARCADE ŞAMPİYONU • 5/5';
-            headline.textContent = 'OMEGA AEGIS DÜŞTÜ!';
+            subline.textContent = isEn ? `SCORE: ${blueScore} - ${redScore} • NEXT TRIAL READY` : `SKOR: ${blueScore} - ${redScore} • SIRADAKİ GÖREV AÇILDI`;
+        } else if (mode === 'DAILY' && completedDaily) {
+            const sec = ((dailyTotalElapsedMs || 1) / 1000).toFixed(1);
+            badge.textContent = isEn ? 'DAILY CONQUERED • 3/3' : 'GÜNLÜK ZAFER • 3/3';
+            headline.textContent = isEn ? 'DAILY RUN COMPLETE!' : 'GÜNLÜK MÜCADELE TAMAMLANDI!';
             headline.style.color = '#34d399';
-            subline.textContent = `SKOR: ${blueScore} - ${redScore} • ARENA EFSANESİ ÜNVANI KAZANILDI`;
+            subline.textContent = isEn
+                ? `TIME: ${sec}s • STREAK: ${careerStats.dailyStreak || 1} DAYS`
+                : `SÜRE: ${sec}s • SERİ: ${careerStats.dailyStreak || 1} GÜN`;
+        } else if (mode === 'DAILY' && blueWon) {
+            badge.textContent = isEn ? `DAILY ${(dailyStageIndex || 0) + 1}/3 CLEARED` : `GÜNLÜK ${(dailyStageIndex || 0) + 1}/3 TAMAMLANDI`;
+            headline.textContent = isEn ? 'DAILY STAGE CLEARED!' : 'GÜNLÜK AŞAMA GEÇİLDİ!';
+            headline.style.color = '#38bdf8';
+            subline.textContent = isEn ? `SCORE: ${blueScore} - ${redScore}` : `SKOR: ${blueScore} - ${redScore}`;
+        } else if (mode === 'BOSS_RUSH' && bossRushWonTournament) {
+            badge.textContent = isEn ? 'BOSS RUSH CHAMPION • 3/3' : 'BOSS RUSH ŞAMPİYONU • 3/3';
+            headline.textContent = isEn ? 'ALL BOSSES DEFEATED!' : 'TÜM BOSSLAR DÜŞTÜ!';
+            headline.style.color = '#34d399';
+            subline.textContent = isEn ? `SCORE: ${blueScore} - ${redScore} • BOSS HUNTER` : `SKOR: ${blueScore} - ${redScore} • BOSS AVCISI`;
+        } else if (mode === 'BOSS_RUSH' && blueWon) {
+            badge.textContent = isEn ? `BOSS ${(bossRushIndex || 0) + 1}/3 DEFEATED` : `BOSS ${(bossRushIndex || 0) + 1}/3 DÜŞTÜ`;
+            headline.textContent = isEn ? 'BOSS SLAIN!' : 'BOSS AVLANDI!';
+            headline.style.color = '#38bdf8';
+            subline.textContent = isEn ? `SCORE: ${blueScore} - ${redScore}` : `SKOR: ${blueScore} - ${redScore}`;
+        } else if (arcadeWonTournament) {
+            badge.textContent = isEn ? 'ARCADE CHAMPION • 5/5' : 'ARCADE ŞAMPİYONU • 5/5';
+            headline.textContent = isEn ? 'OMEGA AEGIS DEFEATED!' : 'OMEGA AEGIS DÜŞTÜ!';
+            headline.style.color = '#34d399';
+            subline.textContent = isEn ? `SCORE: ${blueScore} - ${redScore} • ARENA LEGEND` : `SKOR: ${blueScore} - ${redScore} • ARENA EFSANESİ ÜNVANI KAZANILDI`;
         } else if (mode === 'ARCADE' && blueWon) {
-            badge.textContent = `AŞAMA ${arcadeStageIndex + 1}/5 TEMİZLENDİ`;
-            headline.textContent = 'AŞAMA ZAFERİ!';
+            badge.textContent = isEn ? `STAGE ${arcadeStageIndex + 1}/5 CLEARED` : `AŞAMA ${arcadeStageIndex + 1}/5 TEMİZLENDİ`;
+            headline.textContent = isEn ? 'STAGE VICTORY!' : 'AŞAMA ZAFERİ!';
             headline.style.color = '#38bdf8';
-            subline.textContent = `SKOR: ${blueScore} - ${redScore} • SIRADAKİ RAKİP HAZIR`;
+            subline.textContent = isEn ? `SCORE: ${blueScore} - ${redScore} • NEXT RIVAL READY` : `SKOR: ${blueScore} - ${redScore} • SIRADAKİ RAKİP HAZIR`;
         } else if (blueWon) {
-            badge.textContent = 'ZAFER';
-            headline.textContent = (mode === 'PVP' || mode === 'P2P') ? 'MAVİ NİŞANCI (P1) KAZANDI!' : 'ZAFER SENİN!';
+            badge.textContent = isEn ? 'VICTORY' : 'ZAFER';
+            headline.textContent = (mode === 'PVP' || mode === 'P2P')
+                ? (isEn ? 'BLUE DUELIST (P1) WINS!' : 'MAVİ NİŞANCI (P1) KAZANDI!')
+                : (isEn ? 'VICTORY IS YOURS!' : 'ZAFER SENİN!');
             headline.style.color = '#38bdf8';
-            subline.textContent = `SKOR: ${blueScore} - ${redScore} • ÜSTÜN GERİ TEPME HAKİMİYETİ`;
+            subline.textContent = isEn ? `SCORE: ${blueScore} - ${redScore} • RECOIL MASTERY` : `SKOR: ${blueScore} - ${redScore} • ÜSTÜN GERİ TEPME HAKİMİYETİ`;
         } else {
             badge.textContent = mode === 'ARCADE'
-                ? `AŞAMA ${arcadeStageIndex + 1}/5 MAĞLUBİYET`
-                : (mode === 'TRIALS' ? `GÖREV ${(trialIndex || 0) + 1}/8 BAŞARISIZ` : 'MAĞLUBİYET');
-            headline.textContent = (mode === 'PVP' || mode === 'P2P') ? 'KIRMIZI NİŞANCI (P2) KAZANDI!' : 'YAPAY ZEKA KAZANDI!';
+                ? (isEn ? `STAGE ${arcadeStageIndex + 1}/5 DEFEAT` : `AŞAMA ${arcadeStageIndex + 1}/5 MAĞLUBİYET`)
+                : (mode === 'TRIALS'
+                    ? (isEn ? `TRIAL ${(trialIndex || 0) + 1}/8 FAILED` : `GÖREV ${(trialIndex || 0) + 1}/8 BAŞARISIZ`)
+                    : (isEn ? 'DEFEAT' : 'MAĞLUBİYET'));
+            headline.textContent = (mode === 'PVP' || mode === 'P2P')
+                ? (isEn ? 'CRIMSON DUELIST (P2) WINS!' : 'KIRMIZI NİŞANCI (P2) KAZANDI!')
+                : (isEn ? 'AI WINS!' : 'YAPAY ZEKA KAZANDI!');
             headline.style.color = '#f43f5e';
-            subline.textContent = `SKOR: ${blueScore} - ${redScore} • BALİSTİK HESAPLAMA ÜSTÜNLÜĞÜ`;
+            subline.textContent = isEn ? `SCORE: ${blueScore} - ${redScore}` : `SKOR: ${blueScore} - ${redScore} • BALİSTİK HESAPLAMA ÜSTÜNLÜĞÜ`;
         }
 
         if (newlyUnlocked && newlyUnlocked.length > 0) {
-            const names = newlyUnlocked.map(id => ACHIEVEMENTS.find(a => a.id === id)?.title || id);
+            const names = newlyUnlocked.map(id => {
+                const rawAch = ACHIEVEMENTS.find(a => a.id === id);
+                return rawAch ? localizeAchievement(rawAch, this.lang).title : id;
+            });
             unlockBanner.style.display = 'block';
-            unlockBanner.textContent = `YENİ BAŞARIM AÇILDI: ${names.join(' • ')}`;
+            unlockBanner.textContent = isEn
+                ? `UNLOCKED: ${names.join(' • ')}`
+                : `YENİ BAŞARIM AÇILDI: ${names.join(' • ')}`;
         } else {
             unlockBanner.style.display = 'none';
         }
 
-        careerEl.textContent = `KARİYER: ${careerStats.matches} MAÇ • AI ZAFER: ${careerStats.aiWins} • GÖREV: ${(careerStats.completedTrials || []).length}/${TRIAL_STAGES.length} • REKOR DALGA: ${careerStats.bestSurvivalWave || 0} • PARRY: ${careerStats.totalParries}`;
+        careerEl.textContent = isEn
+            ? `CAREER: ${careerStats.matches} MATCHES • WINS: ${careerStats.aiWins} • DAILY: ${careerStats.dailyClears || 0} (${careerStats.dailyStreak || 0}d) • PARRIES: ${careerStats.totalParries}`
+            : `KARİYER: ${careerStats.matches} MAÇ • AI ZAFER: ${careerStats.aiWins} • GÜNLÜK: ${careerStats.dailyClears || 0} (${careerStats.dailyStreak || 0}g) • PARRY: ${careerStats.totalParries}`;
 
         this.setSplitStat('statShots', matchStats.shotsFired);
         document.getElementById('statParries').textContent = String(matchStats.bulletParries);
@@ -8353,10 +9871,16 @@ class DomController {
 
         if (trialHasNext) {
             nextStageBtn.style.display = 'inline-flex';
-            nextStageBtn.textContent = `GÖREV ${(trialIndex || 0) + 2}/8 BAŞLAT`;
+            nextStageBtn.textContent = isEn ? `START TRIAL ${(trialIndex || 0) + 2}/8` : `GÖREV ${(trialIndex || 0) + 2}/8 BAŞLAT`;
+        } else if (dailyHasNext) {
+            nextStageBtn.style.display = 'inline-flex';
+            nextStageBtn.textContent = isEn ? `START DAILY ${(dailyStageIndex || 0) + 2}/3` : `GÜNLÜK ${(dailyStageIndex || 0) + 2}/3 BAŞLAT`;
+        } else if (bossRushHasNext) {
+            nextStageBtn.style.display = 'inline-flex';
+            nextStageBtn.textContent = isEn ? `NEXT BOSS ${(bossRushIndex || 0) + 2}/3` : `SONRAKİ BOSS ${(bossRushIndex || 0) + 2}/3`;
         } else if (arcadeHasNextStage) {
             nextStageBtn.style.display = 'inline-flex';
-            nextStageBtn.textContent = `AŞAMA ${arcadeStageIndex + 2}/5 BAŞLAT`;
+            nextStageBtn.textContent = isEn ? `START STAGE ${arcadeStageIndex + 2}/5` : `AŞAMA ${arcadeStageIndex + 2}/5 BAŞLAT`;
         } else {
             nextStageBtn.style.display = 'none';
         }
@@ -8451,10 +9975,13 @@ class DomController {
             } else {
                 this.sim.restartMatch(true, {
                     arcadeStageIndex: 0,
+                    dailyStageIndex: 0,
+                    bossRushIndex: 0,
                     keepTrialStage: this.sim.config.mode === 'TRIALS',
                     trialIndex: this.selectedTrialIndex
                 });
                 this.processEvents(this.sim.consumeEvents());
+                this.triggerSplitGuide();
             }
             this.renderTrainingToolbar();
         });
@@ -8462,21 +9989,33 @@ class DomController {
         document.getElementById('btnPlayAgain').addEventListener('click', async () => {
             this.audio.init();
             if (this.onCommercialBreak) await this.onCommercialBreak();
-            const keepStage = this.sim.config.mode === 'ARCADE';
+            const sum = this.sim.lastMatchSummary;
+            const keepStage = this.sim.config.mode === 'ARCADE' && !sum?.arcadeWonTournament;
             const keepTrial = this.sim.config.mode === 'TRIALS';
+            const keepDaily = this.sim.config.mode === 'DAILY' && !sum?.completedDaily;
+            const keepBossRush = this.sim.config.mode === 'BOSS_RUSH' && !sum?.bossRushWonTournament;
             this.sim.restartMatch(true, {
                 keepArcadeStage: keepStage,
                 arcadeStageIndex: this.sim.arcadeStageIndex,
                 keepTrialStage: keepTrial,
-                trialIndex: this.sim.trialIndex
+                trialIndex: this.sim.trialIndex,
+                keepDailyStage: keepDaily,
+                dailyStageIndex: keepDaily ? this.sim.dailyStageIndex : 0,
+                keepBossRushStage: keepBossRush,
+                bossRushIndex: keepBossRush ? this.sim.bossRushIndex : 0
             });
             this.processEvents(this.sim.consumeEvents());
+            this.triggerSplitGuide();
         });
 
         document.getElementById('btnNextStage').addEventListener('click', () => {
             this.audio.init();
             if (this.sim.config.mode === 'TRIALS') {
                 this.sim.advanceTrialStage();
+            } else if (this.sim.config.mode === 'DAILY') {
+                this.sim.advanceDailyStage();
+            } else if (this.sim.config.mode === 'BOSS_RUSH') {
+                this.sim.advanceBossRushStage();
             } else {
                 this.sim.advanceArcadeStage();
             }
@@ -8673,6 +10212,21 @@ class DomController {
             this.syncReduceMotionButton();
             this.onSaveState();
         });
+
+        const cbBtn = document.getElementById('btnColorblind');
+        if (cbBtn) {
+            cbBtn.addEventListener('click', () => {
+                this.persistentState.colorblindMode = !this.persistentState.colorblindMode;
+                this.syncColorblindButton();
+                this.onSaveState();
+            });
+        }
+
+        document.querySelectorAll('#langToggleGroup .lang-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                this.applyLanguage(btn.dataset.lang);
+            });
+        });
     }
 }
 
@@ -8714,7 +10268,8 @@ function bootGame() {
     const canvas = document.getElementById('gameCanvas');
     const renderer = new GameRenderer(canvas);
     renderer.setTheme(persistentState.selectedTheme, persistentState.p2Theme || 'CLASSIC');
-    renderer.setAccessibility(persistentState.reduceMotion);
+    renderer.setAccessibility(persistentState.reduceMotion, persistentState.colorblindMode);
+    renderer.setLanguage(persistentState.lang);
 
     let simRef = null;
     const audio = new SoundEngine(() => {
@@ -8749,6 +10304,7 @@ function bootGame() {
 
     const sim = new GameSimulation({
         config: persistentState.config,
+        lang: persistentState.lang,
         careerStats: persistentState.careerStats,
         achievements: persistentState.achievements,
         onPersist: persistAll
@@ -8787,7 +10343,7 @@ function bootGame() {
                 if (msg.t === 'STATE' && msg.snap) {
                     sim.config.mode = 'P2P';
                     document.getElementById('menuModal')?.classList.add('hidden');
-                    sim.applyNetworkSnapshot(msg.snap);
+                    sim.queueNetworkSnapshot(msg.snap);
                     ui?.updateHudLabels();
                     ui?.updateScoreBoard();
                 } else if (msg.t === 'EVENTS' && Array.isArray(msg.events)) {
@@ -8954,11 +10510,17 @@ function bootGame() {
                     audio.init();
                     const keepStage = sim.config.mode === 'ARCADE';
                     const keepTrial = sim.config.mode === 'TRIALS';
+                    const keepDaily = sim.config.mode === 'DAILY';
+                    const keepBossRush = sim.config.mode === 'BOSS_RUSH';
                     sim.restartMatch(true, {
                         keepArcadeStage: keepStage,
                         arcadeStageIndex: sim.arcadeStageIndex,
                         keepTrialStage: keepTrial,
-                        trialIndex: sim.trialIndex
+                        trialIndex: sim.trialIndex,
+                        keepDailyStage: keepDaily,
+                        dailyStageIndex: sim.dailyStageIndex,
+                        keepBossRushStage: keepBossRush,
+                        bossRushIndex: sim.bossRushIndex
                     });
                     flushEvents();
                     return;
@@ -9078,6 +10640,9 @@ function bootGame() {
             }
         } else {
             accumulatorMs = 0;
+            if (isRemoteGuest) {
+                sim.interpolateNetworkState(Math.min(0.45, Math.max(0.14, frameGap / 32)));
+            }
         }
 
         flushEvents();

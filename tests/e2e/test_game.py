@@ -112,7 +112,7 @@ def test_desktop_gameplay_menu_arcade_workshop_and_persistence(game_server):
         assert page.locator("#p2ThemeGrid .p2-theme-item").count() == 6
         assert page.locator("#codexGrid .codex-item").count() == 8
         assert page.locator("#synergiesList .synergy-card").count() == 4
-        assert page.locator("#achievementsList .ach-item").count() == 12
+        assert page.locator("#achievementsList .ach-item").count() == 14
 
         page.locator("#btnReduceMotion").click()
         assert page.locator("#reduceMotionLabel").inner_text() == "AÇIK"
@@ -471,3 +471,107 @@ def test_killcam_replay_and_two_tab_p2p_broadcast(game_server):
         assert errors_guest == [], f"Guest errors: {errors_guest}"
         assert failed_guest == [], f"Guest failed requests: {failed_guest}"
         browser.close()
+
+
+def test_language_switch_colorblind_daily_boss_rush_presets_and_split_guide(game_server):
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        context = browser.new_context(viewport={"width": 1280, "height": 720})
+        page = context.new_page()
+        errors, failed = attach_error_collectors(page)
+
+        page.goto(game_server, wait_until="networkidle")
+        page.locator("#btnMenu").click()
+        page.wait_for_selector("#menuModal:not(.hidden)")
+
+        # Switch TR -> EN live and verify UI + Workshop + Achievements localization
+        page.locator('#langToggleGroup button[data-lang="en"]').click()
+        assert page.locator("#tabBtnMatch").inner_text() == "MATCH & WEAPONS"
+        assert page.locator("#tabBtnWorkshop").inner_text() == "WORKSHOP & STATS"
+
+        page.locator("#tabBtnWorkshop").click()
+        assert page.locator("#btnColorblind").is_visible() is True
+        page.locator("#btnColorblind").click()
+        assert page.locator("#colorblindLabel").inner_text() == "ON"
+        assert page.evaluate("document.body.classList.contains('colorblind-mode')") is True
+        assert page.locator("#achievementsList .ach-item").count() == 14
+        assert "Daily Conqueror" in page.locator("#achievementsList").inner_text()
+
+        if SCREENSHOT_DIR:
+            os.makedirs(SCREENSHOT_DIR, exist_ok=True)
+            page.screenshot(path=os.path.join(SCREENSHOT_DIR, "e2e_en_workshop.png"))
+
+        # Switch back to Match tab, verify DAILY, BOSS_RUSH, and Custom Presets
+        page.locator("#tabBtnMatch").click()
+        page.locator('#modeSelect button[data-val="DAILY"]').click()
+        assert page.locator("#dailyPickerBlock").is_visible() is True
+        assert page.locator("#dailyStagePreview .daily-stage-chip").count() == 3
+        assert "SEED:" in page.locator("#dailyMetaLine").inner_text()
+
+        page.locator('#modeSelect button[data-val="BOSS_RUSH"]').click()
+        assert page.locator("#bossRushBlock").is_visible() is True
+        assert page.locator("#bossRushPreview .boss-rush-card").count() == 3
+
+        page.locator('#presetsGrid button[data-preset-id="ROCKET_MAYHEM"]').click()
+        assert "selected" in page.locator('#modeSelect button[data-val="AI"]').get_attribute("class")
+        assert "selected" in page.locator('#weaponSelect button[data-val="ROCKET"]').get_attribute("class")
+        assert "selected" in page.locator('#arenaSelect button[data-val="REACTOR"]').get_attribute("class")
+
+        # Start PVP to verify timed #p2SplitGuide overlay & EN persistence across reload
+        page.locator('#modeSelect button[data-val="PVP"]').click()
+        page.locator("#btnStartMatch").click()
+        page.locator("#menuModal").wait_for(state="hidden")
+        assert page.locator("#p2SplitGuide").is_visible() is True
+
+        if SCREENSHOT_DIR:
+            os.makedirs(SCREENSHOT_DIR, exist_ok=True)
+            page.screenshot(path=os.path.join(SCREENSHOT_DIR, "e2e_pvp_split_en.png"))
+
+        page.reload(wait_until="networkidle")
+        page.wait_for_timeout(180)
+        assert page.locator("#btnMenu").inner_text().strip() == "SETTINGS"
+        saved = json.loads(page.evaluate("localStorage.getItem('pistol_wars_overdrive_v2')"))
+        assert saved["lang"] == "en"
+        assert saved["colorblindMode"] is True
+
+        assert errors == [], f"Console/Page errors: {errors}"
+        assert failed == [], f"Failed requests: {failed}"
+        browser.close()
+
+
+def test_dist_web_pwa_manifest_and_service_worker():
+    dist_web = ROOT_DIR / "dist" / "web"
+    assert (dist_web / "index.html").exists()
+    assert (dist_web / "manifest.webmanifest").exists()
+    assert (dist_web / "sw.js").exists()
+
+    handler = functools.partial(QuietHandler, directory=str(dist_web))
+    with socketserver.TCPServer(("127.0.0.1", 0), handler) as httpd:
+        port = httpd.server_address[1]
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with sync_playwright() as p:
+                browser = p.chromium.launch()
+                context = browser.new_context(viewport={"width": 1280, "height": 720})
+                page = context.new_page()
+                errors, failed = attach_error_collectors(page)
+
+                page.goto(f"http://127.0.0.1:{port}/index.html", wait_until="networkidle")
+                manifest_res = page.evaluate(
+                    "async () => { const r = await fetch('./manifest.webmanifest'); return { status: r.status, body: await r.json() }; }"
+                )
+                assert manifest_res["status"] == 200
+                assert manifest_res["body"]["short_name"] == "Pistol Wars"
+
+                sw_url = page.evaluate(
+                    "async () => { const reg = await navigator.serviceWorker.ready; return reg.active?.scriptURL || ''; }"
+                )
+                assert sw_url.endswith("/sw.js"), f"Expected active SW scriptURL, got {sw_url}"
+
+                assert errors == [], f"PWA Console/Page errors: {errors}"
+                assert failed == [], f"PWA Failed requests: {failed}"
+                browser.close()
+        finally:
+            httpd.shutdown()
+

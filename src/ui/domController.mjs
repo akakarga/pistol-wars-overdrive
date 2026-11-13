@@ -9,6 +9,23 @@ import {
     WEAPON_KEYS
 } from '../core/constants.mjs';
 import { isThemeUnlocked } from '../core/persistence.mjs';
+import {
+    getAiDifficultyTitle,
+    localizeAchievement,
+    localizeAiButton,
+    localizeArena,
+    localizeCard,
+    localizeModeButton,
+    localizeMutator,
+    localizeRuleButton,
+    localizeSynergy,
+    localizeTheme,
+    localizeTrial,
+    localizeWeaponButton,
+    localizeWeaponTip,
+    uiStr
+} from '../core/i18n.mjs';
+import { BOSS_RUSH_STAGES, CUSTOM_PRESETS } from '../core/modes.mjs';
 import { WEAPON_SVGS } from '../render/renderer.mjs';
 import { generateRoomCode } from '../network/p2pSession.mjs';
 
@@ -53,8 +70,10 @@ export class DomController {
         this.onJoinP2pGuest = onJoinP2pGuest;
 
         this.menuDraft = { ...sim.config };
+        this.lang = this.persistentState.lang === 'en' ? 'en' : 'tr';
         this.selectedTrialIndex = sim.trialIndex || 0;
         this.bannerTimer = null;
+        this.splitGuideTimer = null;
         this.lastGameOverAtMs = 0;
 
         this.inputManager.onPadChange = () => this.updateGamepadStatusNote();
@@ -63,8 +82,11 @@ export class DomController {
         this.syncMenuControls();
         this.syncAudioButtons();
         this.syncReduceMotionButton();
+        this.syncColorblindButton();
+        this.renderPresetsRow();
         this.renderTrainingToolbar();
         this.renderWorkshop();
+        this.applyLanguage(this.lang, false);
     }
 
     isMatchInProgress() {
@@ -87,6 +109,8 @@ export class DomController {
         const weaponBlock = document.getElementById('weaponBlock');
         const arenaScoreBlock = document.getElementById('arenaScoreBlock');
         const trialsBlock = document.getElementById('trialsPickerBlock');
+        const dailyBlock = document.getElementById('dailyPickerBlock');
+        const bossRushBlock = document.getElementById('bossRushBlock');
         const p2pBlock = document.getElementById('p2pRoomBlock');
 
         const ruleLocked = mode === 'TRIALS' || mode === 'TRAINING';
@@ -95,27 +119,35 @@ export class DomController {
             ruleBlock.style.pointerEvents = ruleLocked ? 'none' : 'auto';
         }
 
-        const aiLocked = mode === 'PVP' || mode === 'P2P' || mode === 'ARCADE' || mode === 'SURVIVAL' || mode === 'TRIALS' || mode === 'TRAINING';
+        const aiLocked = mode === 'PVP' || mode === 'P2P' || mode === 'ARCADE' || mode === 'SURVIVAL' || mode === 'TRIALS' || mode === 'DAILY' || mode === 'BOSS_RUSH' || mode === 'TRAINING';
         aiBlock.style.opacity = aiLocked ? '0.35' : '1';
         aiBlock.style.pointerEvents = aiLocked ? 'none' : 'auto';
 
         if (mutatorBlock) {
-            const mutLocked = mode === 'TRIALS';
+            const mutLocked = mode === 'TRIALS' || mode === 'DAILY' || mode === 'BOSS_RUSH';
             mutatorBlock.style.opacity = mutLocked ? '0.35' : '1';
             mutatorBlock.style.pointerEvents = mutLocked ? 'none' : 'auto';
         }
 
-        const weaponLocked = mode === 'ARCADE' || mode === 'TRIALS';
+        const weaponLocked = mode === 'ARCADE' || mode === 'TRIALS' || mode === 'DAILY' || mode === 'BOSS_RUSH';
         weaponBlock.style.opacity = weaponLocked ? '0.35' : '1';
         weaponBlock.style.pointerEvents = weaponLocked ? 'none' : 'auto';
 
-        const arenaLocked = mode === 'ARCADE' || mode === 'SURVIVAL' || mode === 'TRIALS';
+        const arenaLocked = mode === 'ARCADE' || mode === 'SURVIVAL' || mode === 'TRIALS' || mode === 'DAILY' || mode === 'BOSS_RUSH';
         arenaScoreBlock.style.opacity = arenaLocked ? '0.35' : '1';
         arenaScoreBlock.style.pointerEvents = arenaLocked ? 'none' : 'auto';
 
         if (trialsBlock) {
             trialsBlock.classList.toggle('hidden', mode !== 'TRIALS');
             if (mode === 'TRIALS') this.renderTrialsPicker();
+        }
+        if (dailyBlock) {
+            dailyBlock.classList.toggle('hidden', mode !== 'DAILY');
+            if (mode === 'DAILY') this.renderDailyPreview();
+        }
+        if (bossRushBlock) {
+            bossRushBlock.classList.toggle('hidden', mode !== 'BOSS_RUSH');
+            if (mode === 'BOSS_RUSH') this.renderBossRushPreview();
         }
         if (p2pBlock) {
             p2pBlock.classList.toggle('hidden', mode !== 'P2P');
@@ -126,6 +158,93 @@ export class DomController {
                 }
             }
         }
+    }
+
+    renderPresetsRow() {
+        const grid = document.getElementById('presetsGrid');
+        if (!grid) return;
+        const nodes = CUSTOM_PRESETS.map(preset => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'preset-btn';
+            btn.dataset.presetId = preset.id;
+
+            const title = document.createElement('div');
+            title.className = 'preset-title';
+            title.textContent = this.lang === 'en' ? preset.labelEn : preset.label;
+
+            const sub = document.createElement('div');
+            sub.className = 'preset-sub';
+            sub.textContent = this.lang === 'en' ? preset.descEn : preset.desc;
+
+            btn.append(title, sub);
+            btn.addEventListener('click', () => {
+                Object.assign(this.menuDraft, preset.patch);
+                this.syncMenuControls();
+            });
+            return btn;
+        });
+        grid.replaceChildren(...nodes);
+    }
+
+    renderDailyPreview() {
+        const meta = document.getElementById('dailyMetaLine');
+        const list = document.getElementById('dailyStagePreview');
+        if (!meta || !list) return;
+        const cs = this.sim.careerStats || {};
+        const bestSec = cs.dailyBestMs > 0 ? `${(cs.dailyBestMs / 1000).toFixed(1)}s` : '--';
+        if (this.lang === 'en') {
+            meta.textContent = `SEED: ${this.sim.dailyDateKey} • CLEARS: ${cs.dailyClears || 0} • STREAK: ${cs.dailyStreak || 0}d • BEST: ${bestSec}`;
+        } else {
+            meta.textContent = `TOHUM: ${this.sim.dailyDateKey} • BİTİRME: ${cs.dailyClears || 0} • SERİ: ${cs.dailyStreak || 0} GÜN • REKOR: ${bestSec}`;
+        }
+
+        const chips = (this.sim.dailyStages || []).map(st => {
+            const box = document.createElement('div');
+            box.className = 'daily-stage-chip';
+            const t = document.createElement('div');
+            t.className = 'daily-stage-title';
+            t.textContent = this.lang === 'en' ? st.titleEn : st.title;
+            const s = document.createElement('div');
+            s.className = 'daily-stage-sub';
+            const arenaLoc = localizeArena({ id: st.arena, label: st.arena }, this.lang).label;
+            const mutLoc = localizeMutator({ id: st.mutator, label: st.mutator }, this.lang).label;
+            s.textContent = `${arenaLoc} • ${mutLoc} • ${st.weaponMode}`;
+            box.append(t, s);
+            return box;
+        });
+        list.replaceChildren(...chips);
+    }
+
+    renderBossRushPreview() {
+        const grid = document.getElementById('bossRushPreview');
+        if (!grid) return;
+        const nodes = BOSS_RUSH_STAGES.map(st => {
+            const box = document.createElement('div');
+            box.className = 'boss-rush-card';
+            const t = document.createElement('div');
+            t.className = 'boss-rush-title';
+            t.textContent = this.lang === 'en' ? st.titleEn : st.title;
+            const s = document.createElement('div');
+            s.className = 'boss-rush-sub';
+            const arenaLoc = localizeArena({ id: st.arena, label: st.arena }, this.lang).label;
+            s.textContent = `${arenaLoc} • ${st.weaponMode} • ${uiStr('targetWord', this.lang)}: ${st.winScore}`;
+            box.append(t, s);
+            return box;
+        });
+        grid.replaceChildren(...nodes);
+    }
+
+    triggerSplitGuide() {
+        const guide = document.getElementById('p2SplitGuide');
+        if (!guide || this.sim.config.mode !== 'PVP') return;
+        guide.classList.remove('hidden');
+        void guide.offsetWidth;
+        if (this.splitGuideTimer) clearTimeout(this.splitGuideTimer);
+        this.splitGuideTimer = setTimeout(() => {
+            guide.classList.add('hidden');
+            this.splitGuideTimer = null;
+        }, 1850);
     }
 
     renderTrialsPicker() {
@@ -141,7 +260,8 @@ export class DomController {
                 (idx === this.selectedTrialIndex ? ' selected' : '') +
                 (isCleared ? ' cleared' : '');
             btn.dataset.trialIdx = String(idx);
-            btn.textContent = isCleared ? `GÖREV ${stage.trial} ✓` : `GÖREV ${stage.trial}`;
+            const prefix = uiStr('trialWord', this.lang);
+            btn.textContent = isCleared ? `${prefix} ${stage.trial} ✓` : `${prefix} ${stage.trial}`;
             btn.addEventListener('click', () => {
                 this.selectedTrialIndex = idx;
                 this.renderTrialsPicker();
@@ -149,7 +269,8 @@ export class DomController {
             return btn;
         });
         grid.replaceChildren(...buttons);
-        const cur = TRIAL_STAGES[this.selectedTrialIndex] || TRIAL_STAGES[0];
+        const curRaw = TRIAL_STAGES[this.selectedTrialIndex] || TRIAL_STAGES[0];
+        const cur = localizeTrial(curRaw, this.lang);
         if (descNote && cur) {
             descNote.textContent = `${cur.title}: ${cur.desc}`;
         }
@@ -159,7 +280,8 @@ export class DomController {
         const el = document.getElementById('p2pStatusLine');
         if (!el || !statusObj) return;
         const pingText = statusObj.pingMs ? ` • ${statusObj.pingMs} ms` : '';
-        el.textContent = `Durum (${statusObj.role || 'YOK'}): ${statusObj.detail || statusObj.state}${pingText}`;
+        const prefix = this.lang === 'en' ? 'Status' : 'Durum';
+        el.textContent = `${prefix} (${statusObj.role || 'NONE'}): ${statusObj.detail || statusObj.state}${pingText}`;
         el.classList.toggle('connected', Boolean(statusObj.connected));
         this.updateHudLabels();
     }
@@ -169,8 +291,8 @@ export class DomController {
         const gpNote = document.getElementById('gamepadStatusNote');
         if (gpNote) {
             gpNote.textContent = padCount > 0
-                ? `Gamepad algılandı: ${padCount} aktif kontrolcü bağlı.`
-                : 'Gamepad desteği aktif: Bağlı kontrolcü otomatik algılanır.';
+                ? `${uiStr('gamepadConnectedPrefix', this.lang)}${padCount}`
+                : uiStr('gamepadNote', this.lang);
         }
     }
 
@@ -266,9 +388,9 @@ export class DomController {
         const sfxBtn = document.getElementById('btnSfx');
         const musicBtn = document.getElementById('btnMusic');
         sfxBtn.classList.toggle('active', this.audio.sfxEnabled);
-        document.getElementById('sfxLabel').textContent = this.audio.sfxEnabled ? 'SES: AÇIK' : 'SES: KAPALI';
+        document.getElementById('sfxLabel').textContent = uiStr(this.audio.sfxEnabled ? 'sfxOn' : 'sfxOff', this.lang);
         musicBtn.classList.toggle('active', this.audio.musicEnabled);
-        document.getElementById('musicLabel').textContent = this.audio.musicEnabled ? 'RİTİM: AÇIK' : 'RİTİM: KAPALI';
+        document.getElementById('musicLabel').textContent = uiStr(this.audio.musicEnabled ? 'musicOn' : 'musicOff', this.lang);
 
         const sfxPct = Math.round((this.audio.sfxVolume ?? 0.85) * 100);
         const musPct = Math.round((this.audio.musicVolume ?? 0.70) * 100);
@@ -287,11 +409,140 @@ export class DomController {
         const label = document.getElementById('reduceMotionLabel');
         const active = Boolean(this.persistentState.reduceMotion);
         btn.classList.toggle('active', active);
-        label.textContent = active ? 'AÇIK' : 'KAPALI';
+        label.textContent = uiStr(active ? 'onLabel' : 'offLabel', this.lang);
         if (typeof document !== 'undefined' && document.body) {
             document.body.classList.toggle('reduce-motion', active);
         }
-        this.renderer.setAccessibility(active);
+        this.renderer.setAccessibility(active, this.persistentState.colorblindMode);
+    }
+
+    syncColorblindButton() {
+        const btn = document.getElementById('btnColorblind');
+        const label = document.getElementById('colorblindLabel');
+        const active = Boolean(this.persistentState.colorblindMode);
+        if (btn) btn.classList.toggle('active', active);
+        if (label) label.textContent = uiStr(active ? 'onLabel' : 'offLabel', this.lang);
+        if (typeof document !== 'undefined' && document.body) {
+            document.body.classList.toggle('colorblind-mode', active);
+        }
+        this.renderer.setAccessibility(this.persistentState.reduceMotion, active);
+    }
+
+    applyLanguage(lang, save = true) {
+        this.lang = lang === 'en' ? 'en' : 'tr';
+        this.persistentState.lang = this.lang;
+        this.sim.setLanguage(this.lang);
+        this.renderer.setLanguage(this.lang);
+        if (typeof document !== 'undefined' && document.documentElement) {
+            document.documentElement.lang = this.lang;
+        }
+
+        document.querySelectorAll('#langToggleGroup .lang-btn').forEach(btn => {
+            btn.classList.toggle('selected', btn.dataset.lang === this.lang);
+        });
+
+        const setText = (id, key) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = uiStr(key, this.lang);
+        };
+        setText('menuSubtitle', 'appSubtitle');
+        setText('tabBtnMatch', 'tabMatch');
+        setText('tabBtnWorkshop', 'tabWorkshop');
+        setText('modeSectionLabel', 'sectionMode');
+        setText('ruleSectionLabel', 'sectionRule');
+        setText('presetsSectionLabel', 'sectionPresets');
+        setText('trialsSectionLabel', 'sectionTrials');
+        setText('dailySectionLabel', 'sectionDaily');
+        setText('bossRushSectionLabel', 'sectionBossRush');
+        setText('p2pSectionLabel', 'sectionP2p');
+        setText('p2pAdvSummary', 'p2pAdvanced');
+        setText('btnP2pHostLocal', 'p2pHostBtn');
+        setText('btnP2pJoinLocal', 'p2pJoinBtn');
+        setText('btnP2pDisconnect', 'p2pDiscBtn');
+        setText('btnP2pRtcOffer', 'p2pOfferBtn');
+        setText('btnP2pRtcAnswer', 'p2pAnswerBtn');
+        setText('btnP2pRtcComplete', 'p2pCompleteBtn');
+        setText('btnP2pWsHost', 'p2pWsHostBtn');
+        setText('btnP2pWsJoin', 'p2pWsJoinBtn');
+        setText('aiSectionLabel', 'sectionAi');
+        setText('mutatorSectionLabel', 'sectionMutator');
+        setText('weaponSectionLabel', 'sectionWeapons');
+        setText('arenaSectionLabel', 'sectionArena');
+        setText('scoreSectionLabel', 'sectionScore');
+        setText('menuDirtyNote', 'menuDirtyNote');
+        setText('themeP1SectionLabel', 'themeP1Label');
+        setText('themeP2SectionLabel', 'themeP2Label');
+        setText('sfxVolLabel', 'sfxVolLabel');
+        setText('musicVolLabel', 'musicVolLabel');
+        setText('reduceMotionTitle', 'reduceMotionTitle');
+        setText('reduceMotionDesc', 'reduceMotionDesc');
+        setText('colorblindTitle', 'colorblindTitle');
+        setText('colorblindDesc', 'colorblindDesc');
+        setText('codexTitleLabel', 'codexTitle');
+        setText('achTitleLabel', 'achievementsTitle');
+        setText('btnStartMatch', 'btnStartMatch');
+        setText('btnResumeMatch', 'btnResumeMatch');
+        setText('btnMenuLabel', 'btnMenuLabel');
+        setText('draftHeaderBadge', 'draftBadge');
+        setText('draftSubhint', 'draftSubhint');
+        setText('btnPlayAgain', 'btnPlayAgain');
+        setText('btnOpenConfigFromEnd', 'btnOpenConfigFromEnd');
+        setText('btnKillcamReplay', 'btnKillcamReplay');
+        setText('btnPortalRevive', 'btnPortalRevive');
+        setText('p1CtrlAction', 'p1FireLabel');
+        setText('p2CtrlAction', 'p2FireLabel');
+        setText('escCtrlLabel', 'menuKeyLabel');
+        setText('p2PointerHint', 'p2TouchSide');
+        setText('p2GuideLeftTitle', 'p2GuideLeftTitle');
+        setText('p2GuideRightTitle', 'p2GuideRightTitle');
+        setText('p2GuideLeftSub', 'p1SplitTouchSub');
+        setText('p2GuideRightSub', 'p2SplitTouchSub');
+        setText('btnTrainingAddCard', 'trainingAddCard');
+        setText('btnTrainingClearCards', 'trainingClear');
+
+        const statShotsLabel = document.getElementById('statShotsLabel');
+        const statParriesLabel = document.getElementById('statParriesLabel');
+        const statNearMissLabel = document.getElementById('statNearMissLabel');
+        const statCratesLabel = document.getElementById('statCratesLabel');
+        if (statShotsLabel) statShotsLabel.textContent = this.lang === 'en' ? 'Shots Fired' : 'Ateşlenen Mermi';
+        if (statParriesLabel) statParriesLabel.textContent = this.lang === 'en' ? 'Bullet Parries' : 'Mermi Çarpışması (Parry)';
+        if (statNearMissLabel) statNearMissLabel.textContent = this.lang === 'en' ? 'Close Escapes' : 'Kıl Payı Kaçış';
+        if (statCratesLabel) statCratesLabel.textContent = this.lang === 'en' ? 'Crates Collected' : 'Toplanan İkmal';
+
+        const localizeSegGroup = (id, fn) => {
+            const container = document.getElementById(id);
+            if (!container) return;
+            container.querySelectorAll('.seg-btn').forEach(btn => {
+                if (!btn.dataset.trText) btn.dataset.trText = btn.textContent;
+                btn.textContent = fn(btn.dataset.val, btn.dataset.trText, this.lang);
+            });
+        };
+        localizeSegGroup('modeSelect', localizeModeButton);
+        localizeSegGroup('ruleSelect', localizeRuleButton);
+        localizeSegGroup('aiSelect', localizeAiButton);
+        localizeSegGroup('mutatorSelect', (v, tr, l) => localizeMutator({ id: v, label: tr }, l).label);
+        localizeSegGroup('weaponSelect', localizeWeaponButton);
+        localizeSegGroup('arenaSelect', (v, tr, l) => localizeArena({ id: v, label: tr }, l).label);
+        localizeSegGroup('scoreSelect', (v, tr, l) => l === 'en' ? `${v} PTS` : tr);
+
+        this.renderPresetsRow();
+        this.renderTrialsPicker();
+        this.renderDailyPreview();
+        this.renderBossRushPreview();
+        this.updateGamepadStatusNote();
+        this.syncAudioButtons();
+        this.syncReduceMotionButton();
+        this.syncColorblindButton();
+        this.renderWorkshop();
+        this.renderTrainingToolbar(true);
+        this.updateHudLabels();
+        if (this.sim.gameState === 'CARD_DRAFT' && this.sim.pendingCardDraft) {
+            this.openCardDraftModal(this.sim.pendingCardDraft);
+        }
+        if (this.sim.gameState === 'GAMEOVER' && this.sim.lastMatchSummary) {
+            this.showGameOverModal(this.sim.lastMatchSummary);
+        }
+        if (save) this.onSaveState();
     }
 
     renderWorkshop() {
@@ -302,7 +553,8 @@ export class DomController {
         const achGrid = document.getElementById('achievementsList');
         const unlocked = this.persistentState.achievements || [];
 
-        const buildThemeButtons = (selectedId, itemClass, onPick) => Object.values(COSMETIC_THEMES).map(theme => {
+        const buildThemeButtons = (selectedId, itemClass, onPick) => Object.values(COSMETIC_THEMES).map(rawTheme => {
+            const theme = localizeTheme(rawTheme, this.lang);
             const canUse = isThemeUnlocked(theme.id, unlocked);
             const isSelected = selectedId === theme.id;
 
@@ -367,8 +619,13 @@ export class DomController {
                 const statsEl = document.createElement('div');
                 statsEl.className = 'codex-stats';
                 const sp = w.bulletSpeed;
-                const bounceTag = (w.bounces || 0) > 0 ? `${w.bounces}x SEKME` : (w.blastRadius > 0 ? 'PATLAMA' : (w.empRadius > 0 ? 'EMP' : 'DELİCİ'));
-                statsEl.textContent = `Hız ${sp} • Şarjör ${w.maxAmmo} • ${(w.reloadTime / 1000).toFixed(1)}s • ${bounceTag}`;
+                const isEn = this.lang === 'en';
+                const bounceTag = (w.bounces || 0) > 0
+                    ? `${w.bounces}x ${isEn ? 'BOUNCE' : 'SEKME'}`
+                    : (w.blastRadius > 0 ? (isEn ? 'BLAST' : 'PATLAMA') : (w.empRadius > 0 ? 'EMP' : (isEn ? 'PIERCE' : 'DELİCİ')));
+                statsEl.textContent = isEn
+                    ? `Speed ${sp} • Mag ${w.maxAmmo} • ${(w.reloadTime / 1000).toFixed(1)}s • ${bounceTag}`
+                    : `Hız ${sp} • Şarjör ${w.maxAmmo} • ${(w.reloadTime / 1000).toFixed(1)}s • ${bounceTag}`;
                 titleWrap.append(nameEl, statsEl);
 
                 const img = document.createElement('img');
@@ -380,7 +637,7 @@ export class DomController {
 
                 const tipEl = document.createElement('div');
                 tipEl.className = 'codex-tip';
-                tipEl.textContent = w.tip || '';
+                tipEl.textContent = localizeWeaponTip(key, w.tip || '', this.lang);
 
                 card.append(head, tipEl);
                 return card;
@@ -389,10 +646,14 @@ export class DomController {
         }
 
         if (synergiesList) {
-            const synNodes = CARD_SYNERGIES.map(syn => {
+            const synNodes = CARD_SYNERGIES.map(rawSyn => {
+                const syn = localizeSynergy(rawSyn, this.lang);
                 const box = document.createElement('div');
                 box.className = 'synergy-card';
-                const reqNames = syn.requires.map(id => OVERDRIVE_CARDS.find(c => c.id === id)?.name || id);
+                const reqNames = rawSyn.requires.map(id => {
+                    const cardObj = OVERDRIVE_CARDS.find(c => c.id === id);
+                    return cardObj ? localizeCard(cardObj, this.lang).name : id;
+                });
                 const titleEl = document.createElement('div');
                 titleEl.className = 'synergy-card-title';
                 titleEl.textContent = `${syn.name} (${reqNames.join(' + ')})`;
@@ -405,7 +666,8 @@ export class DomController {
             synergiesList.replaceChildren(...synNodes);
         }
 
-        const achNodes = ACHIEVEMENTS.map(ach => {
+        const achNodes = ACHIEVEMENTS.map(rawAch => {
+            const ach = localizeAchievement(rawAch, this.lang);
             const done = unlocked.includes(ach.id);
             const box = document.createElement('div');
             box.className = 'ach-item' + (done ? ' unlocked' : '');
@@ -416,7 +678,7 @@ export class DomController {
             titleText.textContent = ach.title;
             const statusText = document.createElement('span');
             statusText.className = 'ach-status';
-            statusText.textContent = done ? 'AÇILDI' : 'KİLİTLİ';
+            statusText.textContent = uiStr(done ? 'unlockedBadge' : 'lockedBadge', this.lang);
             titleRow.append(titleText, statusText);
 
             const desc = document.createElement('div');
@@ -493,12 +755,25 @@ export class DomController {
         el.replaceChildren(...nodes);
     }
 
-    renderTrainingToolbar() {
+    renderTrainingToolbar(forceRebuildSelect = false) {
         const bar = document.getElementById('trainingBar');
         const weaponsRow = document.getElementById('trainingWeaponsRow');
         const cardSel = document.getElementById('trainingCardSelect');
         const dummyBtn = document.getElementById('btnTrainingDummy');
         if (!bar) return;
+
+        if (cardSel && (cardSel.options.length === 0 || forceRebuildSelect)) {
+            const prevVal = cardSel.value;
+            cardSel.replaceChildren();
+            OVERDRIVE_CARDS.forEach(rawCard => {
+                const c = localizeCard(rawCard, this.lang);
+                const opt = document.createElement('option');
+                opt.value = c.id;
+                opt.textContent = `${c.name} (${c.badge})`;
+                cardSel.appendChild(opt);
+            });
+            if (prevVal) cardSel.value = prevVal;
+        }
 
         const visible = this.sim.config.mode === 'TRAINING' && this.sim.gameState !== 'MENU';
         bar.classList.toggle('hidden', !visible);
@@ -522,92 +797,106 @@ export class DomController {
             weaponsRow.replaceChildren(...nodes);
         }
 
-        if (cardSel && cardSel.options.length === 0) {
-            OVERDRIVE_CARDS.forEach(c => {
-                const opt = document.createElement('option');
-                opt.value = c.id;
-                opt.textContent = `${c.name} (${c.badge})`;
-                cardSel.appendChild(opt);
-            });
-        }
-
         if (dummyBtn) {
-            dummyBtn.textContent = this.sim.trainingDummyActive ? 'BOT ATIŞ: AÇIK' : 'BOT ATIŞ: KAPALI';
+            dummyBtn.textContent = uiStr(this.sim.trainingDummyActive ? 'trainingDummyOn' : 'trainingDummyOff', this.lang);
             dummyBtn.classList.toggle('active', this.sim.trainingDummyActive);
         }
     }
 
     updateHudLabels() {
         const { blueGun, redGun, config } = this.sim;
+        const l = this.lang;
+        const isEn = l === 'en';
+        document.getElementById('blueNameLabel').textContent = uiStr('bluePlayerName', l);
         document.getElementById('blueWeaponBadge').textContent = blueGun.weapon.name;
         document.getElementById('redWeaponBadge').textContent = redGun.weapon.name;
 
         const stagePill = document.getElementById('arcadeStageBanner');
-        const aiTitleMap = { ROOKIE: 'ÇAYLAK AI', SMART: 'USTA AI', GOD: 'EFSANE AI', BOSS: 'OMEGA AEGIS' };
+        const roundPrefix = uiStr('roundWord', l);
+        const goalPrefix = uiStr('targetWord', l);
+        const aiName = getAiDifficultyTitle(this.sim.getEffectiveDifficulty(), l);
 
         if (config.mode === 'SURVIVAL') {
-            document.getElementById('roundLabel').textContent = `DALGA ${this.sim.survivalWave}`;
-            document.getElementById('winTargetLabel').textContent = `SKOR • CAN (${this.sim.survivalLives}/3)`;
+            document.getElementById('roundLabel').textContent = `${uiStr('waveWord', l)} ${this.sim.survivalWave}`;
+            document.getElementById('winTargetLabel').textContent = `${uiStr('livesWord', l)} (${this.sim.survivalLives}/3)`;
             stagePill.style.display = 'inline-block';
             stagePill.textContent = this.sim.isBossEncounter()
-                ? `BOSS DALGASI • ${this.sim.survivalWave}`
-                : `HAYATTA KALMA • DALGA ${this.sim.survivalWave}`;
-            document.getElementById('redNameLabel').textContent = aiTitleMap[this.sim.getEffectiveDifficulty()];
+                ? `BOSS ${uiStr('waveWord', l)} • ${this.sim.survivalWave}`
+                : `${isEn ? 'SURVIVAL' : 'HAYATTA KALMA'} • ${uiStr('waveWord', l)} ${this.sim.survivalWave}`;
+            document.getElementById('redNameLabel').textContent = aiName;
         } else if (config.mode === 'ARCADE') {
-            document.getElementById('roundLabel').textContent = `RAUND ${this.sim.currentRound}`;
-            document.getElementById('winTargetLabel').textContent = `HEDEF: ${this.sim.getEffectiveWinScore()}`;
+            document.getElementById('roundLabel').textContent = `${roundPrefix} ${this.sim.currentRound}`;
+            document.getElementById('winTargetLabel').textContent = `${goalPrefix}: ${this.sim.getEffectiveWinScore()}`;
             const stage = ARCADE_STAGES[this.sim.arcadeStageIndex] || ARCADE_STAGES[0];
             stagePill.style.display = 'inline-block';
             stagePill.textContent = stage.title;
             document.getElementById('redNameLabel').textContent = stage.enemyName;
         } else if (config.mode === 'TRIALS') {
-            const trial = this.sim.getCurrentTrial() || TRIAL_STAGES[0];
-            document.getElementById('roundLabel').textContent = `RAUND ${this.sim.currentRound}`;
-            document.getElementById('winTargetLabel').textContent = `HEDEF: ${this.sim.getEffectiveWinScore()}`;
+            const trial = localizeTrial(this.sim.getCurrentTrial() || TRIAL_STAGES[0], l);
+            document.getElementById('roundLabel').textContent = `${roundPrefix} ${this.sim.currentRound}`;
+            document.getElementById('winTargetLabel').textContent = `${goalPrefix}: ${this.sim.getEffectiveWinScore()}`;
             stagePill.style.display = 'inline-block';
             stagePill.textContent = trial.title;
-            document.getElementById('redNameLabel').textContent = aiTitleMap[this.sim.getEffectiveDifficulty()];
-        } else if (config.mode === 'TRAINING') {
-            document.getElementById('roundLabel').textContent = 'POLİGON';
-            document.getElementById('winTargetLabel').textContent = 'SERBEST ATIŞ';
+            document.getElementById('redNameLabel').textContent = aiName;
+        } else if (config.mode === 'DAILY') {
+            const dl = this.sim.getCurrentDailyStage();
+            document.getElementById('roundLabel').textContent = `${roundPrefix} ${this.sim.currentRound}`;
+            document.getElementById('winTargetLabel').textContent = `${goalPrefix}: ${this.sim.getEffectiveWinScore()}`;
             stagePill.style.display = 'inline-block';
-            stagePill.textContent = 'SERBEST POLİGON • SINIRSIZ DENEME';
-            document.getElementById('redNameLabel').textContent = this.sim.trainingDummyActive ? 'AKTİF HEDEF' : 'SABİT HEDEF';
+            stagePill.textContent = isEn ? dl.titleEn : dl.title;
+            document.getElementById('redNameLabel').textContent = isEn ? dl.enemyNameEn : dl.enemyName;
+        } else if (config.mode === 'BOSS_RUSH') {
+            const br = this.sim.getCurrentBossRushStage();
+            document.getElementById('roundLabel').textContent = `${roundPrefix} ${this.sim.currentRound}`;
+            document.getElementById('winTargetLabel').textContent = `${goalPrefix}: ${this.sim.getEffectiveWinScore()}`;
+            stagePill.style.display = 'inline-block';
+            stagePill.textContent = isEn ? br.titleEn : br.title;
+            document.getElementById('redNameLabel').textContent = isEn ? br.enemyNameEn : br.enemyName;
+        } else if (config.mode === 'TRAINING') {
+            document.getElementById('roundLabel').textContent = isEn ? 'RANGE' : 'POLİGON';
+            document.getElementById('winTargetLabel').textContent = isEn ? 'FREE PLAY' : 'SERBEST ATIŞ';
+            stagePill.style.display = 'inline-block';
+            stagePill.textContent = isEn ? 'FREE RANGE • UNLIMITED SANDBOX' : 'SERBEST POLİGON • SINIRSIZ DENEME';
+            document.getElementById('redNameLabel').textContent = this.sim.trainingDummyActive
+                ? (isEn ? 'ACTIVE BOT' : 'AKTİF HEDEF')
+                : (isEn ? 'STATIC DUMMY' : 'SABİT HEDEF');
         } else if (config.mode === 'P2P') {
-            document.getElementById('roundLabel').textContent = `RAUND ${this.sim.currentRound}`;
-            document.getElementById('winTargetLabel').textContent = `HEDEF: ${this.sim.getEffectiveWinScore()}`;
+            document.getElementById('roundLabel').textContent = `${roundPrefix} ${this.sim.currentRound}`;
+            document.getElementById('winTargetLabel').textContent = `${goalPrefix}: ${this.sim.getEffectiveWinScore()}`;
             stagePill.style.display = 'inline-block';
             const pingPart = this.p2p?.pingMs ? ` • ${this.p2p.pingMs} ms` : '';
             stagePill.textContent = this.p2p?.connected
                 ? `ONLINE 1v1 (${this.p2p.role || 'P2P'})${pingPart}`
-                : 'ONLINE 1v1 • BAĞLANTI BEKLENİYOR';
-            document.getElementById('redNameLabel').textContent = this.p2p?.role === 'GUEST' ? 'EV SAHİBİ (P1) / SEN P2' : 'MİSAFİR (P2)';
+                : (isEn ? 'ONLINE 1v1 • WAITING' : 'ONLINE 1v1 • BAĞLANTI BEKLENİYOR');
+            document.getElementById('redNameLabel').textContent = this.p2p?.role === 'GUEST'
+                ? (isEn ? 'HOST (P1) / YOU P2' : 'EV SAHİBİ (P1) / SEN P2')
+                : (isEn ? 'GUEST (P2)' : 'MİSAFİR (P2)');
         } else {
-            document.getElementById('roundLabel').textContent = `RAUND ${this.sim.currentRound}`;
-            document.getElementById('winTargetLabel').textContent = `HEDEF: ${this.sim.getEffectiveWinScore()}`;
+            document.getElementById('roundLabel').textContent = `${roundPrefix} ${this.sim.currentRound}`;
+            document.getElementById('winTargetLabel').textContent = `${goalPrefix}: ${this.sim.getEffectiveWinScore()}`;
             stagePill.style.display = 'none';
             document.getElementById('redNameLabel').textContent =
-                config.mode === 'PVP' ? 'KIRMIZI NİŞANCI (P2)' : aiTitleMap[config.aiDifficulty];
+                config.mode === 'PVP' ? uiStr('redPlayerName', l) : getAiDifficultyTitle(config.aiDifficulty, l);
         }
 
         document.getElementById('p2ControlHint').style.display = config.mode === 'PVP' ? 'inline' : 'none';
         document.getElementById('p1PointerHint').textContent = config.mode === 'PVP'
-            ? 'SOL EKRAN'
-            : (config.mode === 'P2P' && this.p2p?.role === 'GUEST' ? 'P2 ATEŞ' : 'TIK / DOKUN');
+            ? (isEn ? 'LEFT HALF' : 'SOL EKRAN')
+            : (config.mode === 'P2P' && this.p2p?.role === 'GUEST' ? uiStr('p2Touch', l) : uiStr('tapTouch', l));
 
         const activeMut = this.sim.getEffectiveMutator();
         const formatBuffs = (gun) => {
             const list = [];
-            if (gun.hasShield) list.push('KALKAN AKTİF');
-            if (gun.empSlowTimer > 0) list.push('EMP YAVAŞ');
-            if (gun.overchargeTimer > 0) list.push('SERİ ATIŞ');
-            if (gun.laserTimer > 0 || gun.mods.permanentLaser) list.push('LAZER');
-            if (gun.giantAmmoTimer > 0) list.push('DEV MERMİ');
-            if (gun.speedBoostTimer > 0) list.push('TURBO');
-            if (gun.isReloading) list.push('DOLDURULUYOR...');
+            if (gun.hasShield) list.push(uiStr('buffShield', l));
+            if (gun.empSlowTimer > 0) list.push(`EMP ${uiStr('buffSlow', l)}`);
+            if (gun.overchargeTimer > 0) list.push(uiStr('buffOvercharge', l));
+            if (gun.laserTimer > 0 || gun.mods.permanentLaser) list.push(uiStr('buffLaser', l));
+            if (gun.giantAmmoTimer > 0) list.push(uiStr('buffGiant', l));
+            if (gun.speedBoostTimer > 0) list.push(uiStr('buffSpeed', l));
+            if (gun.isReloading) list.push(uiStr('reloadingLabel', l));
             return list.length > 0
                 ? list.join(' • ')
-                : `MERMİ: ${gun.ammo}/${gun.getEffectiveMaxAmmo(activeMut)}`;
+                : `${uiStr('ammoPrefix', l)} ${gun.ammo}/${gun.getEffectiveMaxAmmo(activeMut)}`;
         };
 
         document.getElementById('blueBuffText').textContent = formatBuffs(blueGun);
@@ -629,9 +918,12 @@ export class DomController {
         label.textContent = draft.recipientLabel;
         label.style.color = draft.recipientSide === 'blue' ? '#38bdf8' : '#f43f5e';
 
-        const tierLabelMap = { common: 'TAKVİYE', rare: 'NADİR', overdrive: 'OVERDRIVE' };
+        const tierLabelMap = this.lang === 'en'
+            ? { common: 'BOOST', rare: 'RARE', overdrive: 'OVERDRIVE' }
+            : { common: 'TAKVİYE', rare: 'NADİR', overdrive: 'OVERDRIVE' };
 
-        const cards = draft.cards.map((card, idx) => {
+        const cards = draft.cards.map((rawCard, idx) => {
+            const card = localizeCard(rawCard, this.lang);
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'draft-card';
@@ -720,58 +1012,108 @@ export class DomController {
             trialIndex,
             trialHasNext,
             completedAllTrials,
+            dailyStageIndex,
+            dailyHasNext,
+            completedDaily,
+            dailyTotalElapsedMs,
+            bossRushIndex,
+            bossRushHasNext,
+            bossRushWonTournament,
             newlyUnlocked
         } = summary;
         const { careerStats, matchStats } = this.sim;
+        const isEn = this.lang === 'en';
 
         if (mode === 'SURVIVAL') {
-            badge.textContent = (survivalWave || 1) >= 5 ? 'HAYATTA KALMA • EFSANE KOŞU' : 'HAYATTA KALMA SONU';
-            headline.textContent = `${survivalWave || 1}. DALGAYA ULAŞTIN!`;
+            badge.textContent = (survivalWave || 1) >= 5
+                ? (isEn ? 'SURVIVAL • LEGEND RUN' : 'HAYATTA KALMA • EFSANE KOŞU')
+                : (isEn ? 'SURVIVAL ENDED' : 'HAYATTA KALMA SONU');
+            headline.textContent = isEn ? `REACHED WAVE ${survivalWave || 1}!` : `${survivalWave || 1}. DALGAYA ULAŞTIN!`;
             headline.style.color = (survivalWave || 1) >= 5 ? '#34d399' : '#38bdf8';
-            subline.textContent = `TEMİZLENEN DALGA: ${blueScore} • REKOR: ${careerStats.bestSurvivalWave || survivalWave || 1}. DALGA`;
+            subline.textContent = isEn
+                ? `WAVES CLEARED: ${blueScore} • BEST: WAVE ${careerStats.bestSurvivalWave || survivalWave || 1}`
+                : `TEMİZLENEN DALGA: ${blueScore} • REKOR: ${careerStats.bestSurvivalWave || survivalWave || 1}. DALGA`;
         } else if (mode === 'TRIALS' && completedAllTrials) {
-            badge.textContent = 'GÖREV USTASI • 8/8';
-            headline.textContent = 'TÜM GÖREVLER TAMAMLANDI!';
+            badge.textContent = isEn ? 'TRIAL MASTER • 8/8' : 'GÖREV USTASI • 8/8';
+            headline.textContent = isEn ? 'ALL TRIALS CLEARED!' : 'TÜM GÖREVLER TAMAMLANDI!';
             headline.style.color = '#34d399';
-            subline.textContent = `SKOR: ${blueScore} - ${redScore} • PRİZMİK ÇEKİRDEK TEMASI AÇILDI`;
+            subline.textContent = isEn
+                ? `SCORE: ${blueScore} - ${redScore} • PRISM DAWN THEME UNLOCKED`
+                : `SKOR: ${blueScore} - ${redScore} • PRİZMİK ÇEKİRDEK TEMASI AÇILDI`;
         } else if (mode === 'TRIALS' && blueWon) {
-            badge.textContent = `GÖREV ${(trialIndex || 0) + 1}/8 TAMAMLANDI`;
-            headline.textContent = 'GÖREV BAŞARILI!';
+            badge.textContent = isEn ? `TRIAL ${(trialIndex || 0) + 1}/8 CLEARED` : `GÖREV ${(trialIndex || 0) + 1}/8 TAMAMLANDI`;
+            headline.textContent = isEn ? 'TRIAL CLEARED!' : 'GÖREV BAŞARILI!';
             headline.style.color = '#38bdf8';
-            subline.textContent = `SKOR: ${blueScore} - ${redScore} • SIRADAKİ GÖREV AÇILDI`;
-        } else if (arcadeWonTournament) {
-            badge.textContent = 'ARCADE ŞAMPİYONU • 5/5';
-            headline.textContent = 'OMEGA AEGIS DÜŞTÜ!';
+            subline.textContent = isEn ? `SCORE: ${blueScore} - ${redScore} • NEXT TRIAL READY` : `SKOR: ${blueScore} - ${redScore} • SIRADAKİ GÖREV AÇILDI`;
+        } else if (mode === 'DAILY' && completedDaily) {
+            const sec = ((dailyTotalElapsedMs || 1) / 1000).toFixed(1);
+            badge.textContent = isEn ? 'DAILY CONQUERED • 3/3' : 'GÜNLÜK ZAFER • 3/3';
+            headline.textContent = isEn ? 'DAILY RUN COMPLETE!' : 'GÜNLÜK MÜCADELE TAMAMLANDI!';
             headline.style.color = '#34d399';
-            subline.textContent = `SKOR: ${blueScore} - ${redScore} • ARENA EFSANESİ ÜNVANI KAZANILDI`;
+            subline.textContent = isEn
+                ? `TIME: ${sec}s • STREAK: ${careerStats.dailyStreak || 1} DAYS`
+                : `SÜRE: ${sec}s • SERİ: ${careerStats.dailyStreak || 1} GÜN`;
+        } else if (mode === 'DAILY' && blueWon) {
+            badge.textContent = isEn ? `DAILY ${(dailyStageIndex || 0) + 1}/3 CLEARED` : `GÜNLÜK ${(dailyStageIndex || 0) + 1}/3 TAMAMLANDI`;
+            headline.textContent = isEn ? 'DAILY STAGE CLEARED!' : 'GÜNLÜK AŞAMA GEÇİLDİ!';
+            headline.style.color = '#38bdf8';
+            subline.textContent = isEn ? `SCORE: ${blueScore} - ${redScore}` : `SKOR: ${blueScore} - ${redScore}`;
+        } else if (mode === 'BOSS_RUSH' && bossRushWonTournament) {
+            badge.textContent = isEn ? 'BOSS RUSH CHAMPION • 3/3' : 'BOSS RUSH ŞAMPİYONU • 3/3';
+            headline.textContent = isEn ? 'ALL BOSSES DEFEATED!' : 'TÜM BOSSLAR DÜŞTÜ!';
+            headline.style.color = '#34d399';
+            subline.textContent = isEn ? `SCORE: ${blueScore} - ${redScore} • BOSS HUNTER` : `SKOR: ${blueScore} - ${redScore} • BOSS AVCISI`;
+        } else if (mode === 'BOSS_RUSH' && blueWon) {
+            badge.textContent = isEn ? `BOSS ${(bossRushIndex || 0) + 1}/3 DEFEATED` : `BOSS ${(bossRushIndex || 0) + 1}/3 DÜŞTÜ`;
+            headline.textContent = isEn ? 'BOSS SLAIN!' : 'BOSS AVLANDI!';
+            headline.style.color = '#38bdf8';
+            subline.textContent = isEn ? `SCORE: ${blueScore} - ${redScore}` : `SKOR: ${blueScore} - ${redScore}`;
+        } else if (arcadeWonTournament) {
+            badge.textContent = isEn ? 'ARCADE CHAMPION • 5/5' : 'ARCADE ŞAMPİYONU • 5/5';
+            headline.textContent = isEn ? 'OMEGA AEGIS DEFEATED!' : 'OMEGA AEGIS DÜŞTÜ!';
+            headline.style.color = '#34d399';
+            subline.textContent = isEn ? `SCORE: ${blueScore} - ${redScore} • ARENA LEGEND` : `SKOR: ${blueScore} - ${redScore} • ARENA EFSANESİ ÜNVANI KAZANILDI`;
         } else if (mode === 'ARCADE' && blueWon) {
-            badge.textContent = `AŞAMA ${arcadeStageIndex + 1}/5 TEMİZLENDİ`;
-            headline.textContent = 'AŞAMA ZAFERİ!';
+            badge.textContent = isEn ? `STAGE ${arcadeStageIndex + 1}/5 CLEARED` : `AŞAMA ${arcadeStageIndex + 1}/5 TEMİZLENDİ`;
+            headline.textContent = isEn ? 'STAGE VICTORY!' : 'AŞAMA ZAFERİ!';
             headline.style.color = '#38bdf8';
-            subline.textContent = `SKOR: ${blueScore} - ${redScore} • SIRADAKİ RAKİP HAZIR`;
+            subline.textContent = isEn ? `SCORE: ${blueScore} - ${redScore} • NEXT RIVAL READY` : `SKOR: ${blueScore} - ${redScore} • SIRADAKİ RAKİP HAZIR`;
         } else if (blueWon) {
-            badge.textContent = 'ZAFER';
-            headline.textContent = (mode === 'PVP' || mode === 'P2P') ? 'MAVİ NİŞANCI (P1) KAZANDI!' : 'ZAFER SENİN!';
+            badge.textContent = isEn ? 'VICTORY' : 'ZAFER';
+            headline.textContent = (mode === 'PVP' || mode === 'P2P')
+                ? (isEn ? 'BLUE DUELIST (P1) WINS!' : 'MAVİ NİŞANCI (P1) KAZANDI!')
+                : (isEn ? 'VICTORY IS YOURS!' : 'ZAFER SENİN!');
             headline.style.color = '#38bdf8';
-            subline.textContent = `SKOR: ${blueScore} - ${redScore} • ÜSTÜN GERİ TEPME HAKİMİYETİ`;
+            subline.textContent = isEn ? `SCORE: ${blueScore} - ${redScore} • RECOIL MASTERY` : `SKOR: ${blueScore} - ${redScore} • ÜSTÜN GERİ TEPME HAKİMİYETİ`;
         } else {
             badge.textContent = mode === 'ARCADE'
-                ? `AŞAMA ${arcadeStageIndex + 1}/5 MAĞLUBİYET`
-                : (mode === 'TRIALS' ? `GÖREV ${(trialIndex || 0) + 1}/8 BAŞARISIZ` : 'MAĞLUBİYET');
-            headline.textContent = (mode === 'PVP' || mode === 'P2P') ? 'KIRMIZI NİŞANCI (P2) KAZANDI!' : 'YAPAY ZEKA KAZANDI!';
+                ? (isEn ? `STAGE ${arcadeStageIndex + 1}/5 DEFEAT` : `AŞAMA ${arcadeStageIndex + 1}/5 MAĞLUBİYET`)
+                : (mode === 'TRIALS'
+                    ? (isEn ? `TRIAL ${(trialIndex || 0) + 1}/8 FAILED` : `GÖREV ${(trialIndex || 0) + 1}/8 BAŞARISIZ`)
+                    : (isEn ? 'DEFEAT' : 'MAĞLUBİYET'));
+            headline.textContent = (mode === 'PVP' || mode === 'P2P')
+                ? (isEn ? 'CRIMSON DUELIST (P2) WINS!' : 'KIRMIZI NİŞANCI (P2) KAZANDI!')
+                : (isEn ? 'AI WINS!' : 'YAPAY ZEKA KAZANDI!');
             headline.style.color = '#f43f5e';
-            subline.textContent = `SKOR: ${blueScore} - ${redScore} • BALİSTİK HESAPLAMA ÜSTÜNLÜĞÜ`;
+            subline.textContent = isEn ? `SCORE: ${blueScore} - ${redScore}` : `SKOR: ${blueScore} - ${redScore} • BALİSTİK HESAPLAMA ÜSTÜNLÜĞÜ`;
         }
 
         if (newlyUnlocked && newlyUnlocked.length > 0) {
-            const names = newlyUnlocked.map(id => ACHIEVEMENTS.find(a => a.id === id)?.title || id);
+            const names = newlyUnlocked.map(id => {
+                const rawAch = ACHIEVEMENTS.find(a => a.id === id);
+                return rawAch ? localizeAchievement(rawAch, this.lang).title : id;
+            });
             unlockBanner.style.display = 'block';
-            unlockBanner.textContent = `YENİ BAŞARIM AÇILDI: ${names.join(' • ')}`;
+            unlockBanner.textContent = isEn
+                ? `UNLOCKED: ${names.join(' • ')}`
+                : `YENİ BAŞARIM AÇILDI: ${names.join(' • ')}`;
         } else {
             unlockBanner.style.display = 'none';
         }
 
-        careerEl.textContent = `KARİYER: ${careerStats.matches} MAÇ • AI ZAFER: ${careerStats.aiWins} • GÖREV: ${(careerStats.completedTrials || []).length}/${TRIAL_STAGES.length} • REKOR DALGA: ${careerStats.bestSurvivalWave || 0} • PARRY: ${careerStats.totalParries}`;
+        careerEl.textContent = isEn
+            ? `CAREER: ${careerStats.matches} MATCHES • WINS: ${careerStats.aiWins} • DAILY: ${careerStats.dailyClears || 0} (${careerStats.dailyStreak || 0}d) • PARRIES: ${careerStats.totalParries}`
+            : `KARİYER: ${careerStats.matches} MAÇ • AI ZAFER: ${careerStats.aiWins} • GÜNLÜK: ${careerStats.dailyClears || 0} (${careerStats.dailyStreak || 0}g) • PARRY: ${careerStats.totalParries}`;
 
         this.setSplitStat('statShots', matchStats.shotsFired);
         document.getElementById('statParries').textContent = String(matchStats.bulletParries);
@@ -780,10 +1122,16 @@ export class DomController {
 
         if (trialHasNext) {
             nextStageBtn.style.display = 'inline-flex';
-            nextStageBtn.textContent = `GÖREV ${(trialIndex || 0) + 2}/8 BAŞLAT`;
+            nextStageBtn.textContent = isEn ? `START TRIAL ${(trialIndex || 0) + 2}/8` : `GÖREV ${(trialIndex || 0) + 2}/8 BAŞLAT`;
+        } else if (dailyHasNext) {
+            nextStageBtn.style.display = 'inline-flex';
+            nextStageBtn.textContent = isEn ? `START DAILY ${(dailyStageIndex || 0) + 2}/3` : `GÜNLÜK ${(dailyStageIndex || 0) + 2}/3 BAŞLAT`;
+        } else if (bossRushHasNext) {
+            nextStageBtn.style.display = 'inline-flex';
+            nextStageBtn.textContent = isEn ? `NEXT BOSS ${(bossRushIndex || 0) + 2}/3` : `SONRAKİ BOSS ${(bossRushIndex || 0) + 2}/3`;
         } else if (arcadeHasNextStage) {
             nextStageBtn.style.display = 'inline-flex';
-            nextStageBtn.textContent = `AŞAMA ${arcadeStageIndex + 2}/5 BAŞLAT`;
+            nextStageBtn.textContent = isEn ? `START STAGE ${arcadeStageIndex + 2}/5` : `AŞAMA ${arcadeStageIndex + 2}/5 BAŞLAT`;
         } else {
             nextStageBtn.style.display = 'none';
         }
@@ -878,10 +1226,13 @@ export class DomController {
             } else {
                 this.sim.restartMatch(true, {
                     arcadeStageIndex: 0,
+                    dailyStageIndex: 0,
+                    bossRushIndex: 0,
                     keepTrialStage: this.sim.config.mode === 'TRIALS',
                     trialIndex: this.selectedTrialIndex
                 });
                 this.processEvents(this.sim.consumeEvents());
+                this.triggerSplitGuide();
             }
             this.renderTrainingToolbar();
         });
@@ -889,21 +1240,33 @@ export class DomController {
         document.getElementById('btnPlayAgain').addEventListener('click', async () => {
             this.audio.init();
             if (this.onCommercialBreak) await this.onCommercialBreak();
-            const keepStage = this.sim.config.mode === 'ARCADE';
+            const sum = this.sim.lastMatchSummary;
+            const keepStage = this.sim.config.mode === 'ARCADE' && !sum?.arcadeWonTournament;
             const keepTrial = this.sim.config.mode === 'TRIALS';
+            const keepDaily = this.sim.config.mode === 'DAILY' && !sum?.completedDaily;
+            const keepBossRush = this.sim.config.mode === 'BOSS_RUSH' && !sum?.bossRushWonTournament;
             this.sim.restartMatch(true, {
                 keepArcadeStage: keepStage,
                 arcadeStageIndex: this.sim.arcadeStageIndex,
                 keepTrialStage: keepTrial,
-                trialIndex: this.sim.trialIndex
+                trialIndex: this.sim.trialIndex,
+                keepDailyStage: keepDaily,
+                dailyStageIndex: keepDaily ? this.sim.dailyStageIndex : 0,
+                keepBossRushStage: keepBossRush,
+                bossRushIndex: keepBossRush ? this.sim.bossRushIndex : 0
             });
             this.processEvents(this.sim.consumeEvents());
+            this.triggerSplitGuide();
         });
 
         document.getElementById('btnNextStage').addEventListener('click', () => {
             this.audio.init();
             if (this.sim.config.mode === 'TRIALS') {
                 this.sim.advanceTrialStage();
+            } else if (this.sim.config.mode === 'DAILY') {
+                this.sim.advanceDailyStage();
+            } else if (this.sim.config.mode === 'BOSS_RUSH') {
+                this.sim.advanceBossRushStage();
             } else {
                 this.sim.advanceArcadeStage();
             }
@@ -1099,6 +1462,21 @@ export class DomController {
             this.persistentState.reduceMotion = !this.persistentState.reduceMotion;
             this.syncReduceMotionButton();
             this.onSaveState();
+        });
+
+        const cbBtn = document.getElementById('btnColorblind');
+        if (cbBtn) {
+            cbBtn.addEventListener('click', () => {
+                this.persistentState.colorblindMode = !this.persistentState.colorblindMode;
+                this.syncColorblindButton();
+                this.onSaveState();
+            });
+        }
+
+        document.querySelectorAll('#langToggleGroup .lang-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                this.applyLanguage(btn.dataset.lang);
+            });
         });
     }
 }
