@@ -1,23 +1,24 @@
 # .codex/PROJECT_CONTEXT.md — Live Engineering & Handoff Memory
 
 **Last Updated:** 2026-11-13
-**Current Milestone:** Stage 1 (Docs/Git/Plan) -> Transitioning immediately into Faz 2 (Modular `src/` + `60 Hz` Fixed Timestep + Build & Automated Tests) and Faz 3/4 core upgrades.
+**Current Milestone:** Faz 2 -> Faz 5 Completed & Hardened. Modular `src/` build, 8 weapons, Card Draft, Arcade + Survival modes, Web Audio compressor, Dual Gamepad, Portal Adapter, and automated Unit + E2E QA suite.
 
-## 1. Verified Baseline State
-- **Git Repo:** Initialized in `c:\Users\gokha\OneDrive\Desktop\Oyun` (`main`).
-- **Pre-refactor Baseline Backup:** Preserved in session scratch (`index.phase1.html`, `156,120` bytes) and committed on `main` shortly before modular refactor.
-- **Verified Environment Tools:**
-  - `Node v24.14.1` (`node --test` built-in test runner ready)
-  - `npm 11.11.0`, `typescript@6.0.3`, `tsx@4.22.4`
-  - `Python 3.14.3` with `pytest 9.0.3` & `playwright 1.60.0` (Chromium binary present at `C:\Users\gokha\AppData\Local\ms-playwright\chromium-1223\chrome-win64\chrome.exe`)
-  - **Environment Constraint:** `npx playwright` failed with `ECONNRESET` against `registry.npmjs.org`; therefore use Python Playwright + Node stdlib for zero-network builds and tests.
+## 1. Verified Architecture & Constraints
+- **Repository:** `c:\Users\gokha\OneDrive\Desktop\Oyun` (`main`).
+- **Modular Source -> Single-File Output:** `src/` modules compiled cleanly by `scripts/build.mjs` (`12` modules -> single standalone `<500 KB` `index.html`, zero external network requests, `file://` CORS-free).
+- **Simulation / Render Split:** `src/core/*` (`constants.mjs`, `geometry.mjs`, `persistence.mjs`, `entities.mjs`, `ai.mjs`, `simulation.mjs`) contains zero DOM/Canvas/Audio globals and executes headlessly in Node.
+- **Game Modes (`DEFAULT_CONFIG.mode`):** `'AI'`, `'PVP'`, `'ARCADE'`, `'SURVIVAL'`.
+- **Portal Adapter:** `src/platform/portalAdapter.mjs` safely hooks `PokiSDK` and `CrazyGames.SDK.game` (`gameplayStart`, `gameplayStop`, `happyTime`) with zero-error no-op locally.
 
-## 2. Active Decisions
-- **Architecture:** Modular ESM under `src/` compiled by zero-dependency `scripts/build.mjs` into standalone single-file `index.html` (`file://` compatible, `<500 KB`).
-- **Visual System:** OKLCH-calibrated dark tactical palette in `DESIGN.md`; offline-safe system font fallback without external requests blocking portal sandboxes; `prefers-reduced-motion` compliant.
-- **Game Progression:** Preserve 1-button skill core; layer *ROUNDS*-style loser-first Overdrive Card Draft mode, 3 new distinct weapons, 5-stage Arcade Ladder + Boss, Dual Gamepad API, and Achievements/Cosmetics.
+## 2. Hardened Failure Shields (Symptom -> Cause -> Fix)
+- **Same-Frame Double Kill / Mis-Attributed Draft (`simulation.mjs`):** `damageOrKillGun` did not check `gameState === 'PLAYING'`; two rockets or split shots colliding in one tick could score both sides. Fixed via top-level `if (this.gameState !== 'PLAYING') return;` + loop guards in `checkCollisions()` and `shootGun()`.
+- **Burst Gun Reload Overlap & Wall-Flip Bug (`simulation.mjs`):** `shootGun` immediately began reload on trigger pull #1 and wall/obstacle hits flipped `facing` mid-burst. Fixed via deferred `BURST` ammo consumption upon burst completion, `pendingBurstCrit`, and facing lock while `burstShotsRemaining > 0`.
+- **Rocket Direct Kill Skipping Blast & Unoccluded Blast (`simulation.mjs`):** Direct lethal Rocket hit skipped `triggerBlastWave`, and explosions went through solid `BUMPER` walls. Fixed by checking `isBlastBlockedByBumper`, always emitting two-zone `BLAST_DETONATION` + crate shatter on direct hit (`skipDirectTarget = true`), and fair self-splash shield-break inside `< 40%` blast radius.
+- **One-Chamber + Drum Mag Dead Pick & Card Clutter (`ai.mjs`, `domController.mjs`):** `drawRandomCards` offered `DRUM_MAG` during `ONE_CHAMBER` and allowed unique passive fallbacks. Fixed via `mutatorId` filtering, `UNIQUE_CARD_IDS` deduplication, and `cards-row` 3-chip + `+N` cap.
+- **Mobile UI Clip & Tap-Highlight Blue Box (`styles/main.css`):** Tall modal scrolled action footer off-screen on `390×844`, gradient text and WebKit tap highlight artifacted on touch. Fixed via `viewport-fit=cover`, flex-column `.menu-card` with sticky `.modal-actions`, solid `#f8fafc` + SVG emblem title, and `-webkit-tap-highlight-color: transparent`.
+- **Node Offline PlayWright (`npx` `ECONNRESET`):** Run browser E2E via Python Playwright (`python -m pytest tests/e2e -v`) and unit tests via Node built-in runner (`node --test tests/unit/*.test.mjs`).
 
-## 3. Verification Queue
-- Baseline Faz 1 commit on `main`.
-- Modular `src/` refactor + `scripts/build.mjs` + `node:test` physics/AI unit suite + Python Playwright E2E suite (desktop + `390x844` mobile emulation).
-- Iterative implementation & full verification of Faz 2 -> Faz 3 -> Faz 4 milestones.
+## 3. Standard Verification Commands
+- `node scripts/build.mjs`
+- `node --test tests/unit/*.test.mjs`
+- `python -m pytest tests/e2e -v`

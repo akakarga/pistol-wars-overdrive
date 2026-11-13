@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>PISTOL WARS: RECOIL OVERDRIVE</title>
+    <style>
+/* __INLINE_CSS__ */
+    </style>
+</head>
+<body>
+
+    <div id="hud">
+        <div class="fighter-card blue" id="blueCard">
+            <div class="fighter-name">
+                <span class="side-dot"></span>
+                <span id="blueNameLabel">MAVİ NİŞANCI (P1)</span>
+            </div>
+            <div class="weapon-badge" id="blueWeaponBadge">VIPER .45</div>
+            <div class="buff-line" id="blueBuffText">MERMİ: 6/6</div>
+            <div class="cards-row" id="blueCardsRow"></div>
+        </div>
+
+        <div class="center-hud">
+            <div class="score-pill">
+                <div class="score-num blue" id="scoreBlue">0</div>
+                <div class="round-center">
+                    <div class="round-tag" id="roundLabel">RAUND 1</div>
+                    <div class="win-target" id="winTargetLabel">HEDEF: 5</div>
+                </div>
+                <div class="score-num red" id="scoreRed">0</div>
+            </div>
+            <div class="arcade-stage-pill" id="arcadeStageBanner">ARCADE AŞAMA 1/5</div>
+            <div class="toolbar">
+                <button class="tool-btn" id="btnMenu" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                    <span>AYARLAR</span>
+                </button>
+                <button class="tool-btn active" id="btnSfx" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                    <span id="sfxLabel">SES: AÇIK</span>
+                </button>
+                <button class="tool-btn" id="btnMusic" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                    <span id="musicLabel">RİTİM: KAPALI</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="fighter-card red" id="redCard">
+            <div class="fighter-name">
+                <span id="redNameLabel">USTA AI</span>
+                <span class="side-dot"></span>
+            </div>
+            <div class="weapon-badge" id="redWeaponBadge">VIPER .45</div>
+            <div class="buff-line" id="redBuffText">MERMİ: 6/6</div>
+            <div class="cards-row" id="redCardsRow"></div>
+        </div>
+    </div>
+
+    <div id="roundBanner">
+        <div class="banner-title" id="bannerTitle">RAUND 1</div>
+        <div class="banner-sub" id="bannerSub">HAZIRLAN</div>
+    </div>
+
+    <div id="controlsHint">
+        <span><span class="key-pill">SPACE</span> / <span class="key-pill">W</span> / <span class="key-pill" id="p1PointerHint">TIK / DOKUN</span> P1 Ateş</span>
+        <span id="p2ControlHint" style="display:none;"><span class="key-pill">↑</span> / <span class="key-pill">ENTER</span> / <span class="key-pill">SAĞ EKRAN</span> P2 Ateş</span>
+        <span><span class="key-pill">ESC</span> Menü</span>
+    </div>
+
+    <!-- Pause & Setup Menu Modal -->
+    <div id="menuModal" class="modal-backdrop hidden">
+        <div class="menu-card">
+            <div class="menu-header-band">
+                <div class="title-row">
+                    <svg class="title-emblem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+                    <div class="game-title">PISTOL WARS</div>
+                </div>
+                <div class="game-subtitle">RECOIL OVERDRIVE • TAKTİK DÜELLO</div>
+            </div>
+
+            <div class="menu-tabs">
+                <button class="tab-btn active" id="tabBtnMatch" type="button">MAÇ &amp; SİLAHLAR</button>
+                <button class="tab-btn" id="tabBtnWorkshop" type="button">ATÖLYE &amp; BAŞARIM</button>
+            </div>
+
+            <div id="tabPanelMatch" class="tab-panel">
+                <div class="dual-row">
+                    <div class="section-block">
+                        <div class="section-label">Oyun Modu</div>
+                        <div class="segmented-grid" id="modeSelect">
+                            <button class="seg-btn selected" data-val="AI" type="button">VS AI</button>
+                            <button class="seg-btn" data-val="PVP" type="button">2P EKRAN</button>
+                            <button class="seg-btn" data-val="ARCADE" type="button">ARCADE KUPA</button>
+                            <button class="seg-btn" data-val="SURVIVAL" type="button">HAYATTA KALMA</button>
+                        </div>
+                    </div>
+
+                    <div class="section-block">
+                        <div class="section-label">Raund Kuralı</div>
+                        <div class="segmented-grid" id="ruleSelect">
+                            <button class="seg-btn selected" data-val="CARDS" type="button">KART DÜELLOSU</button>
+                            <button class="seg-btn" data-val="CLASSIC" type="button">KLASİK</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-block" id="aiDiffBlock">
+                    <div class="section-label">Yapay Zeka Seviyesi</div>
+                    <div class="segmented-grid" id="aiSelect">
+                        <button class="seg-btn" data-val="ROOKIE" type="button">ÇAYLAK</button>
+                        <button class="seg-btn selected" data-val="SMART" type="button">USTA</button>
+                        <button class="seg-btn" data-val="GOD" type="button">EFSANE</button>
+                    </div>
+                </div>
+
+                <div class="section-block" id="mutatorBlock">
+                    <div class="section-label">Arena Mutatörü</div>
+                    <div class="segmented-grid" id="mutatorSelect">
+                        <button class="seg-btn selected" data-val="NONE" type="button">NORMAL</button>
+                        <button class="seg-btn" data-val="LOW_GRAV" type="button">DÜŞÜK G</button>
+                        <button class="seg-btn" data-val="ONE_CHAMBER" type="button">TEK MERMİ</button>
+                        <button class="seg-btn" data-val="CHAOS_BOUNCE" type="button">KAOS SEKME</button>
+                        <button class="seg-btn" data-val="FAST_SUDDEN" type="button">HIZLI ALAN</button>
+                    </div>
+                </div>
+
+                <div class="section-block" id="weaponBlock">
+                    <div class="section-label">Silah Kuralları (8 Silah)</div>
+                    <div class="segmented-grid" id="weaponSelect">
+                        <button class="seg-btn selected" data-val="DYNAMIC" type="button">DİNAMİK</button>
+                        <button class="seg-btn" data-val="MIRROR" type="button">EŞİT</button>
+                        <button class="seg-btn" data-val="PISTOL" type="button">VIPER .45</button>
+                        <button class="seg-btn" data-val="SHOTGUN" type="button">ÇİFTE</button>
+                        <button class="seg-btn" data-val="RAILGUN" type="button">RAILGUN</button>
+                        <button class="seg-btn" data-val="SMG" type="button">SMG</button>
+                        <button class="seg-btn" data-val="MAGNUM" type="button">MAGNUM</button>
+                        <button class="seg-btn" data-val="ROCKET" type="button">HYDRA ROKET</button>
+                        <button class="seg-btn" data-val="BURST" type="button">APEX ÜÇLÜ</button>
+                        <button class="seg-btn" data-val="SHOCK" type="button">TESLA ŞOK</button>
+                    </div>
+                </div>
+
+                <div class="dual-row" id="arenaScoreBlock">
+                    <div class="section-block">
+                        <div class="section-label">Arena Ortamı</div>
+                        <div class="segmented-grid" id="arenaSelect">
+                            <button class="seg-btn selected" data-val="CYBER" type="button">SİBER</button>
+                            <button class="seg-btn" data-val="FOUNDRY" type="button">DÖKÜM</button>
+                            <button class="seg-btn" data-val="ORBITAL" type="button">UZAY</button>
+                            <button class="seg-btn" data-val="CANYON" type="button">KANYON</button>
+                        </div>
+                    </div>
+
+                    <div class="section-block">
+                        <div class="section-label">Galibiyet Hedefi</div>
+                        <div class="segmented-grid" id="scoreSelect">
+                            <button class="seg-btn" data-val="3" type="button">3 PUAN</button>
+                            <button class="seg-btn selected" data-val="5" type="button">5 PUAN</button>
+                            <button class="seg-btn" data-val="7" type="button">7 PUAN</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="menuDirtyNote" class="menu-dirty-note">
+                    Değişikliklerin uygulanması için YENİ MAÇ BAŞLAT seçin (DEVAM ET mevcut maçı korur).
+                </div>
+                <div id="gamepadStatusNote" class="gamepad-note">
+                    Gamepad desteği aktif: Bağlı kontrolcü otomatik algılanır.
+                </div>
+            </div>
+
+            <div id="tabPanelWorkshop" class="tab-panel hidden">
+                <div class="section-block">
+                    <div class="section-label">Mermi &amp; Silah İz Teması</div>
+                    <div class="theme-grid" id="themeGrid"></div>
+                </div>
+
+                <div class="section-block section-row-split">
+                    <div>
+                        <div class="section-label">Erişilebilirlik • Azaltılmış Hareket</div>
+                        <div class="section-subdesc">Ekran sarsıntısı ve RGB flaş etkilerini minimuma indirir.</div>
+                    </div>
+                    <button class="tool-btn" id="btnReduceMotion" type="button"><span id="reduceMotionLabel">KAPALI</span></button>
+                </div>
+
+                <div class="section-block">
+                    <div class="section-label">Kariyer Başarımları</div>
+                    <div class="ach-grid" id="achievementsList"></div>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button class="primary-btn" id="btnStartMatch" type="button">YENİ MAÇ BAŞLAT</button>
+                <button class="secondary-btn" id="btnResumeMatch" type="button">DEVAM ET</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Between-Round Overdrive Card Draft Modal -->
+    <div id="cardDraftModal" class="modal-backdrop hidden">
+        <div class="menu-card draft-card-shell">
+            <div class="winner-badge draft-header-badge">
+                KART DÜELLOSU • YENİLEN GÜÇLENİR
+            </div>
+            <div class="winner-headline" id="draftRecipientLabel">SENİN YÜKSELTME KARTIN</div>
+            <div class="draft-subhint">
+                3 taktik karttan 1 tanesini seçerek sıradaki raunda avantajla gir <span class="desktop-key-hint">(<span class="key-pill">1</span> <span class="key-pill">2</span> <span class="key-pill">3</span>)</span>.
+            </div>
+            <div class="card-draft-grid" id="draftCardsGrid"></div>
+        </div>
+    </div>
+
+    <!-- Match End / Statistics Modal -->
+    <div id="gameOverModal" class="modal-backdrop hidden">
+        <div class="menu-card">
+            <div class="winner-badge-wrap">
+                <span class="winner-badge" id="matchOutcomeBadge">MAÇ SONUCU</span>
+            </div>
+            <div class="winner-headline" id="winnerHeadline">MAVİ NİŞANCI KAZANDI!</div>
+            <div class="winner-subline" id="winnerSubline">
+                SKOR: 5 - 3
+            </div>
+
+            <div class="unlock-toast" id="newlyUnlockedBanner"></div>
+
+            <div class="career-summary" id="careerSummaryLine">
+                KARİYER: 0 MAÇ • AI ZAFER: 0 • SERİ: 0 (REKOR 0) • PARRY: 0
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-label">Ateşlenen Mermi</div>
+                    <div class="stat-val" id="statShots">0 / 0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Mermi Çarpışması (Parry)</div>
+                    <div class="stat-val" id="statParries">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Kıl Payı Kaçış</div>
+                    <div class="stat-val" id="statNearMiss">0 / 0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Toplanan İkmal</div>
+                    <div class="stat-val" id="statCrates">0 / 0</div>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button class="primary-btn hidden-btn" id="btnNextStage" type="button">SONRAKİ AŞAMAYA GEÇ</button>
+                <button class="primary-btn" id="btnPlayAgain" type="button">TEKRAR OYNA</button>
+                <button class="secondary-btn" id="btnOpenConfigFromEnd" type="button">AYARLAR</button>
+            </div>
+        </div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+/* __INLINE_JS__ */
+    </script>
+</body>
+</html>
