@@ -1,4 +1,12 @@
-import { ACHIEVEMENTS, COSMETIC_THEMES, DEFAULT_CONFIG, MUTATORS, WEAPONS } from './constants.mjs';
+import {
+    ACHIEVEMENTS,
+    ARENAS,
+    COSMETIC_THEMES,
+    DEFAULT_CONFIG,
+    MUTATORS,
+    TRIAL_STAGES,
+    WEAPONS
+} from './constants.mjs';
 
 export const STORAGE_KEY_V1 = 'pistol_wars_overdrive_v1';
 export const STORAGE_KEY_V2 = 'pistol_wars_overdrive_v2';
@@ -9,8 +17,11 @@ export function createDefaultState() {
         config: { ...DEFAULT_CONFIG },
         sfxEnabled: true,
         musicEnabled: false,
+        sfxVolume: 0.85,
+        musicVolume: 0.70,
         reduceMotion: false,
         selectedTheme: 'CLASSIC',
+        p2Theme: 'CLASSIC',
         careerStats: {
             matches: 0,
             aiWins: 0,
@@ -19,7 +30,8 @@ export function createDefaultState() {
             totalParries: 0,
             arcadeClears: 0,
             arcadeBestStage: 0,
-            bestSurvivalWave: 0
+            bestSurvivalWave: 0,
+            completedTrials: []
         },
         achievements: []
     };
@@ -28,14 +40,14 @@ export function createDefaultState() {
 function sanitizeConfig(rawConfig, fallback) {
     const out = { ...fallback };
     if (!rawConfig || typeof rawConfig !== 'object') return out;
-    if (['AI', 'PVP', 'ARCADE', 'SURVIVAL'].includes(rawConfig.mode)) out.mode = rawConfig.mode;
+    if (['AI', 'PVP', 'ARCADE', 'SURVIVAL', 'TRIALS', 'TRAINING'].includes(rawConfig.mode)) out.mode = rawConfig.mode;
     if (['ROOKIE', 'SMART', 'GOD'].includes(rawConfig.aiDifficulty)) out.aiDifficulty = rawConfig.aiDifficulty;
     if (['CARDS', 'CLASSIC'].includes(rawConfig.ruleMode)) out.ruleMode = rawConfig.ruleMode;
     if (MUTATORS[rawConfig.mutator]) out.mutator = rawConfig.mutator;
     if (rawConfig.weaponMode === 'DYNAMIC' || rawConfig.weaponMode === 'MIRROR' || WEAPONS[rawConfig.weaponMode]) {
         out.weaponMode = rawConfig.weaponMode;
     }
-    if (['CYBER', 'FOUNDRY', 'ORBITAL', 'CANYON'].includes(rawConfig.arena)) out.arena = rawConfig.arena;
+    if (ARENAS[rawConfig.arena]) out.arena = rawConfig.arena;
     if ([3, 5, 7].includes(rawConfig.winScore)) out.winScore = rawConfig.winScore;
     return out;
 }
@@ -44,6 +56,23 @@ function sanitizeInt(value, fallbackVal, maxVal = Infinity) {
     const num = Number(value);
     if (!Number.isFinite(num)) return fallbackVal;
     return Math.min(maxVal, Math.max(0, Math.floor(num)));
+}
+
+function sanitizeVolume(value, fallbackVal) {
+    const num = Number(value);
+    if (!Number.isFinite(num)) return fallbackVal;
+    return Math.min(1, Math.max(0, Math.round(num * 100) / 100));
+}
+
+function sanitizeCompletedTrials(rawList) {
+    if (!Array.isArray(rawList)) return [];
+    const maxTrial = TRIAL_STAGES.length;
+    const set = new Set();
+    for (let i = 0; i < rawList.length; i++) {
+        const n = Math.floor(Number(rawList[i]));
+        if (Number.isFinite(n) && n >= 1 && n <= maxTrial) set.add(n);
+    }
+    return Array.from(set).sort((a, b) => a - b);
 }
 
 function sanitizeCareerStats(rawStats, fallback) {
@@ -57,6 +86,7 @@ function sanitizeCareerStats(rawStats, fallback) {
     out.arcadeClears = sanitizeInt(rawStats.arcadeClears, fallback.arcadeClears);
     out.arcadeBestStage = sanitizeInt(rawStats.arcadeBestStage, fallback.arcadeBestStage, 5);
     out.bestSurvivalWave = sanitizeInt(rawStats.bestSurvivalWave, fallback.bestSurvivalWave);
+    out.completedTrials = sanitizeCompletedTrials(rawStats.completedTrials);
     return out;
 }
 
@@ -89,6 +119,8 @@ export function loadPersistedState(storage) {
                 state.config = sanitizeConfig(parsed.config, state.config);
                 if (typeof parsed.sfxEnabled === 'boolean') state.sfxEnabled = parsed.sfxEnabled;
                 if (typeof parsed.musicEnabled === 'boolean') state.musicEnabled = parsed.musicEnabled;
+                state.sfxVolume = sanitizeVolume(parsed.sfxVolume, state.sfxVolume);
+                state.musicVolume = sanitizeVolume(parsed.musicVolume, state.musicVolume);
                 if (typeof parsed.reduceMotion === 'boolean') state.reduceMotion = parsed.reduceMotion;
                 state.careerStats = sanitizeCareerStats(parsed.careerStats, state.careerStats);
                 if (Array.isArray(parsed.achievements)) {
@@ -97,6 +129,9 @@ export function loadPersistedState(storage) {
                 }
                 if (parsed.selectedTheme && isThemeUnlocked(parsed.selectedTheme, state.achievements)) {
                     state.selectedTheme = parsed.selectedTheme;
+                }
+                if (parsed.p2Theme && isThemeUnlocked(parsed.p2Theme, state.achievements)) {
+                    state.p2Theme = parsed.p2Theme;
                 }
                 return state;
             }
@@ -123,8 +158,11 @@ export function savePersistedState(storage, state) {
             config: state.config,
             sfxEnabled: state.sfxEnabled,
             musicEnabled: state.musicEnabled,
+            sfxVolume: sanitizeVolume(state.sfxVolume, 0.85),
+            musicVolume: sanitizeVolume(state.musicVolume, 0.70),
             reduceMotion: state.reduceMotion,
             selectedTheme: state.selectedTheme,
+            p2Theme: state.p2Theme || 'CLASSIC',
             careerStats: state.careerStats,
             achievements: state.achievements
         }));
@@ -138,8 +176,8 @@ export function evaluateMatchAchievements(state, summary) {
     const unlockedSet = new Set(state.achievements || []);
     const newlyUnlocked = [];
 
-    // Do not award solo/progression achievements in 2P couch mode where P2 could stand idle
-    if (summary.mode === 'PVP') {
+    // Do not award progression achievements in 2P couch, P2P room, or open sandbox training
+    if (summary.mode === 'PVP' || summary.mode === 'P2P' || summary.mode === 'TRAINING') {
         state.achievements = Array.from(unlockedSet);
         return newlyUnlocked;
     }
@@ -161,6 +199,8 @@ export function evaluateMatchAchievements(state, summary) {
     if (summary.arcadeWonTournament) award('ARCADE_CHAMP');
     if ((summary.survivalWave || 0) >= 5) award('SURVIVAL_5');
     if ((summary.blueCardsCount || 0) >= 3) award('CARD_SYNERGY');
+    if (summary.barrelKillByBlue) award('BARREL_CHAIN');
+    if ((state.careerStats.completedTrials || []).length >= TRIAL_STAGES.length) award('TRIALS_MASTER');
 
     state.achievements = Array.from(unlockedSet);
     return newlyUnlocked;

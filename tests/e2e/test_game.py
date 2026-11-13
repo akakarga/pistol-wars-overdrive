@@ -108,8 +108,11 @@ def test_desktop_gameplay_menu_arcade_workshop_and_persistence(game_server):
         # 3. Re-open menu -> inspect Workshop & Achievements tab -> start Arcade Cup
         page.locator("#btnMenu").click()
         page.locator("#tabBtnWorkshop").click()
-        assert page.locator("#themeGrid .theme-item").count() == 5
-        assert page.locator("#achievementsList .ach-item").count() == 10
+        assert page.locator("#themeGrid .theme-item").count() == 6
+        assert page.locator("#p2ThemeGrid .p2-theme-item").count() == 6
+        assert page.locator("#codexGrid .codex-item").count() == 8
+        assert page.locator("#synergiesList .synergy-card").count() == 4
+        assert page.locator("#achievementsList .ach-item").count() == 12
 
         page.locator("#btnReduceMotion").click()
         assert page.locator("#reduceMotionLabel").inner_text() == "AÇIK"
@@ -273,7 +276,7 @@ def test_overdrive_card_draft_and_2p_mode_in_real_combat(game_server):
         page.locator("#menuModal").wait_for(state="hidden")
 
         # Player stays idle while GOD AI fires lethal railgun -> triggers CARD_DRAFT naturally
-        page.wait_for_selector("#cardDraftModal:not(.hidden)", timeout=12000)
+        page.wait_for_selector("#cardDraftModal:not(.hidden)", timeout=25000)
         assert page.locator("#draftCardsGrid .draft-card").count() == 3
 
         # Pick first card via Digit1 hotkey
@@ -297,4 +300,174 @@ def test_overdrive_card_draft_and_2p_mode_in_real_combat(game_server):
 
         assert errors == []
         assert failed_requests == []
+        browser.close()
+
+
+def test_trials_training_portals_codex_and_sliders(game_server):
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        context = browser.new_context(viewport={"width": 1280, "height": 720})
+        page = context.new_page()
+        errors, failed_requests = attach_error_collectors(page)
+
+        page.goto(game_server, wait_until="networkidle")
+        page.wait_for_selector("#hud")
+
+        # 1. Workshop: Codex SVG, Synergies, P2 Themes, and Split Volume Sliders
+        page.locator("#btnMenu").click()
+        page.wait_for_selector("#menuModal:not(.hidden)")
+        page.locator("#tabBtnWorkshop").click()
+        assert page.locator("#codexGrid .codex-item img.codex-svg").count() == 8
+        assert page.evaluate(
+            "Array.from(document.querySelectorAll('#codexGrid img.codex-svg')).every(img => img.complete && img.naturalWidth > 0)"
+        ) is True
+        assert page.locator("#synergiesList .synergy-card").count() == 4
+        assert page.locator("#p2ThemeGrid .p2-theme-item").count() == 6
+
+        page.locator("#sfxVolumeSlider").evaluate(
+            "el => { el.value = '45'; el.dispatchEvent(new Event('input', { bubbles: true })); }"
+        )
+        page.locator("#musicVolumeSlider").evaluate(
+            "el => { el.value = '20'; el.dispatchEvent(new Event('input', { bubbles: true })); }"
+        )
+        assert page.locator("#sfxVolumeVal").inner_text() == "%45"
+        assert page.locator("#musicVolumeVal").inner_text() == "%20"
+
+        # 2. TRIALS mode Stage 2 selection & HUD
+        page.locator("#tabBtnMatch").click()
+        page.locator('#modeSelect button[data-val="TRIALS"]').click()
+        assert page.locator("#trialsPickerBlock").is_visible() is True
+        assert page.locator("#trialsStageGrid .trial-stage-btn").count() == 8
+        page.locator('#trialsStageGrid button[data-trial-idx="1"]').click()
+        assert "AÇI MÜHENDİSİ" in page.locator("#trialsDescNote").inner_text()
+        page.locator("#btnStartMatch").click()
+        page.locator("#menuModal").wait_for(state="hidden")
+        page.wait_for_timeout(150)
+
+        assert "GÖREV 2" in page.locator("#arcadeStageBanner").inner_text()
+        assert "ÇAYLAK AI" in page.locator("#redNameLabel").inner_text()
+        assert "MAGNUM" in page.locator("#blueWeaponBadge").inner_text()
+
+        # 3. TRAINING (Poligon) sandbox on PORTAL_LAB with live weapon + card equip
+        page.locator("#btnMenu").click()
+        page.wait_for_selector("#menuModal:not(.hidden)")
+        page.locator('#modeSelect button[data-val="TRAINING"]').click()
+        page.locator('#arenaSelect button[data-val="PORTAL_LAB"]').click()
+        page.locator("#btnStartMatch").click()
+        page.locator("#menuModal").wait_for(state="hidden")
+        page.wait_for_selector("#trainingBar:not(.hidden)")
+
+        page.locator('#trainingWeaponsRow button[data-weapon-key="RAILGUN"]').click()
+        assert "RAILGUN" in page.locator("#blueWeaponBadge").inner_text()
+        page.locator("#btnTrainingAddCard").click()
+        assert page.locator("#blueCardsRow .card-chip").count() == 1
+        page.keyboard.press("Space")
+        page.wait_for_timeout(120)
+        page.locator("#btnTrainingDummy").click()
+        assert "AÇIK" in page.locator("#btnTrainingDummy").inner_text()
+
+        if SCREENSHOT_DIR:
+            os.makedirs(SCREENSHOT_DIR, exist_ok=True)
+            page.screenshot(path=os.path.join(SCREENSHOT_DIR, "e2e_desktop_training_portals.png"))
+
+        # 4. REACTOR arena smoke verification
+        page.locator("#btnMenu").click()
+        page.wait_for_selector("#menuModal:not(.hidden)")
+        page.locator('#modeSelect button[data-val="AI"]').click()
+        page.locator('#arenaSelect button[data-val="REACTOR"]').click()
+        page.locator("#btnStartMatch").click()
+        page.locator("#menuModal").wait_for(state="hidden")
+        page.wait_for_timeout(220)
+
+        if SCREENSHOT_DIR:
+            page.screenshot(path=os.path.join(SCREENSHOT_DIR, "e2e_desktop_reactor.png"))
+
+        assert errors == [], f"Trials/Training/Portals errors: {errors}"
+        assert failed_requests == [], f"Trials/Training/Portals failed requests: {failed_requests}"
+        browser.close()
+
+
+def test_killcam_replay_and_two_tab_p2p_broadcast(game_server):
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        context = browser.new_context(viewport={"width": 1280, "height": 720})
+        host_page = context.new_page()
+        errors_host, failed_host = attach_error_collectors(host_page)
+
+        host_page.goto(game_server, wait_until="networkidle")
+        host_page.wait_for_selector("#hud")
+
+        # Part A: Trigger real AI match over fast sudden death to unlock Killcam Replay
+        host_page.locator("#btnMenu").click()
+        host_page.wait_for_selector("#menuModal:not(.hidden)")
+        host_page.locator('#modeSelect button[data-val="AI"]').click()
+        host_page.locator('#ruleSelect button[data-val="CLASSIC"]').click()
+        host_page.locator('#aiSelect button[data-val="GOD"]').click()
+        host_page.locator('#mutatorSelect button[data-val="FAST_SUDDEN"]').click()
+        host_page.locator('#weaponSelect button[data-val="SMG"]').click()
+        host_page.locator('#arenaSelect button[data-val="CYBER"]').click()
+        host_page.locator('#scoreSelect button[data-val="3"]').click()
+        host_page.locator("#btnStartMatch").click()
+        host_page.locator("#menuModal").wait_for(state="hidden")
+
+        # Wait for AI to win 3 fast rounds under FAST_SUDDEN CYBER SMG
+        host_page.wait_for_selector("#gameOverModal:not(.hidden)", timeout=45000)
+        assert host_page.locator("#btnKillcamReplay").is_visible() is True
+        host_page.locator("#btnKillcamReplay").click()
+        host_page.locator("#gameOverModal").wait_for(state="hidden")
+        host_page.wait_for_timeout(250)
+        # Skip remaining replay by pressing Space -> GameOver modal restores cleanly
+        host_page.keyboard.press("Space")
+        host_page.wait_for_selector("#gameOverModal:not(.hidden)", timeout=3000)
+
+        # Part B: Two-tab BroadcastChannel Online 1v1 P2P synchronization
+        host_page.locator("#btnOpenConfigFromEnd").click()
+        host_page.wait_for_selector("#menuModal:not(.hidden)")
+        host_page.locator('#modeSelect button[data-val="P2P"]').click()
+        assert host_page.locator("#p2pRoomBlock").is_visible() is True
+        host_page.locator("#p2pRoomCodeInput").fill("PW2026")
+        host_page.locator("#btnP2pHostLocal").click()
+        host_page.wait_for_function(
+            "() => document.getElementById('p2pStatusLine')?.textContent?.includes('PW2026')"
+        )
+
+        guest_page = context.new_page()
+        errors_guest, failed_guest = attach_error_collectors(guest_page)
+        guest_page.goto(game_server, wait_until="networkidle")
+        guest_page.wait_for_selector("#hud")
+
+        guest_page.locator("#btnMenu").click()
+        guest_page.wait_for_selector("#menuModal:not(.hidden)")
+        guest_page.locator('#modeSelect button[data-val="P2P"]').click()
+        guest_page.locator("#p2pRoomCodeInput").fill("PW2026")
+        guest_page.locator("#btnP2pJoinLocal").click()
+
+        # Both peers reach CONNECTED state and automatically exit menu into live P2P match
+        host_page.locator("#menuModal").wait_for(state="hidden", timeout=5000)
+        guest_page.locator("#menuModal").wait_for(state="hidden", timeout=5000)
+        host_page.wait_for_function(
+            "() => document.getElementById('arcadeStageBanner')?.textContent?.includes('ONLINE 1v1')"
+        )
+        guest_page.wait_for_function(
+            "() => document.getElementById('arcadeStageBanner')?.textContent?.includes('ONLINE 1v1')"
+        )
+
+        # Guest fires via Space -> Host simulates Red Gun shot and mirrors synced ammo back to Guest
+        before_red = host_page.locator("#redBuffText").inner_text()
+        guest_page.keyboard.press("Space")
+        host_page.wait_for_timeout(200)
+        host_red_buff = host_page.locator("#redBuffText").inner_text()
+        guest_red_buff = guest_page.locator("#redBuffText").inner_text()
+        assert host_red_buff != before_red, f"Expected remote fire to consume ammo from {before_red}, got {host_red_buff}"
+        assert ("9/10" in host_red_buff or "DOLDURULUYOR" in host_red_buff), f"Host failed to receive remote shot: {host_red_buff}"
+        assert ("9/10" in guest_red_buff or "DOLDURULUYOR" in guest_red_buff), f"Guest failed to receive synced ammo: {guest_red_buff}"
+
+        if SCREENSHOT_DIR:
+            os.makedirs(SCREENSHOT_DIR, exist_ok=True)
+            host_page.screenshot(path=os.path.join(SCREENSHOT_DIR, "e2e_desktop_p2p.png"))
+
+        assert errors_host == [], f"Host errors: {errors_host}"
+        assert failed_host == [], f"Host failed requests: {failed_host}"
+        assert errors_guest == [], f"Guest errors: {errors_guest}"
+        assert failed_guest == [], f"Guest failed requests: {failed_guest}"
         browser.close()

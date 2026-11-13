@@ -358,7 +358,7 @@ html, body {
 .modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(5, 9, 17, 0.88);
+    background: rgba(5, 9, 17, 0.92);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     display: flex;
@@ -367,7 +367,6 @@ html, body {
     z-index: 30;
     padding: 12px;
     opacity: 1;
-    transition: opacity 0.12s ease;
 }
 
 .modal-backdrop.hidden {
@@ -907,6 +906,269 @@ html, body {
     display: none;
 }
 
+#trialsPickerBlock.hidden,
+#p2pRoomBlock.hidden,
+#trainingBar.hidden {
+    display: none !important;
+}
+
+.synergy-row {
+    margin-top: 3px;
+}
+
+.synergy-chip {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 5px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    background: rgba(52, 211, 153, 0.16);
+    border: 1px solid rgba(52, 211, 153, 0.45);
+    color: #6ee7b7;
+}
+
+.training-bar {
+    position: fixed;
+    left: 50%;
+    bottom: max(46px, calc(env(safe-area-inset-bottom) + 42px));
+    transform: translateX(-50%);
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    max-width: calc(100vw - 24px);
+    padding: 8px 12px;
+    border-radius: 14px;
+    background: rgba(12, 18, 32, 0.88);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    pointer-events: auto;
+}
+
+.training-weapons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+}
+
+.training-wpn-btn {
+    padding: 4px 8px;
+    border-radius: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(30, 41, 59, 0.72);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.training-wpn-btn.active {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: rgba(56, 189, 248, 0.65);
+    color: #e0f2fe;
+}
+
+.training-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.training-select,
+.p2p-input,
+.p2p-textarea {
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(15, 23, 42, 0.9);
+    color: var(--text-main);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 5px 8px;
+}
+
+.trials-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.trial-stage-btn {
+    padding: 7px 6px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(15, 23, 42, 0.75);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+}
+
+.trial-stage-btn.selected {
+    border-color: var(--blue);
+    background: rgba(56, 189, 248, 0.18);
+    color: #e0f2fe;
+}
+
+.trial-stage-btn.cleared {
+    border-color: rgba(16, 185, 129, 0.5);
+    color: #6ee7b7;
+}
+
+.trials-desc-note {
+    margin-top: 6px;
+    font-size: 11.5px;
+    color: #cbd5e1;
+    line-height: 1.35;
+}
+
+.p2p-status-pill {
+    margin-top: 6px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: #bae6fd;
+    font-variant-numeric: tabular-nums;
+}
+
+.p2p-status-pill.connected {
+    border-color: rgba(16, 185, 129, 0.6);
+    background: rgba(16, 185, 129, 0.14);
+    color: #a7f3d0;
+}
+
+.p2p-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 7px;
+    align-items: center;
+}
+
+.p2p-input {
+    flex: 1;
+    min-width: 110px;
+}
+
+.p2p-textarea {
+    width: 100%;
+    margin-top: 6px;
+    resize: vertical;
+}
+
+.p2p-advanced {
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.p2p-advanced summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: #94a3b8;
+}
+
+.volume-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.volume-control input[type="range"] {
+    width: 100%;
+    margin-top: 5px;
+    accent-color: var(--blue);
+    cursor: pointer;
+}
+
+.codex-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.codex-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.codex-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.codex-svg {
+    width: 58px;
+    height: 26px;
+    flex-shrink: 0;
+}
+
+.codex-name {
+    font-weight: 800;
+    font-size: 12px;
+    color: var(--text-main);
+}
+
+.codex-stats {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--blue);
+    font-variant-numeric: tabular-nums;
+}
+
+.codex-tip {
+    font-size: 10.5px;
+    color: var(--text-muted);
+    line-height: 1.3;
+}
+
+.synergies-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.synergy-card {
+    padding: 6px 8px;
+    border-radius: 8px;
+    background: rgba(16, 185, 129, 0.08);
+    border: 1px solid rgba(16, 185, 129, 0.25);
+    font-size: 10.5px;
+}
+
+.synergy-card-title {
+    font-weight: 800;
+    color: #6ee7b7;
+    margin-bottom: 2px;
+}
+
+.synergy-card-desc {
+    color: var(--text-muted);
+    line-height: 1.25;
+}
+
 /* =========================================================
    MOBILE, LANDSCAPE & ACCESSIBILITY QUERIES
    ========================================================= */
@@ -948,6 +1210,11 @@ html, body {
     .dual-row { grid-template-columns: 1fr; }
     .card-draft-grid { grid-template-columns: 1fr; gap: 8px; }
     .menu-card { padding: 14px 14px 12px; }
+    .trials-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .volume-grid,
+    .codex-grid,
+    .synergies-grid { grid-template-columns: 1fr; }
+    .training-bar { bottom: max(10px, env(safe-area-inset-bottom)); }
 }
 
 @media (max-height: 520px) and (pointer: coarse) {

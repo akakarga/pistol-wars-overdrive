@@ -8,23 +8,27 @@ Tek başına çevrimdışı (`file://`) çalışabilen tek [index.html](file:///
 
 ## Öne Çıkan Özellikler
 
-### 4 Oyun Modu
+### 7 Oyun Modu
 - **VS AI:** `ÇAYLAK`, `USTA` ve `EFSANE` seviyelerinde taktik yapay zekaya karşı düello.
 - **2P EKRAN:** Aynı klavye, fare veya çift gamepad ile iki kişilik yerel düello.
 - **ARCADE KUPA:** 5 aşamalı turnuva merdiveni — finalde başlangıç kalkanlı **OMEGA AEGIS** Boss'u.
-- **HAYATTA KALMA (SURVIVAL):** 3 canla başlanan sonsuz dalga maratonu; temizlenen her dalgada Overdrive Kart seçimi, dönen arenalar ve her 5. dalgada Boss karşılaşması.
+- **HAYATTA KALMA (`SURVIVAL`):** 3 canla başlanan sonsuz dalga maratonu; temizlenen her dalgada Overdrive Kart seçimi, dönen arenalar ve her 5. dalgada Boss karşılaşması (portal barınması altında reklamlı `+1 Can` desteği dahil).
+- **GÖREVLER (`TRIALS`):** Hızlı dolum, yalnızca sektirerek öldürme, zincirleme varil patlaması ve boyut geçidi düellolarını öğreten 8 aşamalı beceri parkuru.
+- **POLİGON (`TRAINING`):** Tüm 8 silahı ve 16 kartı anlık test etmeye izin veren, kariyer istatistiklerini etkilemeyen serbest deneme alanı.
+- **ONLINE 1v1 (`P2P`):** Aynı tarayıcıda 2 sekme arası `BroadcastChannel`, sunucusuz WebRTC davet kodu (`PW1:...`) veya opsiyonel yerel WebSocket relay ([scripts/relay-server.mjs](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/scripts/relay-server.mjs)) üzerinden gerçek zamanlı eşleştirme.
 
-### 8 İmza Silah & Kart Sinerjileri
-- **VIPER .45** • **HELLFIRE ÇİFTE** • **VOLT-X RAILGUN** • **VECTOR SMG** • **SEKMELİ MAGNUM** • **HYDRA ROKET** (alan patlaması + bumper oklüzyonu) • **APEX ÜÇLÜ** (3 atışlık burst merdiveni) • **TESLA ŞOK** (rakipleri yavaşlatan ve karşı mermileri bozan EMP darbesi).
-- **KART DÜELLOSU (`CARDS`):** Raund kaybedene 3 rastgele Overdrive Kartı sunulur (*Sekme Ustası*, *Çift Namlu*, *Turbo Mekanizma*, *Ağır Kalibre*, *Aegis Çekirdeği*, *Tüy Gövde*, *Taktik Lazer*, *Geniş Şarjör*, *Delici Çekirdek*, *Patlayıcı Çekirdek*, *İtki Tepmesi*, *Usta Refleks*).
+### 8 İmza Silah, 16 Kart & 4 Sinerji
+- **8 Silah:** **VIPER .45** • **HELLFIRE ÇİFTE** • **VOLT-X RAILGUN** • **VECTOR SMG** • **SEKMELİ MAGNUM** • **HYDRA ROKET** • **APEX ÜÇLÜ** • **TESLA ŞOK**.
+- **16 Overdrive Kartı:** İlk 12 çekirdek karta ek olarak **Güdümlü Ark** (`HOMING_ARC`), **Vampir Kalkan** (`VAMPIRIC_SHIELD`), **Bumerang Mermi** (`REVERSAL_ROUND`) ve **Büyüyen Atış** (`GROWTH_SHOT`).
+- **4 Kart Sinerjisi (`CARD_SYNERGIES`):** İki uyumlu kart toplandığında tetiklenen ek bonuslar (*Kaotik Kasırga*, *Sekme Ağı*, *İstikrarlı Dev*, *Ölümsüz Düellocu*).
 - **5 Arena Mutatörü:** `NORMAL`, `DÜŞÜK G`, `TEK MERMİ`, `KAOS SEKME`, `HIZLI ALAN`.
-- **4 Arena & Dinamik Mekanikler:** `SİBER`, `DÖKÜM` (çelik bumper sekmesi), `UZAY` (düşük yerçekimi), `KANYON` (kırılabilir sandıklar) + Sudden Death daralan duvarlar ve Hızlı Dolum.
+- **6 Arena & Dinamik Mekanikler:** `SİBER`, `DÖKÜM`, `UZAY`, `KANYON`, `ASANSÖR` (`REACTOR`: hareketli piston + zincirleme patlayan TNT varilleri) ve `GEÇİT` (`PORTAL_LAB`: çift yönlü ışınlanma geçitleri + kasa siperi).
 
-### Ses, Erişilebilirlik & Atölye
-- **Web Audio Synth Engine:** Master `DynamicsCompressorNode`, iOS Safari sessiz-tampon kilit açma, `visibilitychange` duraklatma ve maça duyarlı ritmik lookahead beat döngüsü.
-- **Dual Gamepad API:** Hot-plug P1/P2 kontrolcü slotları, analog histerezis ve menü/kart kısayolları.
-- **Atölye & Başarımlar:** Gerçek maç verisinden açılan **10 Başarım**, **5 Kozmetik Mermi/İz Teması** ve `prefers-reduced-motion` erişilebilirlik desteği (`localStorage` v2, v1 otomatik göç).
-- **Portal Uyumlu:** PokiSDK ve CrazyGames SDK için sıfır bağımlılıklı `gameplayStart` / `gameplayStop` yaşam döngüsü bağdaştırıcısı.
+### Ses, Killcam, Atölye & Portal Paketleme
+- **Web Audio Synth Engine:** Master `DynamicsCompressorNode`, bağımsız **SFX** ve **Müzik/Ritim** ses düzeyi kaydırıcıları, yeni arena/sinerji efektleri (`PORTAL_WARP`, `BARREL_BLAST`, `SYNERGY_UNLOCK`, `TRIAL_CLEAR`), iOS Safari sessiz-tampon kilit açma ve reklam/platform sessize alma desteği.
+- **Son Vuruş Tekrarı (`0.45x` Killcam):** [ReplayRecorder](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/src/render/replayRecorder.mjs) ile maç sonu son 110 karelik anın yavaş çekim tekrarı.
+- **Atölye, Silah Ansiklopedisi & Başarımlar:** Vektör önizlemeli 8 silahlık **Codex**, bağımsız **P1 / P2 iz temaları (6 Tema)**, **12 Başarım** ve `prefers-reduced-motion` desteği (`localStorage` v2 şeması).
+- **Portal & PWA Hazırlığı:** PokiSDK v2 (`commercialBreak`, `rewardedBreak`) + CrazyGames SDK v3 (`init`, `ad.requestAd`, `game.settings.muteAudio`) uyumu ve [scripts/package-portal.mjs](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/scripts/package-portal.mjs) ile `dist/web/` çevrimdışı PWA çıktısı.
 
 ---
 
@@ -41,15 +45,21 @@ Tek başına çevrimdışı (`file://`) çalışabilen tek [index.html](file:///
 
 ## Geliştirme, Derleme & Doğrulama Komutları
 
-Proje `src/` altında modüler ES modülleriyle geliştirilir ve `scripts/build.mjs` ile tek [index.html](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/index.html) (`< 500 KB`) dosyasına derlenir:
+Proje `src/` altında modüler ES modülleriyle geliştirilir ve [scripts/build.mjs](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/scripts/build.mjs) ile tek [index.html](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/index.html) (`< 500 KB`) dosyasına derlenir:
 
 ```powershell
 # Tek dosya build (strict ES + boyut doğrulamasıyla)
 node scripts/build.mjs
 
-# Simülasyon, fizik, AI, kart, kalıcılık ve portal adaptör birim testleri
+# Portal / PWA dağıtım paketi (dist/web/)
+node scripts/package-portal.mjs
+
+# Opsiyonel yerel/LAN P2P WebSocket relay sunucusu (varsayılan ws://0.0.0.0:8787)
+node scripts/relay-server.mjs
+
+# Simülasyon, fizik, AI, kart, replay, P2P, kalıcılık ve portal adaptör birim testleri
 node --test tests/unit/*.test.mjs
 
-# Tarayıcı E2E testleri (file:// açılış, masaüstü + mobil emülasyon)
+# Tarayıcı E2E testleri (file:// açılış, masaüstü + mobil emülasyon, Görevler, Poligon, Killcam, 2-Sekme P2P)
 python -m pytest tests/e2e -v
 ```

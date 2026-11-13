@@ -54,6 +54,7 @@ export class GameRenderer {
         this.killFocus = null;
         this.reduceMotion = false;
         this.themeId = 'CLASSIC';
+        this.p2ThemeId = 'CLASSIC';
 
         this.resize();
     }
@@ -62,12 +63,22 @@ export class GameRenderer {
         this.reduceMotion = Boolean(reduceMotion);
     }
 
-    setTheme(themeId) {
+    setTheme(themeId, p2ThemeId = null) {
         this.themeId = COSMETIC_THEMES[themeId] ? themeId : 'CLASSIC';
+        if (p2ThemeId !== null) {
+            this.p2ThemeId = COSMETIC_THEMES[p2ThemeId] ? p2ThemeId : 'CLASSIC';
+        }
     }
 
     getThemeColors() {
-        return COSMETIC_THEMES[this.themeId] || COSMETIC_THEMES.CLASSIC;
+        const p1 = COSMETIC_THEMES[this.themeId] || COSMETIC_THEMES.CLASSIC;
+        const p2 = COSMETIC_THEMES[this.p2ThemeId] || p1;
+        return {
+            p1Body: p1.p1Body,
+            p1Trail: p1.p1Trail,
+            p2Body: p2.p2Body,
+            p2Trail: p2.p2Trail
+        };
     }
 
     resize() {
@@ -130,13 +141,23 @@ export class GameRenderer {
                     vx: (Math.random() - 0.5) * 0.8
                 });
             }
-        } else if (arenaId === 'ORBITAL') {
+        } else if (arenaId === 'ORBITAL' || arenaId === 'PORTAL_LAB') {
             for (let i = 0; i < 65; i++) {
                 this.bgElements.push({
                     x: Math.random() * this.viewW,
                     y: Math.random() * this.viewH,
                     r: 0.8 + Math.random() * 1.8,
                     alpha: 0.3 + Math.random() * 0.7
+                });
+            }
+        } else if (arenaId === 'REACTOR') {
+            for (let i = 0; i < 30; i++) {
+                this.bgElements.push({
+                    x: Math.random() * this.viewW,
+                    y: Math.random() * this.viewH,
+                    r: 1.4 + Math.random() * 2.2,
+                    vy: -(0.7 + Math.random() * 1.4),
+                    vx: (Math.random() - 0.5) * 0.5
                 });
             }
         }
@@ -333,6 +354,12 @@ export class GameRenderer {
         } else if (arenaId === 'ORBITAL') {
             grad.addColorStop(0, '#040711');
             grad.addColorStop(1, '#0c1428');
+        } else if (arenaId === 'REACTOR') {
+            grad.addColorStop(0, '#051314');
+            grad.addColorStop(1, '#0d2226');
+        } else if (arenaId === 'PORTAL_LAB') {
+            grad.addColorStop(0, '#0a071a');
+            grad.addColorStop(1, '#1a1033');
         } else {
             grad.addColorStop(0, '#181115');
             grad.addColorStop(1, '#2b1914');
@@ -355,8 +382,8 @@ export class GameRenderer {
                 ctx.lineTo(drop.x - 2, drop.y + drop.len);
                 ctx.stroke();
             }
-        } else if (arenaId === 'FOUNDRY') {
-            ctx.fillStyle = isBoss ? '#f43f5e' : '#fb923c';
+        } else if (arenaId === 'FOUNDRY' || arenaId === 'REACTOR') {
+            ctx.fillStyle = isBoss ? '#f43f5e' : (arenaId === 'REACTOR' ? '#22d3ee' : '#fb923c');
             for (let i = 0; i < this.bgElements.length; i++) {
                 const ember = this.bgElements[i];
                 ember.y += ember.vy * animMult;
@@ -368,8 +395,8 @@ export class GameRenderer {
                 ctx.fill();
             }
             ctx.globalAlpha = 1;
-        } else if (arenaId === 'ORBITAL') {
-            ctx.fillStyle = '#e2e8f0';
+        } else if (arenaId === 'ORBITAL' || arenaId === 'PORTAL_LAB') {
+            ctx.fillStyle = arenaId === 'PORTAL_LAB' ? '#c084fc' : '#e2e8f0';
             for (let i = 0; i < this.bgElements.length; i++) {
                 const star = this.bgElements[i];
                 ctx.globalAlpha = star.alpha;
@@ -381,7 +408,7 @@ export class GameRenderer {
         }
     }
 
-    drawArena(arenaId, bounds, obstacles) {
+    drawArena(arenaId, bounds, obstacles, simTimeMs = 0) {
         const ctx = this.ctx;
         const arenaW = bounds.right - bounds.left;
         const arenaH = bounds.bottom - bounds.top;
@@ -418,7 +445,9 @@ export class GameRenderer {
             ? 'rgba(244, 63, 94, 0.55)'
             : (arenaId === 'CYBER' ? 'rgba(56, 189, 248, 0.28)' :
                arenaId === 'FOUNDRY' ? 'rgba(249, 115, 22, 0.28)' :
-               arenaId === 'ORBITAL' ? 'rgba(56, 189, 248, 0.32)' : 'rgba(245, 158, 11, 0.28)');
+               arenaId === 'ORBITAL' ? 'rgba(56, 189, 248, 0.32)' :
+               arenaId === 'REACTOR' ? 'rgba(6, 182, 212, 0.34)' :
+               arenaId === 'PORTAL_LAB' ? 'rgba(192, 132, 252, 0.34)' : 'rgba(245, 158, 11, 0.28)');
         ctx.save();
         ctx.strokeStyle = frameColor;
         ctx.lineWidth = bounds.isSuddenDeath ? 2.5 : 1.5;
@@ -448,6 +477,16 @@ export class GameRenderer {
             const obs = obstacles[i];
             ctx.save();
             if (obs.type === 'BUMPER') {
+                if (obs.moveAxis === 'y') {
+                    ctx.strokeStyle = 'rgba(6, 182, 212, 0.22)';
+                    ctx.lineWidth = 3;
+                    ctx.setLineDash([6, 6]);
+                    ctx.beginPath();
+                    ctx.moveTo(obs.x + obs.w / 2, bounds.top + 12);
+                    ctx.lineTo(obs.x + obs.w / 2, bounds.bottom - 12);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
                 ctx.fillStyle = '#1e293b';
                 ctx.strokeStyle = obs.color;
                 ctx.lineWidth = 3;
@@ -458,6 +497,44 @@ export class GameRenderer {
                 ctx.fillStyle = obs.color;
                 ctx.globalAlpha = 0.25;
                 ctx.fillRect(obs.x + 6, obs.y + 8, obs.w - 12, obs.h - 16);
+            } else if (obs.type === 'BARREL') {
+                ctx.fillStyle = '#7f1d1d';
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.roundRect(obs.x, obs.y, obs.w, obs.h, 8);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#facc15';
+                ctx.fillRect(obs.x + 3, obs.y + obs.h * 0.42, obs.w - 6, 7);
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '900 9px ui-monospace, monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText('TNT', obs.x + obs.w / 2, obs.y + obs.h * 0.42 + 6);
+            } else if (obs.type === 'PORTAL') {
+                const pcx = obs.x + obs.w / 2;
+                const pcy = obs.y + obs.h / 2;
+                const r = obs.w * 0.5;
+                const spin = this.reduceMotion ? 0 : (simTimeMs * 0.004);
+                const pulse = this.reduceMotion ? 1 : (0.88 + Math.sin(simTimeMs * 0.006 + (obs.pairIndex || 0)) * 0.12);
+                const vortex = ctx.createRadialGradient(pcx, pcy, 2, pcx, pcy, r * 1.15);
+                vortex.addColorStop(0, '#f8fafc');
+                vortex.addColorStop(0.45, obs.color);
+                vortex.addColorStop(1, 'rgba(15, 23, 42, 0)');
+                ctx.fillStyle = vortex;
+                ctx.beginPath();
+                ctx.arc(pcx, pcy, r * pulse, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.translate(pcx, pcy);
+                ctx.rotate(spin);
+                ctx.strokeStyle = obs.color;
+                ctx.lineWidth = 2.5;
+                ctx.setLineDash([7, 5]);
+                ctx.beginPath();
+                ctx.arc(0, 0, r * 0.86, 0, Math.PI * 2);
+                ctx.stroke();
             } else if (obs.type === 'CRATE') {
                 ctx.fillStyle = obs.hp === 1 ? '#78350f' : '#92400e';
                 ctx.strokeStyle = '#f59e0b';
@@ -625,6 +702,22 @@ export class GameRenderer {
             ctx.lineTo(hit.x, hit.y);
             ctx.stroke();
 
+            if (hit.hitType === 'PORTAL' && hit.obs) {
+                const pair = (typeof hit.obs.pairIndex === 'number' && sim.arenaObstacles[hit.obs.pairIndex]?.type === 'PORTAL')
+                    ? sim.arenaObstacles[hit.obs.pairIndex]
+                    : sim.arenaObstacles.find(o => o.type === 'PORTAL' && o !== hit.obs);
+                if (pair) {
+                    const outX = pair.x + pair.w / 2 + pose.dirX * (pair.w * 0.55 + 4);
+                    const outY = pair.y + pair.h / 2 + pose.dirY * (pair.h * 0.55 + 4);
+                    const portalRay = raycastArena(outX, outY, pose.dirX, pose.dirY, 700, bounds, sim.arenaObstacles);
+                    ctx.globalAlpha = 0.45;
+                    ctx.beginPath();
+                    ctx.moveTo(outX, outY);
+                    ctx.lineTo(portalRay.x, portalRay.y);
+                    ctx.stroke();
+                }
+            }
+
             const totalBounces = (gun.weapon.bounces || 0) + gun.mods.bonusBounces;
             if ((gun.laserTimer > 0 || gun.mods.permanentLaser) && totalBounces > 0 && (hit.hitType === 'WALL' || hit.hitType === 'BUMPER')) {
                 const rdx = hit.nx !== 0 ? -pose.dirX : pose.dirX;
@@ -653,16 +746,32 @@ export class GameRenderer {
 
     drawTacticalUnderlay(gun, sim, cx, baseY, bodyColor) {
         const ctx = this.ctx;
+        const mutator = typeof sim.getEffectiveMutator === 'function'
+            ? sim.getEffectiveMutator()
+            : (sim.mutator || sim.config?.mutator || 'NONE');
         ctx.save();
         if (gun.isReloading) {
-            const progress = Math.min(1, (sim.simTimeMs - gun.reloadStart) / gun.getEffectiveReloadTime(sim.config.mutator));
-            const barW = 46;
+            const reloadMs = gun.getEffectiveReloadTime(mutator);
+            const progress = Math.min(1, (sim.simTimeMs - gun.reloadStart) / reloadMs);
+            const barW = 48;
             ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
             ctx.fillRect(cx - barW / 2, baseY, barW, 6);
             ctx.fillStyle = progress >= gun.mods.fastReloadThreshold ? '#10b981' : '#f59e0b';
             ctx.fillRect(cx - barW / 2, baseY, barW * progress, 6);
+
+            // Fast-reload threshold tick mark + newbie micro-hint
+            const threshX = cx - barW / 2 + barW * gun.mods.fastReloadThreshold;
+            ctx.fillStyle = '#ecfdf5';
+            ctx.fillRect(threshX - 0.8, baseY - 2, 1.6, 10);
+
+            if (gun.isBlue && (sim.fastReloadHintsRemaining || 0) > 0 && progress >= gun.mods.fastReloadThreshold) {
+                ctx.font = '800 9px ui-monospace, monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#34d399';
+                ctx.fillText('HIZLI DOLUM [ATEŞ]', cx, baseY + 18);
+            }
         } else {
-            const pipCount = gun.getEffectiveMaxAmmo(sim.config.mutator);
+            const pipCount = gun.getEffectiveMaxAmmo(mutator);
             const pipW = Math.max(3, Math.min(8, Math.floor(44 / pipCount)));
             const gap = 2;
             const totalW = pipCount * pipW + (pipCount - 1) * gap;
@@ -715,6 +824,14 @@ export class GameRenderer {
             ctx.fill();
         }
 
+        if (bullet.reversalRound) {
+            ctx.strokeStyle = bullet.hasReversed ? '#c084fc' : 'rgba(192, 132, 252, 0.55)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(0, 0, Math.max(bullet.w, bullet.h) * 0.85, -Math.PI * 0.65, Math.PI * 0.65);
+            ctx.stroke();
+        }
+
         if (bullet.empRadius > 0 || bullet.weapon.id === 'SHOCK') {
             ctx.fillStyle = '#ecfeff';
             ctx.strokeStyle = '#22d3ee';
@@ -761,7 +878,7 @@ export class GameRenderer {
         ctx.restore();
     }
 
-    render(sim) {
+    render(sim, options = {}) {
         const ctx = this.ctx;
         const bounds = sim.getArenaBounds();
         const arenaId = sim.getEffectiveArena();
@@ -788,7 +905,7 @@ export class GameRenderer {
             ctx.translate(-fx, -fy);
         }
 
-        this.drawArena(arenaId, bounds, sim.arenaObstacles);
+        this.drawArena(arenaId, bounds, sim.arenaObstacles, sim.simTimeMs || 0);
 
         for (let i = 0; i < sim.supplyCrates.length; i++) {
             this.drawSupplyCrate(sim.supplyCrates[i]);
@@ -940,6 +1057,29 @@ export class GameRenderer {
             ctx.fillRect(0, 0, band, this.viewH);
             ctx.fillStyle = `rgba(244, 63, 94, ${this.chromaticFlash * 0.22})`;
             ctx.fillRect(this.viewW - band, 0, band, this.viewH);
+            ctx.restore();
+        }
+
+        if (options.isReplay) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(2, 6, 23, 0.72)';
+            ctx.fillRect(0, 0, this.viewW, 18);
+            ctx.fillRect(0, this.viewH - 18, this.viewW, 18);
+
+            const pillW = Math.min(340, this.viewW - 32);
+            const pillX = (this.viewW - pillW) * 0.5;
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+            ctx.strokeStyle = 'rgba(244, 63, 94, 0.75)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(pillX, 24, pillW, 30, 999);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.font = '800 12px ui-monospace, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#fda4af';
+            ctx.fillText('● SON VURUŞ TEKRARI • 0.45x (ATLA: ESC / TIK)', this.viewW * 0.5, 43);
             ctx.restore();
         }
     }

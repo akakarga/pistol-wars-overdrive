@@ -17,6 +17,9 @@ import {
     savePersistedState
 } from '../../src/core/persistence.mjs';
 import { createPortalAdapter } from '../../src/platform/portalAdapter.mjs';
+import { ReplayRecorder } from '../../src/render/replayRecorder.mjs';
+import { P2PSession, generateRoomCode } from '../../src/network/p2pSession.mjs';
+import { GameSimulation } from '../../src/core/simulation.mjs';
 
 function createMemoryStorage(initial = {}) {
     const map = new Map(Object.entries(initial));
@@ -189,4 +192,212 @@ test('portalAdapter handles PokiSDK, CrazyGames, and offline no-op safely', () =
     assert.equal(offline.isPortalHosted(), false);
     offline.gameplayStart();
     offline.gameplayStop();
+});
+
+test('persistence preserves audio sliders, p2Theme, TRIALS/TRAINING modes, completedTrials, and new achievements', () => {
+    const storage = createMemoryStorage({
+        [STORAGE_KEY_V2]: JSON.stringify({
+            version: 2,
+            config: { mode: 'TRIALS', arena: 'PORTAL_LAB' },
+            selectedTheme: 'PRISM_NEXUS',
+            p2Theme: 'VOLT_GOLD',
+            sfxVolume: 0.42,
+            musicVolume: 0.15,
+            careerStats: { completedTrials: [1, 2, 2, 99, 'bad', 8] },
+            achievements: ['FIRST_WIN', 'TRIALS_MASTER']
+        })
+    });
+    const loaded = loadPersistedState(storage);
+    assert.equal(loaded.config.mode, 'TRIALS');
+    assert.equal(loaded.config.arena, 'PORTAL_LAB');
+    assert.equal(loaded.selectedTheme, 'PRISM_NEXUS');
+    assert.equal(loaded.p2Theme, 'CLASSIC', 'Locked theme VOLT_GOLD falls back to CLASSIC');
+    assert.equal(loaded.sfxVolume, 0.42);
+    assert.equal(loaded.musicVolume, 0.15);
+    assert.deepEqual(loaded.careerStats.completedTrials, [1, 2, 8]);
+
+    loaded.careerStats.completedTrials = [1, 2, 3, 4, 5, 6, 7, 8];
+    loaded.achievements = ['FIRST_WIN'];
+    const unlocked = evaluateMatchAchievements(loaded, {
+        mode: 'TRIALS',
+        blueWon: true,
+        redScore: 0,
+        winScore: 4,
+        barrelKillByBlue: true
+    });
+    assert.equal(unlocked.includes('BARREL_CHAIN'), true);
+    assert.equal(unlocked.includes('TRIALS_MASTER'), true);
+
+    // TRAINING never records match victories or unlocks achievements
+    const trainState = createDefaultState();
+    const trainUnlocked = evaluateMatchAchievements(trainState, {
+        mode: 'TRAINING',
+        blueWon: true,
+        barrelKillByBlue: true
+    });
+    assert.deepEqual(trainUnlocked, []);
+});
+
+test('ReplayRecorder buffers simulation snapshots up to maxFrames and plays back at 0.45x slow-mo', () => {
+    const sim = new GameSimulation({
+        config: { mode: 'TRAINING', arena: 'PORTAL_LAB', ruleMode: 'CLASSIC' }
+    });
+    sim.startFromReady();
+    assert.equal(sim.setTrainingWeapon('RAILGUN'), true);
+    const recorder = new ReplayRecorder(8);
+
+    assert.equal(recorder.hasReplay(), false);
+    assert.equal(recorder.startPlayback(), false);
+
+    assert.equal(sim.shootGun(true), true);
+    for (let i = 0; i < 12; i++) {
+        sim.stepFixed(1000 / 60);
+        recorder.record(sim);
+    }
+
+    assert.equal(recorder.frames.length, 8, 'Ring buffer must cap at maxFrames=8');
+    assert.equal(recorder.hasReplay(), true);
+
+    let completed = false;
+    assert.equal(recorder.startPlayback(() => { completed = true; }), true);
+    assert.equal(recorder.playing, true);
+
+    const view1 = recorder.stepPlayback(1000 / 60);
+    assert.ok(view1);
+    assert.equal(view1.timeScale, 0.45);
+    assert.equal(view1.config.mode, 'REPLAY');
+    assert.equal(view1.getEffectiveArena(), 'PORTAL_LAB');
+    assert.equal(view1.blueGun.weapon.id, 'RAILGUN');
+
+    // Step enough simulated frames to reach the end and drain holdRemainingMs (650ms)
+    for (let i = 0; i < 40; i++) {
+        recorder.stepPlayback(100);
+    }
+    assert.equal(completed, true);
+    assert.equal(recorder.playing, false);
+});
+
+test('P2PSession establishes BroadcastChannel Host/Guest handshake, relays packets, and closes cleanly', () => {
+    const bus = new Map();
+    class MockBroadcastChannel {
+        constructor(name) {
+            this.name = name;
+            this.onmessage = null;
+            if (!bus.has(name)) bus.set(name, new Set());
+            bus.get(name).add(this);
+        }
+        postMessage(data) {
+            const peers = bus.get(this.name);
+            if (!peers) return;
+            for (const peer of peers) {
+                if (peer !== this && typeof peer.onmessage === 'function') {
+                    peer.onmessage({ data });
+                }
+            }
+        }
+        close() {
+            bus.get(this.name)?.delete(this);
+        }
+    }
+
+    const code = generateRoomCode(() => 0.5);
+    assert.equal(code.length, 6);
+
+    const hostReceived = [];
+    const guestReceived = [];
+    const hostStatuses = [];
+    const host = new P2PSession({
+        BroadcastChannelCtor: MockBroadcastChannel,
+        onMessage: (m) => hostReceived.push(m),
+        onStatus: (s) => hostStatuses.push(s.state)
+    });
+    const guest = new P2PSession({
+        BroadcastChannelCtor: MockBroadcastChannel,
+        onMessage: (m) => guestReceived.push(m)
+    });
+
+    assert.equal(host.openBroadcastRoom(code, 'HOST'), code);
+    assert.equal(guest.openBroadcastRoom(code, 'GUEST'), code);
+
+    assert.equal(host.connected, true);
+    assert.equal(guest.connected, true);
+    assert.equal(hostStatuses.includes('CONNECTED'), true);
+
+    assert.equal(guest.send({ t: 'INPUT_FIRE' }), true);
+    assert.equal(host.send({ t: 'STATE', seq: 7 }), true);
+
+    assert.equal(hostReceived.some(m => m.t === 'INPUT_FIRE'), true);
+    assert.equal(guestReceived.some(m => m.t === 'STATE' && m.seq === 7), true);
+
+    // Invalid WebSocket URL emits ERROR and returns false
+    const badWs = new P2PSession({
+        WebSocketCtor: class {},
+        onStatus: (s) => hostStatuses.push(s.state)
+    });
+    assert.equal(badWs.connectWebSocket({ url: 'http://invalid', roomCode: code }), false);
+    assert.equal(hostStatuses.includes('ERROR'), true);
+
+    host.close();
+    guest.close();
+    badWs.close();
+});
+
+test('portalAdapter supports Poki v2 breaks, CrazyGames v3 mute listener, and safe fallback', async () => {
+    const events = [];
+    let settingsListener = null;
+    const muteObserved = [];
+
+    const cgPortal = createPortalAdapter({
+        CrazyGames: {
+            SDK: {
+                init: async () => events.push('cg:init'),
+                game: {
+                    gameplayStart: () => events.push('cg:start'),
+                    gameplayStop: () => events.push('cg:stop'),
+                    settings: {
+                        muteAudio: true,
+                        addSettingsChangeListener: (fn) => { settingsListener = fn; }
+                    }
+                },
+                ad: {
+                    requestAd: (type, handlers) => {
+                        events.push(`cg:ad:${type}`);
+                        handlers.adStarted();
+                        handlers.adFinished();
+                    }
+                }
+            }
+        }
+    });
+
+    assert.equal(cgPortal.getPlatformName(), 'CRAZYGAMES');
+    assert.equal(cgPortal.canRequestAd(), true);
+    assert.equal(cgPortal.canRewardedRevive(), true);
+    await cgPortal.initSdk({ onPlatformMute: (m) => muteObserved.push(m) });
+    assert.equal(cgPortal.isPlatformMuted(), true);
+    settingsListener({ muteAudio: false });
+    assert.equal(cgPortal.isPlatformMuted(), false);
+    assert.deepEqual(muteObserved, [true, false]);
+
+    cgPortal.gameplayStart();
+    const midgameOk = await cgPortal.requestCommercialBreak({
+        onAdStart: () => events.push('ad:start'),
+        onAdEnd: () => events.push('ad:end')
+    });
+    assert.equal(midgameOk, true);
+    const rewardRes = await cgPortal.requestRewardedBreak();
+    assert.equal(rewardRes.granted, true);
+    assert.ok(events.includes('cg:stop'));
+    assert.ok(events.includes('cg:ad:rewarded'));
+
+    const pokiPortal = createPortalAdapter({
+        PokiSDK: {
+            init: async () => {},
+            commercialBreak: async () => {},
+            rewardedBreak: async () => false
+        }
+    });
+    assert.equal(pokiPortal.getPlatformName(), 'POKI');
+    assert.equal(await pokiPortal.requestCommercialBreak(), true);
+    assert.deepEqual(await pokiPortal.requestRewardedBreak(), { granted: false });
 });

@@ -1,6 +1,6 @@
 # ROADMAP.md — PISTOL WARS: RECOIL OVERDRIVE Master Program
 
-Bu program, projeyi tek dosya prototipten doğrulanabilir testlere, yüksek oyun hissine ve yayın kalitesine sahip tam bir arena düellosu ürününe taşımak için 5 faz halinde planlanmış ve uygulanmıştır.
+Bu program, projeyi tek dosya prototipten doğrulanabilir testlere, yüksek oyun hissine, zengin oyun modlarına ve yayınlanabilir portal/P2P kalitesine taşımak için 8 faz halinde planlanmış ve uygulanmıştır.
 
 ---
 
@@ -39,6 +39,29 @@ Bu program, projeyi tek dosya prototipten doğrulanabilir testlere, yüksek oyun
 ---
 
 ## Faz 5 — Portal & Yayın Paketlemesi *(TAMAMLANDI)*
-- [x] Tek dosya boyut doğrulaması (`< 500 KB` zorunluluğu — şu an ~235 KB)
+- [x] Tek dosya boyut doğrulaması (`< 500 KB` zorunluluğu)
 - [x] PokiSDK / CrazyGames `gameplayStart` / `gameplayStop` / `happyTime` yaşam döngüsü bağdaştırıcısı ([src/platform/portalAdapter.mjs](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/src/platform/portalAdapter.mjs))
 - [x] Son kullanıcı & geliştirici rehberi ([README.md](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/README.md)) ve tam birim + E2E regresyon paketi
+
+---
+
+## Faz 6 — Dinamik Arenalar, Görevler, Poligon & Kart Sinerjileri *(TAMAMLANDI)*
+- [x] **2 Dinamik Arena:** `REACTOR` / `ASANSÖR` (dikey hareketli çelik piston + zincirleme patlayan `BARREL` TNT varilleri) ve `PORTAL_LAB` / `GEÇİT` (çift yönlü mermi ışınlama portalları + lazer geçit uzantısı + `CRATE` siperleri)
+- [x] **2 Yeni Mod:** **GÖREVLER (`TRIALS`)** (8 aşamalı beceri parkuru, `Stage 2` sektirme şartı dahil) ve **POLİGON (`TRAINING`)** (anlık silah/kart test alanı, sıfır kariyer kirliliği)
+- [x] **4 Yeni Overdrive Kartı (Toplam 16):** `HOMING_ARC`, `VAMPIRIC_SHIELD`, `REVERSAL_ROUND`, `GROWTH_SHOT` + **4 Kart Sinerjisi (`CARD_SYNERGIES`)**
+- [x] **2 Yeni Başarım (Toplam 12)** (`BARREL_CHAIN`, `TRIALS_MASTER`) ve **PRISM_NEXUS** teması (**Toplam 6 Tema**)
+
+---
+
+## Faz 7 — Ses Mühendisliği, Hızlı Dolum İpucu, Killcam & Atölye Codex *(TAMAMLANDI)*
+- [x] Arena içi yeşil bölge Hızlı Dolum mikro ipucu (`fastReloadHintsRemaining`)
+- [x] Bağımsız `sfxVolume` / `musicVolume` kaydırıcıları, reklam/platform sessizleştirme (`setAdMuted` / `setPlatformMuted`) ve 4 yeni sentetik SFX (`PORTAL_WARP`, `BARREL_BLAST`, `SYNERGY_UNLOCK`, `TRIAL_CLEAR`)
+- [x] **0.45x Son Vuruş Tekrarı (`ReplayRecorder`):** Maç sonu son 110 karelik öldürücü sekansın yavaş çekim playback desteği
+- [x] Atölye **Silah Ansiklopedisi (`Codex`)**, sinerji rehberi ve P1/P2 bağımsız iz teması seçimi
+
+---
+
+## Faz 8 — Portal SDK v2/v3 Sertifikasyon Uyumu, PWA Paketi & Sunucusuz P2P *(TAMAMLANDI)*
+- [x] PokiSDK v2 (`commercialBreak`, `rewardedBreak`) & CrazyGames SDK v3 (`init`, `ad.requestAd`, `game.settings.muteAudio` dinleyicisi) tam uyumu + `#btnPortalRevive` desteği
+- [x] Çevrimdışı PWA dağıtım paketleyicisi ([scripts/package-portal.mjs](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/scripts/package-portal.mjs) -> `dist/web/` `index.html`, `manifest.webmanifest`, `sw.js`, `icon-192.svg`, `icon-512.svg`)
+- [x] Sunucusuz Online 1v1 ([src/network/p2pSession.mjs](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/src/network/p2pSession.mjs)): `BroadcastChannel` 2-sekme senkronizasyonu, LAN WebRTC `PW1:` teklif/yanıt kodları ve sıfır bağımlılıklı RFC 6455 WebSocket relay ([scripts/relay-server.mjs](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/scripts/relay-server.mjs))

@@ -1,10 +1,16 @@
 import {
     ACHIEVEMENTS,
     ARCADE_STAGES,
+    CARD_SYNERGIES,
     COSMETIC_THEMES,
-    OVERDRIVE_CARDS
+    OVERDRIVE_CARDS,
+    TRIAL_STAGES,
+    WEAPONS,
+    WEAPON_KEYS
 } from '../core/constants.mjs';
 import { isThemeUnlocked } from '../core/persistence.mjs';
+import { WEAPON_SVGS } from '../render/renderer.mjs';
+import { generateRoomCode } from '../network/p2pSession.mjs';
 
 const MENU_CONTROL_KEYS = {
     modeSelect: 'mode',
@@ -17,14 +23,37 @@ const MENU_CONTROL_KEYS = {
 };
 
 export class DomController {
-    constructor({ sim, audio, renderer, inputManager, persistentState, onSaveState }) {
+    constructor({
+        sim,
+        audio,
+        renderer,
+        inputManager,
+        persistentState,
+        onSaveState,
+        replayRecorder = null,
+        portal = null,
+        p2p = null,
+        onPlayKillcam = null,
+        onCommercialBreak = null,
+        onStartP2pHost = null,
+        onJoinP2pGuest = null
+    }) {
         this.sim = sim;
         this.audio = audio;
         this.renderer = renderer;
         this.inputManager = inputManager;
         this.persistentState = persistentState;
         this.onSaveState = onSaveState;
+        this.replayRecorder = replayRecorder;
+        this.portal = portal;
+        this.p2p = p2p;
+        this.onPlayKillcam = onPlayKillcam;
+        this.onCommercialBreak = onCommercialBreak;
+        this.onStartP2pHost = onStartP2pHost;
+        this.onJoinP2pGuest = onJoinP2pGuest;
+
         this.menuDraft = { ...sim.config };
+        this.selectedTrialIndex = sim.trialIndex || 0;
         this.bannerTimer = null;
         this.lastGameOverAtMs = 0;
 
@@ -34,6 +63,7 @@ export class DomController {
         this.syncMenuControls();
         this.syncAudioButtons();
         this.syncReduceMotionButton();
+        this.renderTrainingToolbar();
         this.renderWorkshop();
     }
 
@@ -51,21 +81,87 @@ export class DomController {
     }
 
     applyModeBlockState(mode) {
+        const ruleBlock = document.getElementById('ruleBlock');
         const aiBlock = document.getElementById('aiDiffBlock');
+        const mutatorBlock = document.getElementById('mutatorBlock');
         const weaponBlock = document.getElementById('weaponBlock');
         const arenaScoreBlock = document.getElementById('arenaScoreBlock');
+        const trialsBlock = document.getElementById('trialsPickerBlock');
+        const p2pBlock = document.getElementById('p2pRoomBlock');
 
-        const aiLocked = mode === 'PVP' || mode === 'ARCADE' || mode === 'SURVIVAL';
+        const ruleLocked = mode === 'TRIALS' || mode === 'TRAINING';
+        if (ruleBlock) {
+            ruleBlock.style.opacity = ruleLocked ? '0.35' : '1';
+            ruleBlock.style.pointerEvents = ruleLocked ? 'none' : 'auto';
+        }
+
+        const aiLocked = mode === 'PVP' || mode === 'P2P' || mode === 'ARCADE' || mode === 'SURVIVAL' || mode === 'TRIALS' || mode === 'TRAINING';
         aiBlock.style.opacity = aiLocked ? '0.35' : '1';
         aiBlock.style.pointerEvents = aiLocked ? 'none' : 'auto';
 
-        const weaponLocked = mode === 'ARCADE';
+        if (mutatorBlock) {
+            const mutLocked = mode === 'TRIALS';
+            mutatorBlock.style.opacity = mutLocked ? '0.35' : '1';
+            mutatorBlock.style.pointerEvents = mutLocked ? 'none' : 'auto';
+        }
+
+        const weaponLocked = mode === 'ARCADE' || mode === 'TRIALS';
         weaponBlock.style.opacity = weaponLocked ? '0.35' : '1';
         weaponBlock.style.pointerEvents = weaponLocked ? 'none' : 'auto';
 
-        const arenaLocked = mode === 'ARCADE' || mode === 'SURVIVAL';
+        const arenaLocked = mode === 'ARCADE' || mode === 'SURVIVAL' || mode === 'TRIALS';
         arenaScoreBlock.style.opacity = arenaLocked ? '0.35' : '1';
         arenaScoreBlock.style.pointerEvents = arenaLocked ? 'none' : 'auto';
+
+        if (trialsBlock) {
+            trialsBlock.classList.toggle('hidden', mode !== 'TRIALS');
+            if (mode === 'TRIALS') this.renderTrialsPicker();
+        }
+        if (p2pBlock) {
+            p2pBlock.classList.toggle('hidden', mode !== 'P2P');
+            if (mode === 'P2P') {
+                const input = document.getElementById('p2pRoomCodeInput');
+                if (input && !input.value.trim()) {
+                    input.value = generateRoomCode();
+                }
+            }
+        }
+    }
+
+    renderTrialsPicker() {
+        const grid = document.getElementById('trialsStageGrid');
+        const descNote = document.getElementById('trialsDescNote');
+        if (!grid) return;
+        const completed = this.sim.careerStats?.completedTrials || [];
+        const buttons = TRIAL_STAGES.map((stage, idx) => {
+            const isCleared = completed.includes(stage.trial);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'trial-stage-btn' +
+                (idx === this.selectedTrialIndex ? ' selected' : '') +
+                (isCleared ? ' cleared' : '');
+            btn.dataset.trialIdx = String(idx);
+            btn.textContent = isCleared ? `GÖREV ${stage.trial} ✓` : `GÖREV ${stage.trial}`;
+            btn.addEventListener('click', () => {
+                this.selectedTrialIndex = idx;
+                this.renderTrialsPicker();
+            });
+            return btn;
+        });
+        grid.replaceChildren(...buttons);
+        const cur = TRIAL_STAGES[this.selectedTrialIndex] || TRIAL_STAGES[0];
+        if (descNote && cur) {
+            descNote.textContent = `${cur.title}: ${cur.desc}`;
+        }
+    }
+
+    updateP2pStatus(statusObj) {
+        const el = document.getElementById('p2pStatusLine');
+        if (!el || !statusObj) return;
+        const pingText = statusObj.pingMs ? ` • ${statusObj.pingMs} ms` : '';
+        el.textContent = `Durum (${statusObj.role || 'YOK'}): ${statusObj.detail || statusObj.state}${pingText}`;
+        el.classList.toggle('connected', Boolean(statusObj.connected));
+        this.updateHudLabels();
     }
 
     updateGamepadStatusNote() {
@@ -124,7 +220,9 @@ export class DomController {
         }
         this.sim.gameState = 'MENU';
         this.menuDraft = { ...this.sim.config };
+        this.selectedTrialIndex = this.sim.trialIndex || 0;
         this.syncMenuControls();
+        this.renderTrainingToolbar();
         this.renderWorkshop();
         document.getElementById('menuModal').classList.remove('hidden');
     }
@@ -133,6 +231,7 @@ export class DomController {
         document.getElementById('menuModal').classList.add('hidden');
         if (this.isMatchInProgress()) {
             this.sim.gameState = this.sim.stateBeforeMenu;
+            this.renderTrainingToolbar();
             if (this.sim.gameState === 'CARD_DRAFT' && this.sim.pendingCardDraft) {
                 this.openCardDraftModal(this.sim.pendingCardDraft);
             }
@@ -140,10 +239,17 @@ export class DomController {
         }
         if (this.sim.stateBeforeMenu === 'READY' && !this.isMenuDraftDirty()) {
             this.sim.gameState = 'READY';
+            this.renderTrainingToolbar();
             return;
         }
+        if (this.menuDraft.mode !== 'P2P' && this.p2p && this.p2p.transport !== 'NONE') {
+            this.p2p.close();
+        }
         this.commitMenuDraft();
-        this.sim.restartMatch(false);
+        this.sim.restartMatch(false, {
+            keepTrialStage: this.sim.config.mode === 'TRIALS',
+            trialIndex: this.selectedTrialIndex
+        });
         this.processEvents(this.sim.consumeEvents());
     }
 
@@ -163,6 +269,17 @@ export class DomController {
         document.getElementById('sfxLabel').textContent = this.audio.sfxEnabled ? 'SES: AÇIK' : 'SES: KAPALI';
         musicBtn.classList.toggle('active', this.audio.musicEnabled);
         document.getElementById('musicLabel').textContent = this.audio.musicEnabled ? 'RİTİM: AÇIK' : 'RİTİM: KAPALI';
+
+        const sfxPct = Math.round((this.audio.sfxVolume ?? 0.85) * 100);
+        const musPct = Math.round((this.audio.musicVolume ?? 0.70) * 100);
+        const sfxSlider = document.getElementById('sfxVolumeSlider');
+        const musSlider = document.getElementById('musicVolumeSlider');
+        const sfxVal = document.getElementById('sfxVolumeVal');
+        const musVal = document.getElementById('musicVolumeVal');
+        if (sfxSlider) sfxSlider.value = String(sfxPct);
+        if (musSlider) musSlider.value = String(musPct);
+        if (sfxVal) sfxVal.textContent = `%${sfxPct}`;
+        if (musVal) musVal.textContent = `%${musPct}`;
     }
 
     syncReduceMotionButton() {
@@ -179,16 +296,19 @@ export class DomController {
 
     renderWorkshop() {
         const themeGrid = document.getElementById('themeGrid');
+        const p2ThemeGrid = document.getElementById('p2ThemeGrid');
+        const codexGrid = document.getElementById('codexGrid');
+        const synergiesList = document.getElementById('synergiesList');
         const achGrid = document.getElementById('achievementsList');
         const unlocked = this.persistentState.achievements || [];
 
-        const themeNodes = Object.values(COSMETIC_THEMES).map(theme => {
+        const buildThemeButtons = (selectedId, itemClass, onPick) => Object.values(COSMETIC_THEMES).map(theme => {
             const canUse = isThemeUnlocked(theme.id, unlocked);
-            const isSelected = this.persistentState.selectedTheme === theme.id;
+            const isSelected = selectedId === theme.id;
 
             const btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = 'theme-item' + (isSelected ? ' selected' : '') + (!canUse ? ' locked' : '');
+            btn.className = itemClass + (isSelected ? ' selected' : '') + (!canUse ? ' locked' : '');
             btn.dataset.themeId = theme.id;
 
             const row = document.createElement('div');
@@ -196,7 +316,7 @@ export class DomController {
 
             const dotBlue = document.createElement('span');
             dotBlue.className = 'swatch-dot';
-            dotBlue.style.background = theme.p1Body;
+            dotBlue.style.background = itemClass === 'p2-theme-item theme-item' ? theme.p2Body : theme.p1Body;
 
             const nameSpan = document.createElement('span');
             nameSpan.textContent = theme.name;
@@ -210,14 +330,80 @@ export class DomController {
             btn.append(row, desc);
             btn.addEventListener('click', () => {
                 if (!canUse) return;
-                this.persistentState.selectedTheme = theme.id;
-                this.renderer.setTheme(theme.id);
-                this.onSaveState();
-                this.renderWorkshop();
+                onPick(theme.id);
             });
             return btn;
         });
-        themeGrid.replaceChildren(...themeNodes);
+
+        themeGrid.replaceChildren(...buildThemeButtons(this.persistentState.selectedTheme, 'theme-item', (id) => {
+            this.persistentState.selectedTheme = id;
+            this.renderer.setTheme(id, this.persistentState.p2Theme || 'CLASSIC');
+            this.onSaveState();
+            this.renderWorkshop();
+        }));
+
+        if (p2ThemeGrid) {
+            p2ThemeGrid.replaceChildren(...buildThemeButtons(this.persistentState.p2Theme || 'CLASSIC', 'p2-theme-item theme-item', (id) => {
+                this.persistentState.p2Theme = id;
+                this.renderer.setTheme(this.persistentState.selectedTheme, id);
+                this.onSaveState();
+                this.renderWorkshop();
+            }));
+        }
+
+        if (codexGrid) {
+            const codexNodes = WEAPON_KEYS.map(key => {
+                const w = WEAPONS[key];
+                const card = document.createElement('div');
+                card.className = 'codex-item';
+
+                const head = document.createElement('div');
+                head.className = 'codex-head';
+
+                const titleWrap = document.createElement('div');
+                const nameEl = document.createElement('div');
+                nameEl.className = 'codex-name';
+                nameEl.textContent = w.name;
+                const statsEl = document.createElement('div');
+                statsEl.className = 'codex-stats';
+                const sp = w.bulletSpeed;
+                const bounceTag = (w.bounces || 0) > 0 ? `${w.bounces}x SEKME` : (w.blastRadius > 0 ? 'PATLAMA' : (w.empRadius > 0 ? 'EMP' : 'DELİCİ'));
+                statsEl.textContent = `Hız ${sp} • Şarjör ${w.maxAmmo} • ${(w.reloadTime / 1000).toFixed(1)}s • ${bounceTag}`;
+                titleWrap.append(nameEl, statsEl);
+
+                const img = document.createElement('img');
+                img.className = 'codex-svg';
+                img.alt = w.name;
+                img.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(WEAPON_SVGS[key] || '');
+
+                head.append(titleWrap, img);
+
+                const tipEl = document.createElement('div');
+                tipEl.className = 'codex-tip';
+                tipEl.textContent = w.tip || '';
+
+                card.append(head, tipEl);
+                return card;
+            });
+            codexGrid.replaceChildren(...codexNodes);
+        }
+
+        if (synergiesList) {
+            const synNodes = CARD_SYNERGIES.map(syn => {
+                const box = document.createElement('div');
+                box.className = 'synergy-card';
+                const reqNames = syn.requires.map(id => OVERDRIVE_CARDS.find(c => c.id === id)?.name || id);
+                const titleEl = document.createElement('div');
+                titleEl.className = 'synergy-card-title';
+                titleEl.textContent = `${syn.name} (${reqNames.join(' + ')})`;
+                const descEl = document.createElement('div');
+                descEl.className = 'synergy-card-desc';
+                descEl.textContent = syn.desc;
+                box.append(titleEl, descEl);
+                return box;
+            });
+            synergiesList.replaceChildren(...synNodes);
+        }
 
         const achNodes = ACHIEVEMENTS.map(ach => {
             const done = unlocked.includes(ach.id);
@@ -294,6 +480,63 @@ export class DomController {
         el.replaceChildren(...nodes);
     }
 
+    renderSynergyChips(containerId, synergyIds) {
+        const el = document.getElementById(containerId);
+        if (!el) return;
+        const nodes = (synergyIds || []).map(sid => {
+            const syn = CARD_SYNERGIES.find(s => s.id === sid);
+            const chip = document.createElement('span');
+            chip.className = 'synergy-chip';
+            chip.textContent = syn ? syn.badge : sid;
+            return chip;
+        });
+        el.replaceChildren(...nodes);
+    }
+
+    renderTrainingToolbar() {
+        const bar = document.getElementById('trainingBar');
+        const weaponsRow = document.getElementById('trainingWeaponsRow');
+        const cardSel = document.getElementById('trainingCardSelect');
+        const dummyBtn = document.getElementById('btnTrainingDummy');
+        if (!bar) return;
+
+        const visible = this.sim.config.mode === 'TRAINING' && this.sim.gameState !== 'MENU';
+        bar.classList.toggle('hidden', !visible);
+        if (!visible) return;
+
+        if (weaponsRow) {
+            const nodes = WEAPON_KEYS.map(key => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'training-wpn-btn' + (this.sim.blueGun.weapon.id === key ? ' active' : '');
+                btn.dataset.weaponKey = key;
+                btn.textContent = WEAPONS[key].name;
+                btn.addEventListener('click', () => {
+                    this.audio.init();
+                    this.sim.setTrainingWeapon(key);
+                    this.processEvents(this.sim.consumeEvents());
+                    this.renderTrainingToolbar();
+                });
+                return btn;
+            });
+            weaponsRow.replaceChildren(...nodes);
+        }
+
+        if (cardSel && cardSel.options.length === 0) {
+            OVERDRIVE_CARDS.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.id;
+                opt.textContent = `${c.name} (${c.badge})`;
+                cardSel.appendChild(opt);
+            });
+        }
+
+        if (dummyBtn) {
+            dummyBtn.textContent = this.sim.trainingDummyActive ? 'BOT ATIŞ: AÇIK' : 'BOT ATIŞ: KAPALI';
+            dummyBtn.classList.toggle('active', this.sim.trainingDummyActive);
+        }
+    }
+
     updateHudLabels() {
         const { blueGun, redGun, config } = this.sim;
         document.getElementById('blueWeaponBadge').textContent = blueGun.weapon.name;
@@ -317,6 +560,28 @@ export class DomController {
             stagePill.style.display = 'inline-block';
             stagePill.textContent = stage.title;
             document.getElementById('redNameLabel').textContent = stage.enemyName;
+        } else if (config.mode === 'TRIALS') {
+            const trial = this.sim.getCurrentTrial() || TRIAL_STAGES[0];
+            document.getElementById('roundLabel').textContent = `RAUND ${this.sim.currentRound}`;
+            document.getElementById('winTargetLabel').textContent = `HEDEF: ${this.sim.getEffectiveWinScore()}`;
+            stagePill.style.display = 'inline-block';
+            stagePill.textContent = trial.title;
+            document.getElementById('redNameLabel').textContent = aiTitleMap[this.sim.getEffectiveDifficulty()];
+        } else if (config.mode === 'TRAINING') {
+            document.getElementById('roundLabel').textContent = 'POLİGON';
+            document.getElementById('winTargetLabel').textContent = 'SERBEST ATIŞ';
+            stagePill.style.display = 'inline-block';
+            stagePill.textContent = 'SERBEST POLİGON • SINIRSIZ DENEME';
+            document.getElementById('redNameLabel').textContent = this.sim.trainingDummyActive ? 'AKTİF HEDEF' : 'SABİT HEDEF';
+        } else if (config.mode === 'P2P') {
+            document.getElementById('roundLabel').textContent = `RAUND ${this.sim.currentRound}`;
+            document.getElementById('winTargetLabel').textContent = `HEDEF: ${this.sim.getEffectiveWinScore()}`;
+            stagePill.style.display = 'inline-block';
+            const pingPart = this.p2p?.pingMs ? ` • ${this.p2p.pingMs} ms` : '';
+            stagePill.textContent = this.p2p?.connected
+                ? `ONLINE 1v1 (${this.p2p.role || 'P2P'})${pingPart}`
+                : 'ONLINE 1v1 • BAĞLANTI BEKLENİYOR';
+            document.getElementById('redNameLabel').textContent = this.p2p?.role === 'GUEST' ? 'EV SAHİBİ (P1) / SEN P2' : 'MİSAFİR (P2)';
         } else {
             document.getElementById('roundLabel').textContent = `RAUND ${this.sim.currentRound}`;
             document.getElementById('winTargetLabel').textContent = `HEDEF: ${this.sim.getEffectiveWinScore()}`;
@@ -326,8 +591,11 @@ export class DomController {
         }
 
         document.getElementById('p2ControlHint').style.display = config.mode === 'PVP' ? 'inline' : 'none';
-        document.getElementById('p1PointerHint').textContent = config.mode === 'PVP' ? 'SOL EKRAN' : 'TIK / DOKUN';
+        document.getElementById('p1PointerHint').textContent = config.mode === 'PVP'
+            ? 'SOL EKRAN'
+            : (config.mode === 'P2P' && this.p2p?.role === 'GUEST' ? 'P2 ATEŞ' : 'TIK / DOKUN');
 
+        const activeMut = this.sim.getEffectiveMutator();
         const formatBuffs = (gun) => {
             const list = [];
             if (gun.hasShield) list.push('KALKAN AKTİF');
@@ -339,7 +607,7 @@ export class DomController {
             if (gun.isReloading) list.push('DOLDURULUYOR...');
             return list.length > 0
                 ? list.join(' • ')
-                : `MERMİ: ${gun.ammo}/${gun.getEffectiveMaxAmmo(config.mutator)}`;
+                : `MERMİ: ${gun.ammo}/${gun.getEffectiveMaxAmmo(activeMut)}`;
         };
 
         document.getElementById('blueBuffText').textContent = formatBuffs(blueGun);
@@ -347,6 +615,9 @@ export class DomController {
 
         this.renderCardChips('blueCardsRow', blueGun.cards);
         this.renderCardChips('redCardsRow', redGun.cards);
+        this.renderSynergyChips('blueSynergyRow', blueGun.mods?.activeSynergies || []);
+        this.renderSynergyChips('redSynergyRow', redGun.mods?.activeSynergies || []);
+        this.renderTrainingToolbar();
     }
 
     openCardDraftModal(draft) {
@@ -393,6 +664,10 @@ export class DomController {
             btn.append(top, title, badge, desc);
             btn.addEventListener('click', () => {
                 this.audio.init();
+                if (this.sim.config.mode === 'P2P' && this.p2p?.role === 'GUEST') {
+                    this.p2p.send({ t: 'DRAFT_PICK', index: idx });
+                    return;
+                }
                 this.sim.pickDraftCard(idx);
                 this.processEvents(this.sim.consumeEvents());
             });
@@ -430,8 +705,23 @@ export class DomController {
         const careerEl = document.getElementById('careerSummaryLine');
         const unlockBanner = document.getElementById('newlyUnlockedBanner');
         const nextStageBtn = document.getElementById('btnNextStage');
+        const replayBtn = document.getElementById('btnKillcamReplay');
+        const reviveBtn = document.getElementById('btnPortalRevive');
 
-        const { blueWon, blueScore, redScore, mode, survivalWave, arcadeStageIndex, arcadeHasNextStage, arcadeWonTournament, newlyUnlocked } = summary;
+        const {
+            blueWon,
+            blueScore,
+            redScore,
+            mode,
+            survivalWave,
+            arcadeStageIndex,
+            arcadeHasNextStage,
+            arcadeWonTournament,
+            trialIndex,
+            trialHasNext,
+            completedAllTrials,
+            newlyUnlocked
+        } = summary;
         const { careerStats, matchStats } = this.sim;
 
         if (mode === 'SURVIVAL') {
@@ -439,6 +729,16 @@ export class DomController {
             headline.textContent = `${survivalWave || 1}. DALGAYA ULAŞTIN!`;
             headline.style.color = (survivalWave || 1) >= 5 ? '#34d399' : '#38bdf8';
             subline.textContent = `TEMİZLENEN DALGA: ${blueScore} • REKOR: ${careerStats.bestSurvivalWave || survivalWave || 1}. DALGA`;
+        } else if (mode === 'TRIALS' && completedAllTrials) {
+            badge.textContent = 'GÖREV USTASI • 8/8';
+            headline.textContent = 'TÜM GÖREVLER TAMAMLANDI!';
+            headline.style.color = '#34d399';
+            subline.textContent = `SKOR: ${blueScore} - ${redScore} • PRİZMİK ÇEKİRDEK TEMASI AÇILDI`;
+        } else if (mode === 'TRIALS' && blueWon) {
+            badge.textContent = `GÖREV ${(trialIndex || 0) + 1}/8 TAMAMLANDI`;
+            headline.textContent = 'GÖREV BAŞARILI!';
+            headline.style.color = '#38bdf8';
+            subline.textContent = `SKOR: ${blueScore} - ${redScore} • SIRADAKİ GÖREV AÇILDI`;
         } else if (arcadeWonTournament) {
             badge.textContent = 'ARCADE ŞAMPİYONU • 5/5';
             headline.textContent = 'OMEGA AEGIS DÜŞTÜ!';
@@ -451,12 +751,14 @@ export class DomController {
             subline.textContent = `SKOR: ${blueScore} - ${redScore} • SIRADAKİ RAKİP HAZIR`;
         } else if (blueWon) {
             badge.textContent = 'ZAFER';
-            headline.textContent = mode === 'PVP' ? 'MAVİ NİŞANCI (P1) KAZANDI!' : 'ZAFER SENİN!';
+            headline.textContent = (mode === 'PVP' || mode === 'P2P') ? 'MAVİ NİŞANCI (P1) KAZANDI!' : 'ZAFER SENİN!';
             headline.style.color = '#38bdf8';
             subline.textContent = `SKOR: ${blueScore} - ${redScore} • ÜSTÜN GERİ TEPME HAKİMİYETİ`;
         } else {
-            badge.textContent = mode === 'ARCADE' ? `AŞAMA ${arcadeStageIndex + 1}/5 MAĞLUBİYET` : 'MAĞLUBİYET';
-            headline.textContent = mode === 'PVP' ? 'KIRMIZI NİŞANCI (P2) KAZANDI!' : 'YAPAY ZEKA KAZANDI!';
+            badge.textContent = mode === 'ARCADE'
+                ? `AŞAMA ${arcadeStageIndex + 1}/5 MAĞLUBİYET`
+                : (mode === 'TRIALS' ? `GÖREV ${(trialIndex || 0) + 1}/8 BAŞARISIZ` : 'MAĞLUBİYET');
+            headline.textContent = (mode === 'PVP' || mode === 'P2P') ? 'KIRMIZI NİŞANCI (P2) KAZANDI!' : 'YAPAY ZEKA KAZANDI!';
             headline.style.color = '#f43f5e';
             subline.textContent = `SKOR: ${blueScore} - ${redScore} • BALİSTİK HESAPLAMA ÜSTÜNLÜĞÜ`;
         }
@@ -469,18 +771,29 @@ export class DomController {
             unlockBanner.style.display = 'none';
         }
 
-        careerEl.textContent = `KARİYER: ${careerStats.matches} MAÇ • AI ZAFER: ${careerStats.aiWins} • SERİ: ${careerStats.currentAiStreak} (REKOR ${careerStats.bestAiStreak}) • REKOR DALGA: ${careerStats.bestSurvivalWave || 0} • PARRY: ${careerStats.totalParries}`;
+        careerEl.textContent = `KARİYER: ${careerStats.matches} MAÇ • AI ZAFER: ${careerStats.aiWins} • GÖREV: ${(careerStats.completedTrials || []).length}/${TRIAL_STAGES.length} • REKOR DALGA: ${careerStats.bestSurvivalWave || 0} • PARRY: ${careerStats.totalParries}`;
 
         this.setSplitStat('statShots', matchStats.shotsFired);
         document.getElementById('statParries').textContent = String(matchStats.bulletParries);
         this.setSplitStat('statNearMiss', matchStats.nearMisses);
         this.setSplitStat('statCrates', matchStats.cratesCollected);
 
-        if (arcadeHasNextStage) {
+        if (trialHasNext) {
+            nextStageBtn.style.display = 'inline-flex';
+            nextStageBtn.textContent = `GÖREV ${(trialIndex || 0) + 2}/8 BAŞLAT`;
+        } else if (arcadeHasNextStage) {
             nextStageBtn.style.display = 'inline-flex';
             nextStageBtn.textContent = `AŞAMA ${arcadeStageIndex + 2}/5 BAŞLAT`;
         } else {
             nextStageBtn.style.display = 'none';
+        }
+
+        if (replayBtn) {
+            replayBtn.style.display = (this.replayRecorder && this.replayRecorder.hasReplay()) ? 'inline-flex' : 'none';
+        }
+        if (reviveBtn) {
+            const showRevive = Boolean(this.portal && this.portal.canRewardedRevive() && mode === 'SURVIVAL');
+            reviveBtn.style.display = showRevive ? 'inline-flex' : 'none';
         }
 
         this.renderWorkshop();
@@ -552,25 +865,215 @@ export class DomController {
             this.closePauseMenu();
         });
 
-        document.getElementById('btnStartMatch').addEventListener('click', () => {
+        document.getElementById('btnStartMatch').addEventListener('click', async () => {
             this.audio.init();
+            if (this.menuDraft.mode !== 'P2P' && this.p2p && this.p2p.transport !== 'NONE') {
+                this.p2p.close();
+            }
+            if (this.onCommercialBreak) await this.onCommercialBreak();
             this.commitMenuDraft();
-            this.sim.restartMatch(true, { arcadeStageIndex: 0 });
-            this.processEvents(this.sim.consumeEvents());
+            if (this.sim.config.mode === 'P2P' && this.p2p && this.p2p.transport === 'NONE' && this.onStartP2pHost) {
+                const code = document.getElementById('p2pRoomCodeInput')?.value || generateRoomCode();
+                this.onStartP2pHost({ transport: 'BROADCAST', roomCode: code });
+            } else {
+                this.sim.restartMatch(true, {
+                    arcadeStageIndex: 0,
+                    keepTrialStage: this.sim.config.mode === 'TRIALS',
+                    trialIndex: this.selectedTrialIndex
+                });
+                this.processEvents(this.sim.consumeEvents());
+            }
+            this.renderTrainingToolbar();
         });
 
-        document.getElementById('btnPlayAgain').addEventListener('click', () => {
+        document.getElementById('btnPlayAgain').addEventListener('click', async () => {
             this.audio.init();
+            if (this.onCommercialBreak) await this.onCommercialBreak();
             const keepStage = this.sim.config.mode === 'ARCADE';
-            this.sim.restartMatch(true, { keepArcadeStage: keepStage, arcadeStageIndex: this.sim.arcadeStageIndex });
+            const keepTrial = this.sim.config.mode === 'TRIALS';
+            this.sim.restartMatch(true, {
+                keepArcadeStage: keepStage,
+                arcadeStageIndex: this.sim.arcadeStageIndex,
+                keepTrialStage: keepTrial,
+                trialIndex: this.sim.trialIndex
+            });
             this.processEvents(this.sim.consumeEvents());
         });
 
         document.getElementById('btnNextStage').addEventListener('click', () => {
             this.audio.init();
-            this.sim.advanceArcadeStage();
+            if (this.sim.config.mode === 'TRIALS') {
+                this.sim.advanceTrialStage();
+            } else {
+                this.sim.advanceArcadeStage();
+            }
             this.processEvents(this.sim.consumeEvents());
         });
+
+        const replayBtn = document.getElementById('btnKillcamReplay');
+        if (replayBtn) {
+            replayBtn.addEventListener('click', () => {
+                if (this.onPlayKillcam) this.onPlayKillcam();
+            });
+        }
+
+        const reviveBtn = document.getElementById('btnPortalRevive');
+        if (reviveBtn) {
+            reviveBtn.addEventListener('click', async () => {
+                if (!this.portal || !this.portal.canRewardedRevive()) return;
+                this.audio.setAdMuted(true);
+                const res = await this.portal.requestRewardedBreak({
+                    onAdStart: () => this.audio.setAdMuted(true),
+                    onAdEnd: () => this.audio.setAdMuted(false)
+                });
+                this.audio.setAdMuted(false);
+                if (res.granted) {
+                    this.sim.reviveSurvivalFromPortal();
+                    this.processEvents(this.sim.consumeEvents());
+                }
+            });
+        }
+
+        const addCardBtn = document.getElementById('btnTrainingAddCard');
+        if (addCardBtn) {
+            addCardBtn.addEventListener('click', () => {
+                this.audio.init();
+                const sel = document.getElementById('trainingCardSelect');
+                if (sel && sel.value) {
+                    this.sim.addTrainingCard(sel.value);
+                    this.processEvents(this.sim.consumeEvents());
+                }
+            });
+        }
+
+        const clearCardsBtn = document.getElementById('btnTrainingClearCards');
+        if (clearCardsBtn) {
+            clearCardsBtn.addEventListener('click', () => {
+                this.sim.clearTrainingCards();
+                this.processEvents(this.sim.consumeEvents());
+            });
+        }
+
+        const dummyBtn = document.getElementById('btnTrainingDummy');
+        if (dummyBtn) {
+            dummyBtn.addEventListener('click', () => {
+                this.sim.toggleTrainingDummyAi();
+                this.processEvents(this.sim.consumeEvents());
+                this.renderTrainingToolbar();
+            });
+        }
+
+        const p2pHostBtn = document.getElementById('btnP2pHostLocal');
+        if (p2pHostBtn) {
+            p2pHostBtn.addEventListener('click', () => {
+                this.audio.init();
+                this.commitMenuDraft();
+                const code = document.getElementById('p2pRoomCodeInput')?.value || generateRoomCode();
+                if (this.onStartP2pHost) this.onStartP2pHost({ transport: 'BROADCAST', roomCode: code });
+            });
+        }
+
+        const p2pJoinBtn = document.getElementById('btnP2pJoinLocal');
+        if (p2pJoinBtn) {
+            p2pJoinBtn.addEventListener('click', () => {
+                this.audio.init();
+                this.commitMenuDraft();
+                const code = document.getElementById('p2pRoomCodeInput')?.value || '';
+                if (this.onJoinP2pGuest) this.onJoinP2pGuest({ transport: 'BROADCAST', roomCode: code });
+            });
+        }
+
+        const p2pDiscBtn = document.getElementById('btnP2pDisconnect');
+        if (p2pDiscBtn) {
+            p2pDiscBtn.addEventListener('click', () => {
+                if (this.p2p) this.p2p.close();
+            });
+        }
+
+        const rtcOfferBtn = document.getElementById('btnP2pRtcOffer');
+        if (rtcOfferBtn) {
+            rtcOfferBtn.addEventListener('click', async () => {
+                if (!this.p2p) return;
+                this.commitMenuDraft();
+                try {
+                    const code = await this.p2p.createWebRtcOffer();
+                    const ta = document.getElementById('p2pSignalText');
+                    if (ta) ta.value = code;
+                } catch (err) {
+                    this.updateP2pStatus({ state: 'ERROR', detail: err.message });
+                }
+            });
+        }
+
+        const rtcAnswerBtn = document.getElementById('btnP2pRtcAnswer');
+        if (rtcAnswerBtn) {
+            rtcAnswerBtn.addEventListener('click', async () => {
+                if (!this.p2p) return;
+                this.commitMenuDraft();
+                const ta = document.getElementById('p2pSignalText');
+                try {
+                    const ans = await this.p2p.acceptWebRtcOfferAndCreateAnswer(ta?.value || '');
+                    if (ta) ta.value = ans;
+                } catch (err) {
+                    this.updateP2pStatus({ state: 'ERROR', detail: err.message });
+                }
+            });
+        }
+
+        const rtcCompleteBtn = document.getElementById('btnP2pRtcComplete');
+        if (rtcCompleteBtn) {
+            rtcCompleteBtn.addEventListener('click', async () => {
+                if (!this.p2p) return;
+                const ta = document.getElementById('p2pSignalText');
+                try {
+                    await this.p2p.completeWebRtcAnswer(ta?.value || '');
+                } catch (err) {
+                    this.updateP2pStatus({ state: 'ERROR', detail: err.message });
+                }
+            });
+        }
+
+        const wsHostBtn = document.getElementById('btnP2pWsHost');
+        if (wsHostBtn) {
+            wsHostBtn.addEventListener('click', () => {
+                this.commitMenuDraft();
+                const url = document.getElementById('p2pWsUrlInput')?.value || '';
+                const code = document.getElementById('p2pRoomCodeInput')?.value || generateRoomCode();
+                if (this.onStartP2pHost) this.onStartP2pHost({ transport: 'WS', url, roomCode: code });
+            });
+        }
+
+        const wsJoinBtn = document.getElementById('btnP2pWsJoin');
+        if (wsJoinBtn) {
+            wsJoinBtn.addEventListener('click', () => {
+                this.commitMenuDraft();
+                const url = document.getElementById('p2pWsUrlInput')?.value || '';
+                const code = document.getElementById('p2pRoomCodeInput')?.value || '';
+                if (this.onJoinP2pGuest) this.onJoinP2pGuest({ transport: 'WS', url, roomCode: code });
+            });
+        }
+
+        const sfxSlider = document.getElementById('sfxVolumeSlider');
+        if (sfxSlider) {
+            sfxSlider.addEventListener('input', (e) => {
+                this.audio.init();
+                const vol = this.audio.setSfxVolume(Number(e.target.value) / 100);
+                this.persistentState.sfxVolume = vol;
+                this.syncAudioButtons();
+                this.onSaveState();
+            });
+        }
+
+        const musSlider = document.getElementById('musicVolumeSlider');
+        if (musSlider) {
+            musSlider.addEventListener('input', (e) => {
+                this.audio.init();
+                const vol = this.audio.setMusicVolume(Number(e.target.value) / 100);
+                this.persistentState.musicVolume = vol;
+                this.syncAudioButtons();
+                this.onSaveState();
+            });
+        }
 
         document.getElementById('btnOpenConfigFromEnd').addEventListener('click', () => {
             this.openPauseMenu();

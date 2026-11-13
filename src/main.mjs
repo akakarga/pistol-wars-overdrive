@@ -1,10 +1,12 @@
-import { FIXED_DT_MS, MAX_FRAME_MS } from './core/constants.mjs';
+import { FIXED_DT_MS, MAX_FRAME_MS, SUDDEN_DEATH_START_MS } from './core/constants.mjs';
 import { loadPersistedState, savePersistedState } from './core/persistence.mjs';
 import { GameSimulation } from './core/simulation.mjs';
 import { createPortalAdapter } from './platform/portalAdapter.mjs';
 import { SoundEngine } from './audio/soundEngine.mjs';
 import { InputManager } from './input/inputManager.mjs';
+import { ReplayRecorder } from './render/replayRecorder.mjs';
 import { GameRenderer } from './render/renderer.mjs';
+import { P2PSession } from './network/p2pSession.mjs';
 import { DomController } from './ui/domController.mjs';
 
 export function installRoundRectPolyfill() {
@@ -44,19 +46,32 @@ export function bootGame() {
 
     const canvas = document.getElementById('gameCanvas');
     const renderer = new GameRenderer(canvas);
-    renderer.setTheme(persistentState.selectedTheme);
+    renderer.setTheme(persistentState.selectedTheme, persistentState.p2Theme || 'CLASSIC');
     renderer.setAccessibility(persistentState.reduceMotion);
 
     let simRef = null;
     const audio = new SoundEngine(() => {
-        if (!simRef) return { gameState: 'READY', isMatchPoint: false, isBoss: false };
+        if (!simRef) return { gameState: 'READY', isMatchPoint: false, isBoss: false, isSuddenDeath: false };
         const winScore = simRef.getEffectiveWinScore();
         const isMatchPoint = simRef.config.mode !== 'SURVIVAL' &&
+            simRef.config.mode !== 'TRAINING' &&
             (simRef.blueScore === winScore - 1 || simRef.redScore === winScore - 1);
-        return { gameState: simRef.gameState, isMatchPoint, isBoss: simRef.isBossEncounter() };
+        const sdStart = simRef.getEffectiveMutator() === 'FAST_SUDDEN' ? 10000 : SUDDEN_DEATH_START_MS;
+        return {
+            gameState: simRef.gameState,
+            isMatchPoint,
+            isBoss: simRef.isBossEncounter(),
+            isSuddenDeath: simRef.config.mode !== 'TRAINING' && simRef.roundElapsedMs >= sdStart
+        };
     });
     audio.sfxEnabled = persistentState.sfxEnabled;
     audio.musicEnabled = persistentState.musicEnabled;
+    audio.sfxVolume = persistentState.sfxVolume ?? 0.85;
+    audio.musicVolume = persistentState.musicVolume ?? 0.70;
+
+    portal.initSdk({
+        onPlatformMute: (muted) => audio.setPlatformMuted(muted)
+    });
 
     const persistAll = () => {
         persistentState.config = { ...simRef.config };
@@ -73,10 +88,84 @@ export function bootGame() {
     });
     simRef = sim;
 
+    const replay = new ReplayRecorder(110);
+    let isKillcamPlaying = false;
+    let isAdBreakActive = false;
+    let netSyncCounter = 0;
+
     let ui = null;
     let lastPortalPlaying = false;
+
+    const p2p = new P2PSession({
+        onStatus: (statusObj) => {
+            ui?.updateP2pStatus(statusObj);
+        },
+        onMessage: (msg) => {
+            if (!msg) return;
+            if (p2p.role === 'HOST') {
+                if (msg.t === 'HELLO') {
+                    sim.config.mode = 'P2P';
+                    replay.clear();
+                    sim.restartMatch(true);
+                    flushEvents();
+                    p2p.send({ t: 'STATE', snap: sim.getSnapshot() });
+                } else if (msg.t === 'INPUT_FIRE') {
+                    sim.shootGun(false);
+                    flushEvents();
+                } else if (msg.t === 'DRAFT_PICK' && sim.gameState === 'CARD_DRAFT' && sim.pendingCardDraft?.recipientSide === 'red') {
+                    sim.pickDraftCard(msg.index);
+                    flushEvents();
+                }
+            } else if (p2p.role === 'GUEST') {
+                if (msg.t === 'STATE' && msg.snap) {
+                    sim.config.mode = 'P2P';
+                    document.getElementById('menuModal')?.classList.add('hidden');
+                    sim.applyNetworkSnapshot(msg.snap);
+                    ui?.updateHudLabels();
+                    ui?.updateScoreBoard();
+                } else if (msg.t === 'EVENTS' && Array.isArray(msg.events)) {
+                    syncPortalState(msg.events);
+                    ui?.processEvents(msg.events);
+                }
+            }
+        }
+    });
+
+    const stopKillcam = () => {
+        if (!isKillcamPlaying) return;
+        isKillcamPlaying = false;
+        replay.stop();
+        document.getElementById('gameOverModal')?.classList.remove('hidden');
+    };
+
+    const startKillcam = () => {
+        if (!replay.hasReplay()) return;
+        document.getElementById('gameOverModal')?.classList.add('hidden');
+        isKillcamPlaying = replay.startPlayback(() => {
+            isKillcamPlaying = false;
+            document.getElementById('gameOverModal')?.classList.remove('hidden');
+        });
+    };
+
+    const runCommercialBreakIfHosted = async () => {
+        if (!portal.canRequestAd()) return;
+        isAdBreakActive = true;
+        await portal.requestCommercialBreak({
+            onAdStart: () => {
+                isAdBreakActive = true;
+                audio.setAdMuted(true);
+            },
+            onAdEnd: () => {
+                audio.setAdMuted(false);
+                isAdBreakActive = false;
+            }
+        });
+        audio.setAdMuted(false);
+        isAdBreakActive = false;
+    };
+
     const syncPortalState = (events) => {
-        const activeNow = sim.gameState === 'PLAYING' || sim.gameState === 'ROUND_OVER';
+        const activeNow = (sim.gameState === 'PLAYING' || sim.gameState === 'ROUND_OVER') && !isAdBreakActive;
         if (activeNow && !lastPortalPlaying) {
             portal.gameplayStart();
         } else if (!activeNow && lastPortalPlaying) {
@@ -88,6 +177,9 @@ export function bootGame() {
             const ev = events[i];
             if (ev.type === 'RESET_VISUALS') {
                 audio.resetBeat();
+                if (sim.currentRound === 1 && sim.roundElapsedMs === 0) {
+                    replay.clear();
+                }
             } else if (ev.type === 'GAME_OVER' && ev.summary?.blueWon) {
                 portal.happyTime();
             }
@@ -99,6 +191,9 @@ export function bootGame() {
         if (evs.length > 0) {
             syncPortalState(evs);
             if (ui) ui.processEvents(evs);
+            if (sim.config.mode === 'P2P' && p2p.role === 'HOST' && p2p.connected) {
+                p2p.send({ t: 'EVENTS', events: evs });
+            }
         } else {
             syncPortalState([]);
         }
@@ -108,6 +203,16 @@ export function bootGame() {
         canvas,
         onUserGesture: () => audio.init(),
         onAction: (action) => {
+            if (isAdBreakActive) return;
+
+            if (isKillcamPlaying) {
+                if (action.type === 'POINTER_FIRE' || action.type === 'KEY_FIRE' || action.type === 'TOGGLE_MENU' || action.type === 'MENU_BACK' || action.type === 'GAMEPAD_FIRE') {
+                    if (action.prevent) action.prevent();
+                    stopKillcam();
+                }
+                return;
+            }
+
             if (action.type === 'CHECK_REPEAT_PREVENT') {
                 if (sim.gameState !== 'MENU' && action.prevent) action.prevent();
                 return;
@@ -129,12 +234,23 @@ export function bootGame() {
                 if (sim.gameState === 'CARD_DRAFT') {
                     if (action.prevent) action.prevent();
                     audio.init();
+                    if (sim.config.mode === 'P2P' && p2p.role === 'GUEST') {
+                        p2p.send({ t: 'DRAFT_PICK', index: action.index });
+                        return;
+                    }
                     sim.pickDraftCard(action.index);
                     flushEvents();
                 }
                 return;
             }
             if (action.type === 'POINTER_FIRE') {
+                if (sim.config.mode === 'P2P' && p2p.role === 'GUEST') {
+                    if (sim.gameState === 'PLAYING') {
+                        audio.init();
+                        p2p.send({ t: 'INPUT_FIRE' });
+                    }
+                    return;
+                }
                 if (sim.gameState === 'READY') {
                     audio.init();
                     sim.startFromReady();
@@ -156,13 +272,27 @@ export function bootGame() {
                 return;
             }
             if (action.type === 'KEY_FIRE' || action.type === 'GAMEPAD_FIRE') {
+                if (sim.config.mode === 'P2P' && p2p.role === 'GUEST') {
+                    if (sim.gameState === 'PLAYING') {
+                        if (action.prevent) action.prevent();
+                        audio.init();
+                        p2p.send({ t: 'INPUT_FIRE' });
+                    }
+                    return;
+                }
                 if (sim.gameState === 'GAMEOVER' && (action.code === 'Space' || action.code === 'Enter' || action.type === 'GAMEPAD_FIRE')) {
                     const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
                     if (nowMs - (ui?.lastGameOverAtMs || 0) < 650) return;
                     if (action.prevent) action.prevent();
                     audio.init();
                     const keepStage = sim.config.mode === 'ARCADE';
-                    sim.restartMatch(true, { keepArcadeStage: keepStage, arcadeStageIndex: sim.arcadeStageIndex });
+                    const keepTrial = sim.config.mode === 'TRIALS';
+                    sim.restartMatch(true, {
+                        keepArcadeStage: keepStage,
+                        arcadeStageIndex: sim.arcadeStageIndex,
+                        keepTrialStage: keepTrial,
+                        trialIndex: sim.trialIndex
+                    });
                     flushEvents();
                     return;
                 }
@@ -192,7 +322,31 @@ export function bootGame() {
         renderer,
         inputManager,
         persistentState,
-        onSaveState: persistAll
+        onSaveState: persistAll,
+        replayRecorder: replay,
+        portal,
+        p2p,
+        onPlayKillcam: startKillcam,
+        onCommercialBreak: runCommercialBreakIfHosted,
+        onStartP2pHost: ({ transport, roomCode, url }) => {
+            sim.config.mode = 'P2P';
+            replay.clear();
+            if (transport === 'WS') {
+                p2p.connectWebSocket({ url, roomCode, role: 'HOST' });
+            } else {
+                p2p.openBroadcastRoom(roomCode, 'HOST');
+            }
+            sim.restartMatch(false);
+            flushEvents();
+        },
+        onJoinP2pGuest: ({ transport, roomCode, url }) => {
+            sim.config.mode = 'P2P';
+            if (transport === 'WS') {
+                p2p.connectWebSocket({ url, roomCode, role: 'GUEST' });
+            } else {
+                p2p.openBroadcastRoom(roomCode, 'GUEST');
+            }
+        }
     });
 
     if (motionQuery && typeof motionQuery.addEventListener === 'function') {
@@ -219,13 +373,41 @@ export function bootGame() {
 
         inputManager.pollGamepads();
 
-        if (sim.gameState === 'PLAYING' || sim.gameState === 'ROUND_OVER') {
+        if (isAdBreakActive) {
+            accumulatorMs = 0;
+            requestAnimationFrame(frame);
+            return;
+        }
+
+        if (isKillcamPlaying) {
+            const replayView = replay.stepPlayback(frameGap);
+            if (replayView) {
+                renderer.stepFx(Math.min(40, frameGap), 0.45, false);
+                renderer.render(replayView, { isReplay: true });
+            } else {
+                renderer.render(sim);
+            }
+            requestAnimationFrame(frame);
+            return;
+        }
+
+        const isRemoteGuest = sim.config.mode === 'P2P' && p2p.role === 'GUEST';
+        if (!isRemoteGuest && (sim.gameState === 'PLAYING' || sim.gameState === 'ROUND_OVER')) {
             accumulatorMs += frameGap;
             let steps = 0;
             while (accumulatorMs >= FIXED_DT_MS && steps < 6) {
                 sim.stepFixed(FIXED_DT_MS);
+                if (sim.gameState === 'PLAYING' || (sim.gameState === 'ROUND_OVER' && sim.roundEndCountdownMs > 850)) {
+                    replay.record(sim);
+                }
                 accumulatorMs -= FIXED_DT_MS;
                 steps++;
+                if (sim.config.mode === 'P2P' && p2p.role === 'HOST' && p2p.connected) {
+                    netSyncCounter++;
+                    if (netSyncCounter % 2 === 0) {
+                        p2p.send({ t: 'STATE', snap: sim.getSnapshot() });
+                    }
+                }
             }
         } else {
             accumulatorMs = 0;

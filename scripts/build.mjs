@@ -19,7 +19,9 @@ const MODULE_ORDER = [
     'src/platform/portalAdapter.mjs',
     'src/audio/soundEngine.mjs',
     'src/input/inputManager.mjs',
+    'src/render/replayRecorder.mjs',
     'src/render/renderer.mjs',
+    'src/network/p2pSession.mjs',
     'src/ui/domController.mjs',
     'src/main.mjs'
 ];

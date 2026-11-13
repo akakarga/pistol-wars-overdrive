@@ -19,6 +19,7 @@
             <div class="weapon-badge" id="blueWeaponBadge">VIPER .45</div>
             <div class="buff-line" id="blueBuffText">MERMİ: 6/6</div>
             <div class="cards-row" id="blueCardsRow"></div>
+            <div class="cards-row synergy-row" id="blueSynergyRow"></div>
         </div>
 
         <div class="center-hud">
@@ -55,6 +56,17 @@
             <div class="weapon-badge" id="redWeaponBadge">VIPER .45</div>
             <div class="buff-line" id="redBuffText">MERMİ: 6/6</div>
             <div class="cards-row" id="redCardsRow"></div>
+            <div class="cards-row synergy-row" id="redSynergyRow"></div>
+        </div>
+    </div>
+
+    <div id="trainingBar" class="training-bar hidden">
+        <div class="training-weapons" id="trainingWeaponsRow"></div>
+        <div class="training-controls">
+            <select id="trainingCardSelect" class="training-select" aria-label="Test Kartı Seç"></select>
+            <button class="tool-btn" id="btnTrainingAddCard" type="button">+ KART</button>
+            <button class="tool-btn" id="btnTrainingClearCards" type="button">TEMİZLE</button>
+            <button class="tool-btn" id="btnTrainingDummy" type="button">BOT ATIŞ: KAPALI</button>
         </div>
     </div>
 
@@ -94,16 +106,52 @@
                             <button class="seg-btn" data-val="PVP" type="button">2P EKRAN</button>
                             <button class="seg-btn" data-val="ARCADE" type="button">ARCADE KUPA</button>
                             <button class="seg-btn" data-val="SURVIVAL" type="button">HAYATTA KALMA</button>
+                            <button class="seg-btn" data-val="TRIALS" type="button">GÖREVLER</button>
+                            <button class="seg-btn" data-val="TRAINING" type="button">POLİGON</button>
+                            <button class="seg-btn" data-val="P2P" type="button">ONLINE 1v1</button>
                         </div>
                     </div>
 
-                    <div class="section-block">
+                    <div class="section-block" id="ruleBlock">
                         <div class="section-label">Raund Kuralı</div>
                         <div class="segmented-grid" id="ruleSelect">
                             <button class="seg-btn selected" data-val="CARDS" type="button">KART DÜELLOSU</button>
                             <button class="seg-btn" data-val="CLASSIC" type="button">KLASİK</button>
                         </div>
                     </div>
+                </div>
+
+                <div class="section-block hidden" id="trialsPickerBlock">
+                    <div class="section-label">Taktik Görev Seçimi (8 Aşama)</div>
+                    <div class="trials-grid" id="trialsStageGrid"></div>
+                    <div class="trials-desc-note" id="trialsDescNote">Görev 1 • Çaylak Bot</div>
+                </div>
+
+                <div class="section-block hidden" id="p2pRoomBlock">
+                    <div class="section-label">Online 1v1 Oda (Sunucusuz P2P / Aynı Tarayıcı Sekmesi)</div>
+                    <div class="p2p-status-pill" id="p2pStatusLine">Durum: Çevrimdışı (Oda bekleniyor)</div>
+                    <div class="p2p-row">
+                        <input id="p2pRoomCodeInput" class="p2p-input" type="text" maxlength="8" placeholder="ODA KODU (Örn: A7K9)" aria-label="P2P Oda Kodu">
+                        <button class="tool-btn" id="btnP2pHostLocal" type="button">ODA KUR (HOST)</button>
+                        <button class="tool-btn" id="btnP2pJoinLocal" type="button">KATIL (MİSAFİR)</button>
+                        <button class="tool-btn" id="btnP2pDisconnect" type="button">AYRIL</button>
+                    </div>
+                    <details class="p2p-advanced">
+                        <summary>Farklı Cihaz / WebRTC Davet Kodu veya Özel WebSocket Relay</summary>
+                        <div class="p2p-adv-body">
+                            <div class="p2p-row">
+                                <button class="tool-btn" id="btnP2pRtcOffer" type="button">1. TEKLİF OLUŞTUR (HOST)</button>
+                                <button class="tool-btn" id="btnP2pRtcAnswer" type="button">2. YANIT ÜRET (MİSAFİR)</button>
+                                <button class="tool-btn" id="btnP2pRtcComplete" type="button">3. BAĞLANTIYI TAMAMLA</button>
+                            </div>
+                            <textarea id="p2pSignalText" class="p2p-textarea" rows="2" placeholder="PW1:... teklif/yanıt kodunu buraya kopyala veya yapıştır..."></textarea>
+                            <div class="p2p-row">
+                                <input id="p2pWsUrlInput" class="p2p-input" type="text" placeholder="ws://localhost:8787 (Opsiyonel LAN Relay)" aria-label="WebSocket Relay URL">
+                                <button class="tool-btn" id="btnP2pWsHost" type="button">WS HOST</button>
+                                <button class="tool-btn" id="btnP2pWsJoin" type="button">WS KATIL</button>
+                            </div>
+                        </div>
+                    </details>
                 </div>
 
                 <div class="section-block" id="aiDiffBlock">
@@ -150,6 +198,8 @@
                             <button class="seg-btn" data-val="FOUNDRY" type="button">DÖKÜM</button>
                             <button class="seg-btn" data-val="ORBITAL" type="button">UZAY</button>
                             <button class="seg-btn" data-val="CANYON" type="button">KANYON</button>
+                            <button class="seg-btn" data-val="REACTOR" type="button">ASANSÖR</button>
+                            <button class="seg-btn" data-val="PORTAL_LAB" type="button">GEÇİT</button>
                         </div>
                     </div>
 
@@ -173,8 +223,24 @@
 
             <div id="tabPanelWorkshop" class="tab-panel hidden">
                 <div class="section-block">
-                    <div class="section-label">Mermi &amp; Silah İz Teması</div>
+                    <div class="section-label">P1 Mermi &amp; Silah İz Teması</div>
                     <div class="theme-grid" id="themeGrid"></div>
+                </div>
+
+                <div class="section-block">
+                    <div class="section-label">P2 / Rakip İz Teması</div>
+                    <div class="theme-grid" id="p2ThemeGrid"></div>
+                </div>
+
+                <div class="section-block volume-grid">
+                    <div class="volume-control">
+                        <div class="section-label">Efekt Sesi (SFX): <span id="sfxVolumeVal">%85</span></div>
+                        <input id="sfxVolumeSlider" type="range" min="0" max="100" step="5" value="85" aria-label="Efekt Sesi Düzeyi">
+                    </div>
+                    <div class="volume-control">
+                        <div class="section-label">Müzik / Ritim: <span id="musicVolumeVal">%70</span></div>
+                        <input id="musicVolumeSlider" type="range" min="0" max="100" step="5" value="70" aria-label="Müzik Düzeyi">
+                    </div>
                 </div>
 
                 <div class="section-block section-row-split">
@@ -186,7 +252,13 @@
                 </div>
 
                 <div class="section-block">
-                    <div class="section-label">Kariyer Başarımları</div>
+                    <div class="section-label">Silah Ansiklopedisi (8 Silah) &amp; Sinerjiler</div>
+                    <div class="codex-grid" id="codexGrid"></div>
+                    <div class="synergies-grid" id="synergiesList"></div>
+                </div>
+
+                <div class="section-block">
+                    <div class="section-label">Kariyer Başarımları (12 Başarım)</div>
                     <div class="ach-grid" id="achievementsList"></div>
                 </div>
             </div>
@@ -250,6 +322,8 @@
 
             <div class="modal-actions">
                 <button class="primary-btn hidden-btn" id="btnNextStage" type="button">SONRAKİ AŞAMAYA GEÇ</button>
+                <button class="secondary-btn hidden-btn" id="btnKillcamReplay" type="button">SON VURUŞU İZLE (0.45x)</button>
+                <button class="primary-btn hidden-btn" id="btnPortalRevive" type="button">REKLAM İZLE (+1 CAN)</button>
                 <button class="primary-btn" id="btnPlayAgain" type="button">TEKRAR OYNA</button>
                 <button class="secondary-btn" id="btnOpenConfigFromEnd" type="button">AYARLAR</button>
             </div>

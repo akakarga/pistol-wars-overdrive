@@ -3,12 +3,18 @@ import {
     ARENA_LEFT,
     ARENA_RIGHT,
     ARENA_TOP,
+    CARD_SYNERGIES,
     CRATE_TYPES,
     OVERDRIVE_CARDS,
     WEAPONS,
     WORLD_W
 } from './constants.mjs';
 import { clampValue } from './geometry.mjs';
+
+export function getActiveSynergies(cardIds) {
+    const owned = new Set(cardIds || []);
+    return CARD_SYNERGIES.filter(syn => syn.requires.every(req => owned.has(req)));
+}
 
 export function createEmptyMods() {
     return {
@@ -28,7 +34,14 @@ export function createEmptyMods() {
         pierceCrates: false,
         bonusBlastRadius: 0,
         recoilMult: 1,
-        fastReloadThreshold: 0.62
+        fastReloadThreshold: 0.62,
+        homingStrength: 0,
+        vampiricShield: false,
+        reversalRound: false,
+        growthPerFrame: 0,
+        pinballBounceShockwave: false,
+        fastReloadOvercharge: false,
+        activeSynergies: []
     };
 }
 
@@ -38,6 +51,21 @@ export function applyCardsToMods(cardIds) {
         const card = OVERDRIVE_CARDS.find(c => c.id === cardIds[i]);
         if (card && typeof card.apply === 'function') {
             card.apply(mods);
+        }
+    }
+    const synergies = getActiveSynergies(cardIds);
+    mods.activeSynergies = synergies.map(s => s.id);
+    for (let i = 0; i < synergies.length; i++) {
+        const sid = synergies[i].id;
+        if (sid === 'SYN_PINBALL') {
+            mods.bonusBounces += 1;
+            mods.pinballBounceShockwave = true;
+        } else if (sid === 'SYN_CARPET_BOMB') {
+            mods.bonusBlastRadius += 18;
+        } else if (sid === 'SYN_IMMORTAL_DUELIST') {
+            mods.fastReloadOvercharge = true;
+        } else if (sid === 'SYN_SURGEON_BEAM') {
+            mods.bulletSpeedMult *= 1.15;
         }
     }
     return mods;
@@ -77,6 +105,87 @@ export function createArenaLayout(arenaId) {
                 color: '#d97706'
             });
         }
+    } else if (arenaId === 'REACTOR') {
+        obstacles.push(
+            {
+                cxFrac: 0.5,
+                yFrac: 0.38,
+                w: 42,
+                h: 112,
+                type: 'BUMPER',
+                hp: 9999,
+                color: '#06b6d4',
+                moveAxis: 'y',
+                moveAmp: 120,
+                moveSpeed: 0.032,
+                phase: 0
+            },
+            {
+                cxFrac: 0.36,
+                yFrac: 0.24,
+                w: 38,
+                h: 48,
+                type: 'BARREL',
+                hp: 1,
+                maxHp: 1,
+                blastRadius: 122,
+                color: '#ef4444'
+            },
+            {
+                cxFrac: 0.64,
+                yFrac: 0.64,
+                w: 38,
+                h: 48,
+                type: 'BARREL',
+                hp: 1,
+                maxHp: 1,
+                blastRadius: 122,
+                color: '#ef4444'
+            }
+        );
+    } else if (arenaId === 'PORTAL_LAB') {
+        obstacles.push(
+            {
+                cxFrac: 0.5,
+                yFrac: 0.14,
+                w: 46,
+                h: 46,
+                type: 'PORTAL',
+                pairIndex: 1,
+                hp: 9999,
+                color: '#22d3ee'
+            },
+            {
+                cxFrac: 0.5,
+                yFrac: 0.74,
+                w: 46,
+                h: 46,
+                type: 'PORTAL',
+                pairIndex: 0,
+                hp: 9999,
+                color: '#c084fc'
+            },
+            {
+                cxFrac: 0.40,
+                yFrac: 0.44,
+                w: 44,
+                h: 44,
+                type: 'CRATE',
+                hp: 2,
+                maxHp: 2,
+                color: '#d97706'
+            },
+            {
+                cxFrac: 0.60,
+                yFrac: 0.44,
+                w: 44,
+                h: 44,
+                type: 'CRATE',
+                hp: 2,
+                maxHp: 2,
+                color: '#d97706'
+            }
+        );
     }
 
     const arenaSpanY = ARENA_BOTTOM - ARENA_TOP;
@@ -85,6 +194,8 @@ export function createArenaLayout(arenaId) {
         if (typeof obs.hFrac === 'number') obs.h = arenaSpanY * obs.hFrac;
         obs.x = WORLD_W * obs.cxFrac - obs.w / 2;
         obs.y = ARENA_TOP + arenaSpanY * obs.yFrac + (obs.yOffset || 0);
+        obs.baseX = obs.x;
+        obs.baseY = obs.y;
     }
     return obstacles;
 }
@@ -128,6 +239,9 @@ export class Bullet {
         this.vy = vy;
         this.w = Math.round(weapon.bulletWidth * sizeMult);
         this.h = Math.round(weapon.bulletHeight * sizeMult);
+        this.baseW = this.w;
+        this.baseH = this.h;
+        this.scaleFactor = 1;
         this.isBlue = isBlue;
         this.weapon = weapon;
         this.isCrit = Boolean(options.isCrit);
@@ -137,6 +251,13 @@ export class Bullet {
         this.blastRadius = options.blastRadius !== undefined ? options.blastRadius : (weapon.blastRadius || 0);
         this.empRadius = options.empRadius !== undefined ? options.empRadius : (weapon.empRadius || 0);
         this.hasHeavyAdvantage = Boolean(options.hasHeavyAdvantage);
+        this.homingStrength = options.homingStrength || 0;
+        this.reversalRound = Boolean(options.reversalRound);
+        this.hasReversed = false;
+        this.growthPerFrame = options.growthPerFrame || 0;
+        this.pinballBounceShockwave = Boolean(options.pinballBounceShockwave);
+        this.lifeFrames = 0;
+        this.portalCooldown = 0;
         this.bouncedCount = 0;
         this.active = true;
         this.nearMissTriggered = false;
@@ -161,10 +282,65 @@ export class Bullet {
             this.prevY = this.y;
         }
 
+        this.portalCooldown = Math.max(0, this.portalCooldown - dt);
+        this.lifeFrames += dt;
+
+        // Growth Shot: steadily expand caliber & accelerate over flight time
+        if (this.growthPerFrame > 0 && this.scaleFactor < 2.0) {
+            const nextScale = Math.min(2.0, this.scaleFactor + this.growthPerFrame * dt);
+            if (nextScale > this.scaleFactor) {
+                const newW = Math.round(this.baseW * nextScale);
+                const newH = Math.round(this.baseH * nextScale);
+                this.x -= (newW - this.w) * 0.5;
+                this.y -= (newH - this.h) * 0.5;
+                this.w = newW;
+                this.h = newH;
+                this.scaleFactor = nextScale;
+                if (this.scaleFactor >= 1.35) this.hasHeavyAdvantage = true;
+                const boost = 1 + this.growthPerFrame * 0.35 * dt;
+                this.vx = clampValue(this.vx * boost, -42, 42);
+                this.vy = clampValue(this.vy * boost, -24, 24);
+            }
+        }
+
+        // Homing Arc: gentle aerodynamic steering toward target
+        if (this.homingStrength > 0 && targetGun && targetGun.alive && this.lifeFrames > 2) {
+            const tx = (targetGun.x + targetGun.w / 2) - (this.x + this.w / 2);
+            const ty = (targetGun.y + targetGun.h / 2) - (this.y + this.h / 2);
+            const spd = Math.hypot(this.vx, this.vy);
+            if (spd > 1 && (tx !== 0 || ty !== 0)) {
+                const curAng = Math.atan2(this.vy, this.vx);
+                const tgtAng = Math.atan2(ty, tx);
+                let diff = tgtAng - curAng;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                const maxTurn = this.homingStrength * 0.055 * dt;
+                const nextAng = curAng + clampValue(diff, -maxTurn, maxTurn);
+                this.vx = Math.cos(nextAng) * spd;
+                this.vy = Math.sin(nextAng) * spd;
+            }
+        }
+
         this.x += this.vx * dt;
         this.y += this.vy * dt;
 
         const wallEvents = [];
+
+        // Boomerang Reversal: flip cleanly once at mid-to-long range if shot passes target without hitting
+        if (this.reversalRound && !this.hasReversed && this.lifeFrames >= 26 && targetGun && targetGun.alive) {
+            const curX = this.x + this.w / 2;
+            const tCenterX = targetGun.x + targetGun.w / 2;
+            const passedPastTarget = (this.vx > 0 && curX > tCenterX + 40) || (this.vx < 0 && curX < tCenterX - 40);
+            if (passedPastTarget) {
+                this.hasReversed = true;
+                const spd = Math.max(8, Math.hypot(this.vx, this.vy) * 0.92);
+                const ang = Math.atan2((targetGun.y + targetGun.h / 2) - (this.y + this.h / 2), tCenterX - curX);
+                this.vx = Math.cos(ang) * spd;
+                this.vy = Math.sin(ang) * spd;
+                this.bouncedCount++;
+                wallEvents.push({ type: 'BOOMERANG', x: curX, y: this.y + this.h / 2 });
+            }
+        }
 
         if ((this.x <= bounds.left && this.vx < 0) || (this.x + this.w >= bounds.right && this.vx > 0)) {
             if (this.bouncesLeft > 0) {

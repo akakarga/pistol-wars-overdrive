@@ -34,7 +34,8 @@ export const WEAPONS = {
         burstIntervalMs: 0,
         bulletWidth: 16,
         bulletHeight: 7,
-        color: '#38bdf8'
+        color: '#38bdf8',
+        tip: 'Dengeli hız, hızlı dolum ve yüksek kontrol.'
     },
     SHOTGUN: {
         id: 'SHOTGUN',
@@ -57,7 +58,8 @@ export const WEAPONS = {
         burstIntervalMs: 0,
         bulletWidth: 11,
         bulletHeight: 6,
-        color: '#f97316'
+        color: '#f97316',
+        tip: 'Yakın mesafede 4 saçma ve güçlü geri tepme.'
     },
     RAILGUN: {
         id: 'RAILGUN',
@@ -80,7 +82,8 @@ export const WEAPONS = {
         burstIntervalMs: 0,
         bulletWidth: 32,
         bulletHeight: 5,
-        color: '#a855f7'
+        color: '#a855f7',
+        tip: 'Kalıcı lazer, sandık delme ve parry ezme.'
     },
     SMG: {
         id: 'SMG',
@@ -103,7 +106,8 @@ export const WEAPONS = {
         burstIntervalMs: 0,
         bulletWidth: 13,
         bulletHeight: 5,
-        color: '#10b981'
+        color: '#10b981',
+        tip: '10 mermilik yüksek atış hızı ve seri baskı.'
     },
     MAGNUM: {
         id: 'MAGNUM',
@@ -126,7 +130,8 @@ export const WEAPONS = {
         burstIntervalMs: 0,
         bulletWidth: 16,
         bulletHeight: 8,
-        color: '#eab308'
+        color: '#eab308',
+        tip: 'Doğal +2 duvar sekmesi ile köşe avcısı.'
     },
     ROCKET: {
         id: 'ROCKET',
@@ -149,7 +154,8 @@ export const WEAPONS = {
         burstIntervalMs: 0,
         bulletWidth: 22,
         bulletHeight: 11,
-        color: '#ef4444'
+        color: '#ef4444',
+        tip: 'Geniş şok patlaması ve ağır geri savurma.'
     },
     BURST: {
         id: 'BURST',
@@ -172,7 +178,8 @@ export const WEAPONS = {
         burstIntervalMs: 70,
         bulletWidth: 15,
         bulletHeight: 6,
-        color: '#06b6d4'
+        color: '#06b6d4',
+        tip: 'Tek tetikte nişanı koruyarak 3 seri atış.'
     },
     SHOCK: {
         id: 'SHOCK',
@@ -195,7 +202,8 @@ export const WEAPONS = {
         burstIntervalMs: 0,
         bulletWidth: 18,
         bulletHeight: 18,
-        color: '#22d3ee'
+        color: '#22d3ee',
+        tip: 'Sekme + EMP darbesiyle mermileri söndürür.'
     }
 };
 
@@ -343,6 +351,191 @@ export const OVERDRIVE_CARDS = [
         apply: (mods) => {
             mods.fastReloadThreshold = Math.min(mods.fastReloadThreshold, 0.45);
         }
+    },
+    {
+        id: 'HOMING_ARC',
+        name: 'Akıllı Güdüm',
+        tier: 'rare',
+        badge: 'GÜDÜMLÜ',
+        desc: 'Mermiler uçuş sırasında rakibe doğru hafifçe kıvrılır.',
+        accent: '#38bdf8',
+        apply: (mods) => {
+            mods.homingStrength += 0.22;
+        }
+    },
+    {
+        id: 'VAMPIRIC_SHIELD',
+        name: 'Vampirik Kalkan',
+        tier: 'overdrive',
+        badge: 'PARRY = KALKAN',
+        desc: 'Mermi çarpışması (Parry) veya kalkan kırma anında kendi kalkanını şarj eder.',
+        accent: '#34d399',
+        apply: (mods) => {
+            mods.vampiricShield = true;
+        }
+    },
+    {
+        id: 'REVERSAL_ROUND',
+        name: 'Bumerang Kovan',
+        tier: 'rare',
+        badge: 'GERİ DÖNÜŞ',
+        desc: 'İsabetsiz mermiler menzil sonunda havada ters dönüp ikinci saldırı yapar.',
+        accent: '#c084fc',
+        apply: (mods) => {
+            mods.reversalRound = true;
+        }
+    },
+    {
+        id: 'GROWTH_SHOT',
+        name: 'İvme Çekirdeği',
+        tier: 'common',
+        badge: 'BÜYÜYEN ATIŞ',
+        desc: 'Mermi uçtukça hem büyür hem hızlanır; uzun menzil ölümcüldür.',
+        accent: '#fb923c',
+        apply: (mods) => {
+            mods.growthPerFrame += 0.016;
+            mods.bulletSpeedMult *= 1.06;
+        }
+    }
+];
+
+export const CARD_SYNERGIES = [
+    {
+        id: 'SYN_PINBALL',
+        requires: ['RICOCHET_PLUS', 'GROWTH_SHOT'],
+        name: 'Kaos Pingball',
+        badge: 'SİNERJİ: PİNGBALL',
+        desc: '+1 ekstra sekme ve büyüyen sekme dalgası.'
+    },
+    {
+        id: 'SYN_CARPET_BOMB',
+        requires: ['SPLIT_BARREL', 'BLAST_CORE'],
+        name: 'Halı Bombardumanı',
+        badge: 'SİNERJİ: BOMBARDIMAN',
+        desc: 'Patlama yarıçapı +18px büyür.'
+    },
+    {
+        id: 'SYN_IMMORTAL_DUELIST',
+        requires: ['TURBO_CHAMBER', 'VAMPIRIC_SHIELD'],
+        name: 'Ölümsüz Düellocu',
+        badge: 'SİNERJİ: HIZLI KALKAN',
+        desc: 'Hızlı dolum tetiklendiğinde 1.5 sn Seri Atış açar.'
+    },
+    {
+        id: 'SYN_SURGEON_BEAM',
+        requires: ['OPTIC_LOCK', 'SHIELD_PIERCE'],
+        name: 'Cerrah Lazeri',
+        badge: 'SİNERJİ: CERRAH',
+        desc: 'Tüm mermiler +%15 ekstra namlu hızı kazanır.'
+    }
+];
+
+export const ARENAS = {
+    CYBER: { id: 'CYBER', label: 'SİBER', desc: 'Açık yüksek hızlı neon düello pisti.' },
+    FOUNDRY: { id: 'FOUNDRY', label: 'DÖKÜM', desc: 'Ortada sabit çelik sekme kalkanı.' },
+    ORBITAL: { id: 'ORBITAL', label: 'UZAY', desc: 'Düşük yerçekimi ve çift yüksek tampon.' },
+    CANYON: { id: 'CANYON', label: 'KANYON', desc: 'Parçalanabilir ahşap siper sandıkları.' },
+    REACTOR: { id: 'REACTOR', label: 'ASANSÖR', desc: 'Hareketli piston kalkanı ve patlayıcı variller.' },
+    PORTAL_LAB: { id: 'PORTAL_LAB', label: 'GEÇİT', desc: 'Mermileri ışınlayan çift boyut portalı.' }
+};
+
+export const TRIAL_STAGES = [
+    {
+        trial: 1,
+        title: 'GÖREV 1 • HIZLI REFLEKS',
+        desc: 'Hızlı Dolum (%62+) ve temiz isabetle Çaylak Botu mağlup et.',
+        arena: 'CYBER',
+        weaponMode: 'PISTOL',
+        difficulty: 'ROOKIE',
+        mutator: 'NONE',
+        winScore: 2,
+        requireRicochetKill: false,
+        enemyCards: []
+    },
+    {
+        trial: 2,
+        title: 'GÖREV 2 • AÇI MÜHENDİSİ',
+        desc: 'Sadece duvar veya çelikten SEKEN mermiler puan sayılır!',
+        arena: 'FOUNDRY',
+        weaponMode: 'MAGNUM',
+        difficulty: 'ROOKIE',
+        mutator: 'CHAOS_BOUNCE',
+        winScore: 2,
+        requireRicochetKill: true,
+        enemyCards: []
+    },
+    {
+        trial: 3,
+        title: 'GÖREV 3 • PATLAMA ZİNCİRİ',
+        desc: 'Asansör arenasındaki patlayıcı varilleri ve roketi kullan.',
+        arena: 'REACTOR',
+        weaponMode: 'ROCKET',
+        difficulty: 'SMART',
+        mutator: 'NONE',
+        winScore: 2,
+        requireRicochetKill: false,
+        enemyCards: ['FEATHER_FRAME']
+    },
+    {
+        trial: 4,
+        title: 'GÖREV 4 • PORTAL SUİKASTÇISI',
+        desc: 'Boyut geçitlerinden ateş ederek rakibin siperini aş.',
+        arena: 'PORTAL_LAB',
+        weaponMode: 'RAILGUN',
+        difficulty: 'SMART',
+        mutator: 'NONE',
+        winScore: 3,
+        requireRicochetKill: false,
+        enemyCards: ['RICOCHET_PLUS']
+    },
+    {
+        trial: 5,
+        title: 'GÖREV 5 • TEK KURŞUN DİSİPLİNİ',
+        desc: 'Tek mermi kuralında hatasız dolumla Kanyon keskinini yen.',
+        arena: 'CANYON',
+        weaponMode: 'PISTOL',
+        difficulty: 'SMART',
+        mutator: 'ONE_CHAMBER',
+        winScore: 3,
+        requireRicochetKill: false,
+        enemyCards: ['TURBO_CHAMBER']
+    },
+    {
+        trial: 6,
+        title: 'GÖREV 6 • YÖRÜNGE ŞOK DALGASI',
+        desc: 'Düşük yerçekiminde Tesla Şok küreleriyle mermi fırtınasını kır.',
+        arena: 'ORBITAL',
+        weaponMode: 'SHOCK',
+        difficulty: 'GOD',
+        mutator: 'LOW_GRAV',
+        winScore: 3,
+        requireRicochetKill: false,
+        enemyCards: ['OPTIC_LOCK', 'AEGIS_CORE']
+    },
+    {
+        trial: 7,
+        title: 'GÖREV 7 • KAOS PİSTONU',
+        desc: 'Üçlü Burst ile hareketli Asansör arenasında Efsane botu alt et.',
+        arena: 'REACTOR',
+        weaponMode: 'BURST',
+        difficulty: 'GOD',
+        mutator: 'CHAOS_BOUNCE',
+        winScore: 3,
+        requireRicochetKill: false,
+        enemyCards: ['HEAVY_CALIBER', 'DRUM_MAG']
+    },
+    {
+        trial: 8,
+        title: 'GÖREV 8 • OMEGA İMTİHANI',
+        desc: 'Geçit Üssünde hızlı kapanan duvarlar altında Omega Aegis ile yüzleş.',
+        arena: 'PORTAL_LAB',
+        weaponMode: 'BOSS_ARSENAL',
+        difficulty: 'BOSS',
+        mutator: 'FAST_SUDDEN',
+        winScore: 4,
+        requireRicochetKill: false,
+        enemyCards: ['TURBO_CHAMBER', 'OPTIC_LOCK', 'VAMPIRIC_SHIELD'],
+        isBoss: true
     }
 ];
 
@@ -408,7 +601,7 @@ export const ARCADE_STAGES = [
     }
 ];
 
-export const SURVIVAL_ARENAS = ['CYBER', 'CANYON', 'FOUNDRY', 'ORBITAL'];
+export const SURVIVAL_ARENAS = ['CYBER', 'CANYON', 'FOUNDRY', 'ORBITAL', 'REACTOR', 'PORTAL_LAB'];
 
 export const ACHIEVEMENTS = [
     { id: 'FIRST_WIN', title: 'İlk Zafer', desc: 'Herhangi bir tek kişilik düello maçı kazan.' },
@@ -420,7 +613,9 @@ export const ACHIEVEMENTS = [
     { id: 'STREAK_FIVE', title: 'Durdurulamaz', desc: 'Yapay zekaya karşı 5 galibiyet serisi yakala.' },
     { id: 'ARCADE_CHAMP', title: 'Arena Efsanesi', desc: '5 Aşamalı Arcade Kupasında Omega Aegis Bossunu yen.' },
     { id: 'SURVIVAL_5', title: 'Dalga Kıran', desc: 'Hayatta Kalma modunda en az 5. dalgaya ulaş.' },
-    { id: 'CARD_SYNERGY', title: 'Sinerji Ustası', desc: 'Tek bir maçta en az 3 Overdrive Kartı biriktir.' }
+    { id: 'CARD_SYNERGY', title: 'Sinerji Ustası', desc: 'Tek bir maçta en az 3 Overdrive Kartı biriktir.' },
+    { id: 'BARREL_CHAIN', title: 'Varil Kıvılcımı', desc: 'Asansör arenasındaki patlayıcı varille rakibi alt et.' },
+    { id: 'TRIALS_MASTER', title: 'Görev Şampiyonu', desc: '8 Görev (Trial) meydan okumasının tamamını bitir.' }
 ];
 
 export const COSMETIC_THEMES = {
@@ -476,15 +671,26 @@ export const COSMETIC_THEMES = {
         p1Trail: 'rgba(52, 211, 153, 0.64)',
         p2Body: '#f43f5e',
         p2Trail: 'rgba(244, 63, 94, 0.52)'
+    },
+    PRISM_NEXUS: {
+        id: 'PRISM_NEXUS',
+        name: 'Prizma Şafağı',
+        desc: 'Tüm görevleri tamamlayan ustalara özel safir-güneş izi.',
+        unlockHint: 'Kilit: Görev Şampiyonu başarımını aç',
+        unlockReq: 'TRIALS_MASTER',
+        p1Body: '#38bdf8',
+        p1Trail: 'rgba(244, 114, 182, 0.66)',
+        p2Body: '#fb923c',
+        p2Trail: 'rgba(251, 146, 60, 0.55)'
     }
 };
 
 export const DEFAULT_CONFIG = {
-    mode: 'AI',             // 'AI' | 'PVP' | 'ARCADE'
+    mode: 'AI',             // 'AI' | 'PVP' | 'ARCADE' | 'SURVIVAL' | 'TRIALS' | 'TRAINING'
     aiDifficulty: 'SMART',  // 'ROOKIE' | 'SMART' | 'GOD'
     ruleMode: 'CARDS',      // 'CARDS' | 'CLASSIC'
     mutator: 'NONE',        // 'NONE' | 'LOW_GRAV' | 'ONE_CHAMBER' | 'CHAOS_BOUNCE' | 'FAST_SUDDEN'
     weaponMode: 'DYNAMIC',  // 'DYNAMIC' | 'MIRROR' | weapon key
-    arena: 'CYBER',         // 'CYBER' | 'FOUNDRY' | 'ORBITAL' | 'CANYON'
+    arena: 'CYBER',         // 'CYBER' | 'FOUNDRY' | 'ORBITAL' | 'CANYON' | 'REACTOR' | 'PORTAL_LAB'
     winScore: 5
 };

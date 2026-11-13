@@ -2,16 +2,22 @@ export class SoundEngine {
     constructor(getContextState) {
         this.ctx = null;
         this.masterGain = null;
+        this.sfxGain = null;
+        this.musicGain = null;
         this.compressor = null;
         this.noiseBuffer = null;
         this.unlocked = false;
         this.sfxEnabled = true;
         this.musicEnabled = false;
+        this.sfxVolume = 0.85;
+        this.musicVolume = 0.70;
+        this.adMuted = false;
+        this.platformMuted = false;
         this.musicTimer = null;
         this.beatStep = 0;
         this.nextNoteTime = 0;
         this.visListenerAttached = false;
-        this.getContextState = getContextState || (() => ({ gameState: 'READY', isMatchPoint: false, isBoss: false }));
+        this.getContextState = getContextState || (() => ({ gameState: 'READY', isMatchPoint: false, isBoss: false, isSuddenDeath: false }));
     }
 
     init() {
@@ -22,13 +28,19 @@ export class SoundEngine {
         if (!this.ctx) {
             this.ctx = new AudioCtx();
             this.masterGain = this.ctx.createGain();
-            this.masterGain.gain.setValueAtTime(0.85, this.ctx.currentTime);
+            this.sfxGain = this.ctx.createGain();
+            this.musicGain = this.ctx.createGain();
+            this.syncAllGains();
+
             this.compressor = this.ctx.createDynamicsCompressor();
             this.compressor.threshold.setValueAtTime(-14, this.ctx.currentTime);
             this.compressor.knee.setValueAtTime(12, this.ctx.currentTime);
             this.compressor.ratio.setValueAtTime(6, this.ctx.currentTime);
             this.compressor.attack.setValueAtTime(0.003, this.ctx.currentTime);
             this.compressor.release.setValueAtTime(0.15, this.ctx.currentTime);
+
+            this.sfxGain.connect(this.masterGain);
+            this.musicGain.connect(this.masterGain);
             this.masterGain.connect(this.compressor);
             this.compressor.connect(this.ctx.destination);
         }
@@ -41,7 +53,7 @@ export class SoundEngine {
                     if (this.ctx.state === 'running') {
                         this.ctx.suspend().catch(() => {});
                     }
-                } else if (this.sfxEnabled || this.musicEnabled) {
+                } else if (!this.adMuted && !this.platformMuted && (this.sfxEnabled || this.musicEnabled)) {
                     this.ctx.resume().catch(() => {});
                 }
             });
@@ -76,8 +88,56 @@ export class SoundEngine {
         }
     }
 
+    syncAllGains() {
+        if (!this.ctx || !this.masterGain) return;
+        const now = this.ctx.currentTime;
+        const globalMuted = this.adMuted || this.platformMuted;
+        this.masterGain.gain.setValueAtTime(globalMuted ? 0 : 1, now);
+        if (this.sfxGain) {
+            this.sfxGain.gain.setValueAtTime(this.sfxEnabled ? this.sfxVolume : 0, now);
+        }
+        if (this.musicGain) {
+            this.musicGain.gain.setValueAtTime(this.musicEnabled ? this.musicVolume : 0, now);
+        }
+    }
+
+    setSfxVolume(vol) {
+        const clamped = Math.min(1, Math.max(0, Number(vol) || 0));
+        this.sfxVolume = clamped;
+        this.syncAllGains();
+        return clamped;
+    }
+
+    setMusicVolume(vol) {
+        const clamped = Math.min(1, Math.max(0, Number(vol) || 0));
+        this.musicVolume = clamped;
+        this.syncAllGains();
+        return clamped;
+    }
+
+    setAdMuted(muted) {
+        this.adMuted = Boolean(muted);
+        this.syncAllGains();
+        if (this.ctx) {
+            if (this.adMuted || this.platformMuted) {
+                if (this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
+            } else if (this.sfxEnabled || this.musicEnabled) {
+                this.ctx.resume().catch(() => {});
+            }
+        }
+    }
+
+    setPlatformMuted(muted) {
+        this.platformMuted = Boolean(muted);
+        this.syncAllGains();
+    }
+
     getOutputNode() {
-        return this.masterGain || this.ctx?.destination;
+        return this.sfxGain || this.masterGain || this.ctx?.destination;
+    }
+
+    getMusicOutputNode() {
+        return this.musicGain || this.masterGain || this.ctx?.destination;
     }
 
     resetBeat() {
@@ -254,8 +314,30 @@ export class SoundEngine {
         }
     }
 
+    playPortalWarp() {
+        this.tone('sine', 420, 1280, 0.14, 0.14);
+        this.tone('triangle', 840, 420, 0.14, 0.10, 0.02);
+    }
+
+    playBarrelBlast() {
+        this.noiseBurst(0.38, 280, 0.44, 0.65, 'lowpass');
+        this.tone('sawtooth', 98, 26, 0.36, 0.32);
+    }
+
+    playSynergyUnlock() {
+        [440, 659.25, 880, 1318.5].forEach((f, idx) => {
+            this.tone('sine', f, f * 1.02, 0.18, 0.15, idx * 0.055);
+        });
+    }
+
+    playTrialClear() {
+        [587.33, 783.99, 1174.66].forEach((f, idx) => {
+            this.tone('triangle', f, f, 0.2, 0.16, idx * 0.08);
+        });
+    }
+
     handleEvents(events) {
-        if (!this.sfxEnabled) return;
+        if (!this.sfxEnabled || this.adMuted || this.platformMuted) return;
         for (let i = 0; i < events.length; i++) {
             const ev = events[i];
             if (ev.type !== 'SFX') continue;
@@ -263,6 +345,8 @@ export class SoundEngine {
                 case 'SHOT': this.playShot(ev.weaponId, ev.isCrit); break;
                 case 'PARRY': this.playParry(ev.combo || 1); break;
                 case 'ROCKET_BLAST': this.playRocketBlast(); break;
+                case 'BARREL_BLAST': this.playBarrelBlast(); break;
+                case 'PORTAL_WARP': this.playPortalWarp(); break;
                 case 'EMP_ZAP': this.playEmpZap(); break;
                 case 'FAST_RELOAD': this.playFastReload(); break;
                 case 'RELOAD_READY': this.playReloadReady(); break;
@@ -270,6 +354,8 @@ export class SoundEngine {
                 case 'CRATE_HIT': this.playCrateHit(); break;
                 case 'POWERUP': this.playPowerup(); break;
                 case 'CARD_PICK': this.playCardPick(); break;
+                case 'SYNERGY_UNLOCK': this.playSynergyUnlock(); break;
+                case 'TRIAL_CLEAR': this.playTrialClear(); break;
                 case 'BOSS_INTRO': this.playBossIntro(); break;
                 case 'SHIELD_BREAK': this.playShieldBreak(); break;
                 case 'KILL_EXPLOSION': this.playKillExplosion(); break;
@@ -281,6 +367,7 @@ export class SoundEngine {
 
     toggleMusic() {
         this.musicEnabled = !this.musicEnabled;
+        this.syncAllGains();
         if (this.musicEnabled) {
             this.init();
             this.startMusicLoop();
@@ -297,9 +384,10 @@ export class SoundEngine {
         }
     }
 
-    scheduleBeatStep(step, noteTime, isMatchPoint, isBoss) {
-        if (!this.ctx || this.ctx.state !== 'running') return;
-        const out = this.getOutputNode();
+    scheduleBeatStep(step, noteTime, isMatchPoint, isBoss, isSuddenDeath = false) {
+        if (!this.ctx || this.ctx.state !== 'running' || this.adMuted || this.platformMuted) return;
+        const out = this.getMusicOutputNode();
+        const tense = isMatchPoint || isBoss || isSuddenDeath;
         const bassNotes = isBoss
             ? [55, 55, 69.3, 65.41, 55, 55, 82.41, 73.42]
             : [65.41, 65.41, 77.78, 73.42, 58.27, 58.27, 87.31, 77.78];
@@ -314,7 +402,7 @@ export class SoundEngine {
         osc.type = 'sawtooth';
         osc.frequency.setValueAtTime(freq, noteTime);
         filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(isMatchPoint || isBoss ? 500 : 360, noteTime);
+        filter.frequency.setValueAtTime(tense ? 540 : 360, noteTime);
         filter.frequency.exponentialRampToValueAtTime(95, noteTime + 0.16);
         gain.gain.setValueAtTime(0.062, noteTime);
         gain.gain.exponentialRampToValueAtTime(0.001, noteTime + 0.18);
@@ -355,12 +443,12 @@ export class SoundEngine {
             hat.stop(noteTime + 0.05);
         }
 
-        if (isMatchPoint || isBoss || step % 4 === 2) {
+        if (tense || step % 4 === 2) {
             const arp = this.ctx.createOscillator();
             const aGain = this.ctx.createGain();
             arp.type = 'triangle';
             arp.frequency.setValueAtTime(arpNotes[step % arpNotes.length], noteTime);
-            aGain.gain.setValueAtTime(isMatchPoint || isBoss ? 0.042 : 0.025, noteTime);
+            aGain.gain.setValueAtTime(tense ? 0.042 : 0.025, noteTime);
             aGain.gain.exponentialRampToValueAtTime(0.001, noteTime + 0.11);
             arp.connect(aGain);
             aGain.connect(out);
@@ -378,12 +466,13 @@ export class SoundEngine {
 
         const scheduler = () => {
             if (!this.musicEnabled || !this.ctx || (typeof document !== 'undefined' && document.hidden)) return;
+            if (this.adMuted || this.platformMuted) return;
             if (this.ctx.state !== 'running') {
                 this.nextNoteTime = this.ctx.currentTime + 0.05;
                 return;
             }
             const stateInfo = this.getContextState();
-            const stepSec = stateInfo.isMatchPoint ? 0.18 : 0.21;
+            const stepSec = (stateInfo.isMatchPoint || stateInfo.isSuddenDeath) ? 0.175 : 0.21;
 
             if (this.nextNoteTime < this.ctx.currentTime - 0.3) {
                 this.nextNoteTime = this.ctx.currentTime + 0.04;
@@ -392,7 +481,13 @@ export class SoundEngine {
             let scheduledCount = 0;
             while (this.nextNoteTime < this.ctx.currentTime + scheduleAheadSec && scheduledCount < 4) {
                 if (stateInfo.gameState === 'PLAYING' || stateInfo.gameState === 'ROUND_OVER') {
-                    this.scheduleBeatStep(this.beatStep, this.nextNoteTime, stateInfo.isMatchPoint, stateInfo.isBoss);
+                    this.scheduleBeatStep(
+                        this.beatStep,
+                        this.nextNoteTime,
+                        stateInfo.isMatchPoint,
+                        stateInfo.isBoss,
+                        stateInfo.isSuddenDeath
+                    );
                     this.beatStep++;
                 }
                 this.nextNoteTime += stepSec;

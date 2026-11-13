@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FIXED_DT_MS, WEAPON_KEYS, WEAPONS } from '../../src/core/constants.mjs';
-import { Bullet } from '../../src/core/entities.mjs';
+import { CARD_SYNERGIES, FIXED_DT_MS, WEAPON_KEYS, WEAPONS } from '../../src/core/constants.mjs';
+import { Bullet, applyCardsToMods, getActiveSynergies } from '../../src/core/entities.mjs';
 import { drawRandomCards } from '../../src/core/ai.mjs';
 import { GameSimulation } from '../../src/core/simulation.mjs';
 
@@ -345,4 +345,161 @@ test('SURVIVAL mode advances waves, spawns boss at wave 5, and tracks lives to G
     assert.equal(sim.gameState, 'GAMEOVER');
     assert.equal(sim.careerStats.bestSurvivalWave >= 5, true);
     assert.equal(sim.achievements.includes('SURVIVAL_5'), true);
+});
+
+test('REACTOR moving piston animates and BARREL blast unlocks BARREL_CHAIN achievement', () => {
+    const sim = new GameSimulation({
+        rng: makeSeededRng(77),
+        config: { mode: 'AI', aiDifficulty: 'ROOKIE', arena: 'REACTOR', winScore: 1, ruleMode: 'CLASSIC' }
+    });
+    sim.startFromReady();
+
+    const piston = sim.arenaObstacles.find(o => o.type === 'BUMPER' && o.moveAxis === 'y');
+    const barrel = sim.arenaObstacles.find(o => o.type === 'BARREL');
+    assert.ok(piston, 'REACTOR must spawn a moving vertical piston bumper');
+    assert.ok(barrel, 'REACTOR must spawn explosive barrels');
+
+    const startY = piston.y;
+    for (let i = 0; i < 12; i++) sim.stepFixed(FIXED_DT_MS);
+    assert.notEqual(piston.y, startY, 'Moving bumper must oscillate over fixed steps');
+
+    // Place redGun next to barrel and detonate barrel with blue bullet
+    sim.consumeEvents();
+    sim.redGun.spawnProtectTimer = 0;
+    sim.redGun.hasShield = false;
+    sim.redGun.x = barrel.x + barrel.w + 18;
+    sim.redGun.y = barrel.y;
+
+    const shot = new Bullet(barrel.x + 12, barrel.y + 12, 16, 0, true, WEAPONS.PISTOL);
+    shot.prevX = barrel.x - 16;
+    shot.prevY = shot.y;
+    sim.bullets.push(shot);
+    sim.checkCollisions();
+
+    const evs = sim.consumeEvents();
+    assert.equal(evs.some(e => e.type === 'SFX' && e.name === 'BARREL_BLAST'), true);
+    assert.equal(sim.redGun.alive, false, 'Barrel blast kills nearby target');
+    assert.equal(sim.matchStats.barrelKillByBlue, true);
+
+    for (let i = 0; i < 80; i++) sim.stepFixed(FIXED_DT_MS);
+    assert.equal(sim.gameState, 'GAMEOVER');
+    assert.equal(sim.achievements.includes('BARREL_CHAIN'), true);
+});
+
+test('PORTAL_LAB teleports bullets between linked portals without infinite loop', () => {
+    const sim = new GameSimulation({
+        rng: makeSeededRng(101),
+        config: { mode: 'PVP', arena: 'PORTAL_LAB', ruleMode: 'CLASSIC' }
+    });
+    sim.startFromReady();
+    const portals = sim.arenaObstacles.filter(o => o.type === 'PORTAL');
+    assert.equal(portals.length, 2, 'PORTAL_LAB must create 2 linked portals');
+
+    const entry = portals[0];
+    const exit = portals[1];
+    const b = new Bullet(entry.x + 8, entry.y + entry.h / 2 - 4, 18, 0, true, WEAPONS.PISTOL);
+    b.prevX = entry.x - 18;
+    b.prevY = b.y;
+    sim.bullets.push(b);
+    sim.checkCollisions();
+
+    const evs = sim.consumeEvents();
+    assert.equal(evs.some(e => e.type === 'SFX' && e.name === 'PORTAL_WARP'), true);
+    assert.ok(b.portalCooldown > 0, 'Portal sets cooldown to block immediate re-entry');
+    assert.equal(b.bouncedCount >= 1, true, 'Portal warp counts as tricky/ricochet shot');
+    assert.ok(Math.abs((b.y + b.h / 2) - (exit.y + exit.h / 2)) < 48, 'Bullet exits near linked portal');
+
+    const warpedY = b.y;
+    sim.checkCollisions();
+    assert.equal(b.y, warpedY, 'Immediate next checkCollisions must not warp back');
+});
+
+test('new Overdrive cards and CARD_SYNERGIES apply Growth, Reversal, Homing, and Vampiric Shield', () => {
+    const syns = getActiveSynergies(['RICOCHET_PLUS', 'GROWTH_SHOT', 'TURBO_CHAMBER', 'VAMPIRIC_SHIELD']);
+    assert.equal(syns.some(s => s.id === 'SYN_PINBALL'), true);
+    assert.equal(syns.some(s => s.id === 'SYN_IMMORTAL_DUELIST'), true);
+    assert.equal(CARD_SYNERGIES.length, 4);
+
+    const mods = applyCardsToMods(['RICOCHET_PLUS', 'GROWTH_SHOT', 'VAMPIRIC_SHIELD', 'REVERSAL_ROUND', 'HOMING_ARC']);
+    assert.equal(mods.pinballBounceShockwave, true);
+    assert.equal(mods.vampiricShield, true);
+    assert.equal(mods.reversalRound, true);
+    assert.ok(mods.homingStrength > 0);
+    assert.ok(mods.growthPerFrame > 0);
+
+    // Growth Shot & Reversal Round bullet update
+    const b = new Bullet(500, 300, 14, 0, true, WEAPONS.PISTOL, {
+        growthPerFrame: 0.02,
+        reversalRound: true
+    });
+    const initW = b.w;
+    const dummyTarget = { alive: true, x: 420, y: 300, w: 56, h: 28 };
+    const bounds = { left: 64, right: 1216, top: 82, bottom: 646 };
+    let sawBoomerang = false;
+    for (let f = 0; f < 32; f++) {
+        const evs = b.update(1, bounds, dummyTarget);
+        if (evs.some(e => e.type === 'BOOMERANG')) sawBoomerang = true;
+    }
+    assert.ok(b.w > initW, 'Growth shot increases bullet size over flight');
+    assert.equal(sawBoomerang, true, 'Reversal round triggers BOOMERANG event past target');
+    assert.ok(b.vx < 0, 'Boomerang flips bullet back toward target');
+});
+
+test('TRIALS enforces Stage 2 ricochet kill rule and unlocks TRIALS_MASTER after Stage 8', () => {
+    const sim = new GameSimulation({
+        rng: makeSeededRng(33),
+        config: { mode: 'TRIALS', ruleMode: 'CARDS' }
+    });
+    sim.restartMatch(true, { keepTrialStage: true, trialIndex: 1 }); // Stage 2
+    assert.equal(sim.getEffectiveArena(), 'FOUNDRY');
+    assert.equal(sim.getCurrentTrial().requireRicochetKill, true);
+
+    sim.redGun.spawnProtectTimer = 0;
+    sim.redGun.hasShield = false;
+
+    // Direct non-bounced shot must be rejected in Stage 2
+    const direct = new Bullet(sim.redGun.x + 10, sim.redGun.y + 8, 18, 0, true, WEAPONS.MAGNUM);
+    direct.prevX = sim.redGun.x - 16;
+    direct.prevY = direct.y;
+    sim.bullets.push(direct);
+    sim.checkCollisions();
+    assert.equal(sim.redGun.alive, true, 'Direct non-bounced shot cannot score in Trial 2');
+    assert.equal(sim.consumeEvents().some(e => e.type === 'CALLOUT' && e.text === 'SEKTİRME ŞART!'), true);
+
+    // Ricochet shot succeeds
+    const bounced = new Bullet(sim.redGun.x + 10, sim.redGun.y + 8, 18, 0, true, WEAPONS.MAGNUM);
+    bounced.bouncedCount = 1;
+    bounced.prevX = sim.redGun.x - 16;
+    bounced.prevY = bounced.y;
+    sim.bullets.push(bounced);
+    sim.checkCollisions();
+    assert.equal(sim.redGun.alive, false);
+    assert.equal(sim.blueScore, 1);
+
+    // Verify all 8 completed trials unlock TRIALS_MASTER
+    sim.careerStats.completedTrials = [1, 2, 3, 4, 5, 6, 7];
+    sim.restartMatch(true, { keepTrialStage: true, trialIndex: 7 });
+    sim.blueScore = sim.getEffectiveWinScore();
+    sim.finishMatch();
+    assert.equal(sim.careerStats.completedTrials.length, 8);
+    assert.equal(sim.lastMatchSummary.completedAllTrials, true);
+    assert.equal(sim.achievements.includes('TRIALS_MASTER'), true);
+});
+
+test('TRAINING sandbox switches weapons/cards live and preserves careerStats cleanly', () => {
+    const sim = new GameSimulation({
+        rng: makeSeededRng(44),
+        config: { mode: 'TRAINING', arena: 'CYBER' }
+    });
+    sim.startFromReady();
+    assert.equal(sim.setTrainingWeapon('RAILGUN'), true);
+    assert.equal(sim.blueGun.weapon.id, 'RAILGUN');
+    assert.equal(sim.addTrainingCard('BLAST_CORE'), true);
+    assert.equal(sim.blueGun.cards.includes('BLAST_CORE'), true);
+
+    sim.redGun.spawnProtectTimer = 0;
+    sim.damageOrKillGun(sim.redGun, true, 'TAM İSABET!', 5, false, 'RAILGUN');
+    for (let i = 0; i < 60; i++) sim.stepFixed(FIXED_DT_MS);
+    assert.equal(sim.gameState, 'PLAYING', 'TRAINING automatically respawns dummy without GAMEOVER');
+    assert.equal(sim.careerStats.matches, 0, 'TRAINING must never pollute career match count');
 });

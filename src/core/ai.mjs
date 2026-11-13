@@ -84,17 +84,18 @@ export function decideAiAction({
         const targetCy = target.y + target.h / 2;
         const distToTarget = Math.hypot(targetCx - pose.tipX, targetCy - pose.tipY);
 
-        // Rocket self-splash guard: avoid shooting straight into a very close bumper/crate
+        // Rocket self-splash guard: avoid shooting straight into a close bumper, crate, or barrel
         const rayHit = raycastArena(pose.tipX, pose.tipY, pose.dirX, pose.dirY, distToTarget, bounds, arenaObstacles);
-        if (gun.weapon.blastRadius > 0 && rayHit.hitType !== 'NONE') {
+        if (gun.weapon.blastRadius > 0 && rayHit.hitType !== 'NONE' && rayHit.hitType !== 'PORTAL') {
             const hitDist = Math.hypot(rayHit.x - pose.tipX, rayHit.y - pose.tipY);
             if (hitDist < 95) return false;
         }
 
         const blockedByBumper = rayHit.hitType === 'BUMPER';
         const blockedByCrate = rayHit.hitType === 'CRATE' && !gun.weapon.pierceCrates && !gun.mods.pierceCrates && rng() < 0.65;
+        const barrelChance = rayHit.hitType === 'BARREL' && distToTarget > 140;
 
-        if (!blockedByBumper && !blockedByCrate) {
+        if (!blockedByBumper && !blockedByCrate && (rayHit.hitType !== 'BARREL' || barrelChance)) {
             const spd = gun.weapon.bulletSpeed * gun.mods.bulletSpeedMult;
             const vxBullet = Math.max(4, Math.abs(pose.dirX * spd));
             const dx = Math.abs(targetCx - pose.tipX);
@@ -133,11 +134,15 @@ export function decideAiAction({
 const CARD_PRIORITY = [
     'AEGIS_CORE',
     'BLAST_CORE',
+    'VAMPIRIC_SHIELD',
     'SPLIT_BARREL',
+    'HOMING_ARC',
     'OPTIC_LOCK',
     'TURBO_CHAMBER',
     'FAST_HANDS',
+    'REVERSAL_ROUND',
     'RICOCHET_PLUS',
+    'GROWTH_SHOT',
     'HEAVY_CALIBER',
     'SHIELD_PIERCE',
     'DRUM_MAG',
@@ -145,7 +150,16 @@ const CARD_PRIORITY = [
     'FEATHER_FRAME'
 ];
 
-const UNIQUE_CARD_IDS = new Set(['AEGIS_CORE', 'OPTIC_LOCK', 'SHIELD_PIERCE', 'BLAST_CORE', 'FAST_HANDS']);
+const UNIQUE_CARD_IDS = new Set([
+    'AEGIS_CORE',
+    'OPTIC_LOCK',
+    'SHIELD_PIERCE',
+    'BLAST_CORE',
+    'FAST_HANDS',
+    'VAMPIRIC_SHIELD',
+    'REVERSAL_ROUND',
+    'HOMING_ARC'
+]);
 
 export function pickAiCard(cards, existingCards = []) {
     if (!cards || cards.length === 0) return null;
