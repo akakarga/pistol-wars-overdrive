@@ -21,11 +21,11 @@ Tek başına çevrimdışı (`file://`) çalışabilen tek [index.html](file:///
 - **4 Hızlı Parti Önayar (`CUSTOM_PRESETS`):** *KAOS PARTİ*, *TEK MERMİ*, *SIFIR YERÇEKİMİ* ve *PRO TAKTİK* tek tık kurulumları.
 
 ### 8 İmza Silah, 16 Kart & 4 Sinerji
-- **8 Silah:** **VIPER .45** • **HELLFIRE ÇİFTE** • **VOLT-X RAILGUN** • **VECTOR SMG** • **SEKMELİ MAGNUM** • **HYDRA ROKET** • **APEX ÜÇLÜ** • **TESLA ŞOK**.
-- **16 Overdrive Kartı:** İlk 12 çekirdek karta ek olarak **Güdümlü Ark** (`HOMING_ARC`), **Vampir Kalkan** (`VAMPIRIC_SHIELD`), **Bumerang Mermi** (`REVERSAL_ROUND`) ve **Büyüyen Atış** (`GROWTH_SHOT`).
-- **4 Kart Sinerjisi (`CARD_SYNERGIES`):** İki uyumlu kart toplandığında tetiklenen ek bonuslar (*Kaotik Kasırga*, *Sekme Ağı*, *İstikrarlı Dev*, *Ölümsüz Düellocu*).
-- **5 Arena Mutatörü:** `NORMAL`, `DÜŞÜK G`, `TEK MERMİ`, `KAOS SEKME`, `HIZLI ALAN`.
-- **6 Arena & Dinamik Mekanikler:** `SİBER`, `DÖKÜM`, `UZAY`, `KANYON`, `ASANSÖR` (`REACTOR`: hareketli piston + zincirleme patlayan TNT varilleri) ve `GEÇİT` (`PORTAL_LAB`: çift yönlü ışınlanma geçitleri + kasa siperi).
+- **8 Silah + Silah Merdiveni (`LADDER`):** **VIPER .45** • **HELLFIRE ÇİFTE** • **VOLT-X RAILGUN** • **VECTOR SMG** • **SEKMELİ MAGNUM** • **HYDRA ROKET** • **APEX ÜÇLÜ** • **TESLA ŞOK** (Dinamik, Eşit, Tek Silah veya Silah Merdiveni moduyla).
+- **16 Overdrive Kartı & Kart Yenileme:** İlk 12 çekirdek karta ek olarak **Güdümlü Ark** (`HOMING_ARC`), **Vampir Kalkan** (`VAMPIRIC_SHIELD`), **Bumerang Mermi** (`REVERSAL_ROUND`) ve **Büyüyen Atış** (`GROWTH_SHOT`) + taslak başına `1` ücretsiz yenileme (`KART YENİLE`).
+- **4 Kart Sinerjisi & 7 Maç Rozeti:** İki uyumlu kart toplandığında tetiklenen sinerjiler (*Kaotik Kasırga*, *Sekme Ağı*, *İstikrarlı Dev*, *Ölümsüz Düellocu*), maç sonu performans rozetleri (`Kusursuz`, `Parry Ustası`, `Sekme Ası` vb.) ve `PVP`/`P2P` oturum set skoru.
+- **6 Arena Mutatörü:** `NORMAL`, `DÜŞÜK G`, `TEK MERMİ`, `KAOS SEKME`, `HIZLI ALAN` ve raund başı dinamik değişen `KURAL RULETİ` (`CHAOS_ROULETTE`).
+- **7 Arena & Dinamik Mekanikler:** `SİBER`, `DÖKÜM`, `UZAY`, `KANYON`, `ASANSÖR` (`REACTOR`: hareketli piston + zincirleme patlayan TNT varilleri), `GEÇİT` (`PORTAL_LAB`: çift yönlü ışınlanma geçitleri + kasa siperi) ve `TÜRBİN` (`SLIPSTREAM`: çift dikey hava akımı + kayar merkez bariyeri).
 
 ### Ses, Erişilebilirlik, Killcam, Atölye & Portal Paketleme
 - **Web Audio Synth Engine:** Master `DynamicsCompressorNode`, bağımsız **SFX** ve **Müzik/Ritim** ses düzeyi kaydırıcıları, yeni arena/sinerji efektleri (`PORTAL_WARP`, `BARREL_BLAST`, `SYNERGY_UNLOCK`, `TRIAL_CLEAR`), iOS Safari sessiz-tampon kilit açma ve reklam/platform sessize alma desteği.
@@ -39,8 +39,8 @@ Tek başına çevrimdışı (`file://`) çalışabilen tek [index.html](file:///
 
 | Eylem | Klavye / Fare | Dokunmatik | Gamepad |
 | :--- | :--- | :--- | :--- |
-| **P1 Ateş / Başlat** | `Space`, `W`, `A`, `D`, Sol Tık | Tek kişide tüm arena / 2P'de sol ekran | `A` / `X` / `RB` / `RT` |
-| **P2 Ateş (2P Mod)** | `↑`, `Enter`, `NumpadEnter`, Sağ Tık | 2P'de sağ ekran | 2. Bağlı Gamepad |
+| **P1 Ateş / Başlat** | `Space`, `W`, `A`, `D` *(veya önayar)*, Sol Tık | Tek kişide tüm arena / 2P'de sol ekran | `A` / `X` / `RB` / `RT` |
+| **P2 Ateş (2P Mod)** | `↑`, `Enter`, `L`, `O`, `P` *(anti-ghosting önayarı)*, Sağ Tık | 2P'de sağ ekran | 2. Bağlı Gamepad |
 | **Kart Seçimi** | `1`, `2`, `3` | Kart butonuna dokunma | D-Pad Sol / Yukarı / Sağ |
 | **Menü / Duraklat** | `Esc` | Üst HUD `AYARLAR` | `Start` (`Menu`) / `B` |
 

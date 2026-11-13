@@ -575,3 +575,127 @@ def test_dist_web_pwa_manifest_and_service_worker():
         finally:
             httpd.shutdown()
 
+
+def test_simultaneous_2p_space_arrowup_and_faz10_features(game_server):
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        context = browser.new_context(viewport={"width": 1280, "height": 720})
+        page = context.new_page()
+        errors, failed = attach_error_collectors(page)
+
+        page.goto(game_server, wait_until="networkidle")
+        page.wait_for_selector("#hud")
+
+        # 1. Start 2P PVP with PISTOL (6-round mag) and test simultaneous Space + ArrowUp from READY
+        page.locator("#btnMenu").click()
+        page.wait_for_selector("#menuModal:not(.hidden)")
+        page.locator('#modeSelect button[data-val="PVP"]').click()
+        page.locator('#weaponSelect button[data-val="PISTOL"]').click()
+        page.locator("#btnStartMatch").click()
+        page.locator("#menuModal").wait_for(state="hidden")
+
+        assert "6/6" in page.locator("#blueBuffText").inner_text()
+        assert "6/6" in page.locator("#redBuffText").inner_text()
+
+        # Hold Space and ArrowUp simultaneously from READY state -> BOTH P1 and P2 must fire!
+        page.keyboard.down("Space")
+        page.keyboard.down("ArrowUp")
+        page.wait_for_timeout(160)
+        page.keyboard.up("ArrowUp")
+        page.keyboard.up("Space")
+        page.wait_for_timeout(80)
+
+        p1_after_ready = page.locator("#blueBuffText").inner_text()
+        p2_after_ready = page.locator("#redBuffText").inner_text()
+        assert "5/6" in p1_after_ready, f"Expected P1 to fire on Space+ArrowUp, got {p1_after_ready}"
+        assert "5/6" in p2_after_ready, f"Expected P2 to fire on Space+ArrowUp, got {p2_after_ready}"
+
+        # 2. Click #btnSfx mid-match (previously trapped Space focus!), then fire Space+ArrowUp again
+        sfx_before = page.locator("#sfxLabel").inner_text()
+        page.locator("#btnSfx").click()
+        assert page.locator("#sfxLabel").inner_text() != sfx_before
+        page.wait_for_timeout(240)
+
+        page.keyboard.down("Space")
+        page.keyboard.down("ArrowUp")
+        page.wait_for_timeout(140)
+        page.keyboard.up("ArrowUp")
+        page.keyboard.up("Space")
+        page.wait_for_timeout(80)
+
+        assert "4/6" in page.locator("#blueBuffText").inner_text(), "P1 shot failed after #btnSfx click (focus trap)"
+        assert "4/6" in page.locator("#redBuffText").inner_text(), "P2 shot failed after #btnSfx click"
+        assert page.locator("#sfxLabel").inner_text() != sfx_before, "Space must not re-toggle #btnSfx"
+
+        # 3. Verify Training <select> does not trap Space after selection
+        page.locator("#btnMenu").click()
+        page.wait_for_selector("#menuModal:not(.hidden)")
+        page.locator('#modeSelect button[data-val="TRAINING"]').click()
+        page.locator("#btnStartMatch").click()
+        page.locator("#menuModal").wait_for(state="hidden")
+        page.wait_for_selector("#trainingBar:not(.hidden)")
+
+        page.locator("#trainingCardSelect").select_option(index=1)
+        page.locator("#btnTrainingAddCard").click()
+        before_tr_ammo = page.locator("#blueBuffText").inner_text()
+        page.keyboard.press("Space")
+        page.wait_for_timeout(140)
+        assert page.locator("#blueBuffText").inner_text() != before_tr_ammo, "Training select/button trapped Space"
+
+        # 4. Select SLIPSTREAM + CHAOS_ROULETTE + LADDER + WIDE_AL preset and run live 2P Key Test
+        page.locator("#btnMenu").click()
+        page.wait_for_selector("#menuModal:not(.hidden)")
+        page.locator('#modeSelect button[data-val="PVP"]').click()
+        page.locator('#mutatorSelect button[data-val="CHAOS_ROULETTE"]').click()
+        page.locator('#weaponSelect button[data-val="LADDER"]').click()
+        page.locator('#arenaSelect button[data-val="SLIPSTREAM"]').click()
+        page.locator('#keyPresetSelect button[data-val="WIDE_AL"]').click()
+
+        page.keyboard.down("KeyA")
+        page.keyboard.down("KeyL")
+        page.wait_for_timeout(100)
+        badge_cls = page.locator("#keyTestBadge").get_attribute("class") or ""
+        assert "both-ok" in badge_cls, f"Expected keyTestBadge .both-ok on KeyA+KeyL, got {badge_cls}"
+        page.keyboard.up("KeyL")
+        page.keyboard.up("KeyA")
+
+        if SCREENSHOT_DIR:
+            os.makedirs(SCREENSHOT_DIR, exist_ok=True)
+            page.screenshot(path=os.path.join(SCREENSHOT_DIR, "e2e_faz10_menu_presets.png"))
+
+        # Check EN volume formatting (suffix % in EN vs prefix % in TR)
+        page.locator('#langToggleGroup button[data-lang="en"]').click()
+        page.locator("#tabBtnWorkshop").click()
+        page.locator("#sfxVolumeSlider").evaluate(
+            "el => { el.value = '45'; el.dispatchEvent(new Event('input', { bubbles: true })); }"
+        )
+        assert page.locator("#sfxVolumeVal").inner_text() == "45%"
+
+        page.locator("#tabBtnMatch").click()
+        page.locator("#btnStartMatch").click()
+        page.locator("#menuModal").wait_for(state="hidden")
+        page.wait_for_timeout(180)
+
+        assert page.locator("#p1KeyPill").inner_text().strip() == "A / SPACE"
+        assert page.locator("#p2KeyPill").inner_text().strip() == "L / ↑"
+
+        # Verify WIDE_AL simultaneous A + L fires both players on SLIPSTREAM
+        before_slip_p1 = page.locator("#blueBuffText").inner_text()
+        before_slip_p2 = page.locator("#redBuffText").inner_text()
+        page.keyboard.down("KeyA")
+        page.keyboard.down("KeyL")
+        page.wait_for_timeout(150)
+        page.keyboard.up("KeyL")
+        page.keyboard.up("KeyA")
+        page.wait_for_timeout(80)
+        assert page.locator("#blueBuffText").inner_text() != before_slip_p1, "KeyA failed to fire P1 under WIDE_AL"
+        assert page.locator("#redBuffText").inner_text() != before_slip_p2, "KeyL failed to fire P2 under WIDE_AL"
+
+        if SCREENSHOT_DIR:
+            page.screenshot(path=os.path.join(SCREENSHOT_DIR, "e2e_faz10_slipstream.png"))
+
+        assert errors == [], f"Faz 10 Console/Page errors: {errors}"
+        assert failed == [], f"Faz 10 Failed requests: {failed}"
+        browser.close()
+
+

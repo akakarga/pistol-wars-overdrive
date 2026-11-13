@@ -1,6 +1,20 @@
 import { ARENA_BOTTOM, OVERDRIVE_CARDS } from './constants.mjs';
 import { raycastArena } from './geometry.mjs';
 
+export function inferAiPersonality({ arena = 'CYBER', mutatorId = 'NONE', weaponId = 'PISTOL', blueScore = 0, redScore = 0 } = {}) {
+    if (redScore + 1 < blueScore) return 'AGGRESSOR';
+    if (arena === 'FOUNDRY' || arena === 'PORTAL_LAB' || arena === 'SLIPSTREAM' || weaponId === 'MAGNUM' || mutatorId === 'CHAOS_BOUNCE') {
+        return 'TRICKSHOT';
+    }
+    if (arena === 'ORBITAL' || weaponId === 'RAILGUN' || weaponId === 'SHOCK') {
+        return 'SNIPER';
+    }
+    if (arena === 'REACTOR' || arena === 'CANYON' || weaponId === 'SHOTGUN' || weaponId === 'SMG') {
+        return 'AGGRESSOR';
+    }
+    return 'BALANCED';
+}
+
 export function decideAiAction({
     gun,
     target,
@@ -13,16 +27,18 @@ export function decideAiAction({
     difficulty,
     mutatorId,
     roundElapsedMs = 9999,
+    personality = 'BALANCED',
     rng = Math.random
 }) {
     if (!gun.alive || gun.isBlue) return false;
 
     if (gun.isReloading) {
         const dangerNearFloor = gun.y > ARENA_BOTTOM - 95;
+        const fastThreshold = personality === 'AGGRESSOR' ? 0.72 : 0.55;
         const allowFastReload =
             difficulty === 'BOSS' ||
             difficulty === 'GOD' ||
-            (difficulty === 'SMART' && dangerNearFloor && rng() < 0.55);
+            (difficulty === 'SMART' && dangerNearFloor && rng() < fastThreshold);
         if (!allowFastReload) return false;
     }
 
@@ -68,11 +84,12 @@ export function decideAiAction({
 
     // 3. Supply crate interception
     const pose = gun.getBarrelPose();
+    const crateTolerance = personality === 'AGGRESSOR' ? 56 : 42;
     for (let i = 0; i < supplyCrates.length; i++) {
         const crate = supplyCrates[i];
         if (!crate.active) continue;
         const facingCrate = (gun.facing === 1 && crate.x > gun.x) || (gun.facing === -1 && crate.x < gun.x);
-        if (facingCrate && Math.abs(pose.tipY - (crate.y + crate.h / 2)) < 42) {
+        if (facingCrate && Math.abs(pose.tipY - (crate.y + crate.h / 2)) < crateTolerance) {
             return true;
         }
     }
@@ -122,10 +139,11 @@ export function decideAiAction({
             const vxBullet = Math.max(4, Math.abs(pose.dirX * spd));
             const dx = Math.abs(targetCx - pose.tipX);
             const travelFrames = dx / vxBullet;
-            const leadFactor =
+            const baseLead =
                 difficulty === 'BOSS' ? 0.97 :
                 difficulty === 'GOD' ? 0.94 :
                 difficulty === 'SMART' ? 0.68 : 0.12;
+            const leadFactor = (personality === 'SNIPER' && difficulty === 'SMART') ? Math.max(baseLead, 0.88) : baseLead;
             const targetG = gravity * target.mods.gravityMult;
             const predictedTargetY = targetCy + (target.vy * travelFrames + 0.5 * targetG * travelFrames * travelFrames) * leadFactor;
             const predictedBulletY = pose.tipY + pose.dirY * spd * travelFrames;
@@ -137,11 +155,24 @@ export function decideAiAction({
             if (Math.abs(predictedBulletY - predictedTargetY) < aimTolerance) {
                 return true;
             }
+        } else if (personality === 'TRICKSHOT' && (difficulty === 'SMART' || difficulty === 'GOD' || difficulty === 'BOSS')) {
+            const totalBounces = (gun.weapon.bounces || 0) + gun.mods.bonusBounces + (mutatorId === 'CHAOS_BOUNCE' ? 2 : 0);
+            if (totalBounces > 0 && Math.abs(pose.dirX) > 0.25 && Math.abs(pose.dirY) > 0.14) {
+                const slope = pose.dirY / Math.abs(pose.dirX);
+                const rawY = pose.tipY + slope * Math.abs(targetCx - pose.tipX);
+                const bouncedY = rawY < bounds.top
+                    ? bounds.top + (bounds.top - rawY)
+                    : (rawY > bounds.bottom ? bounds.bottom - (rawY - bounds.bottom) : rawY);
+                if (bouncedY !== rawY && Math.abs(bouncedY - targetCy) < 52) {
+                    return true;
+                }
+            }
         }
     }
 
     // 5. Climbing & controlled turnaround (avoid wasting final low-ammo rounds while facing away)
-    if (target.y < gun.y - 110 && rng() < (difficulty === 'BOSS' || difficulty === 'GOD' ? 0.22 : 0.1)) {
+    const climbHeight = personality === 'SNIPER' ? 60 : 110;
+    if (target.y < gun.y - climbHeight && rng() < (difficulty === 'BOSS' || difficulty === 'GOD' ? 0.22 : 0.1)) {
         return true;
     }
 
@@ -189,9 +220,17 @@ const UNIQUE_CARD_IDS = new Set([
     'HOMING_ARC'
 ]);
 
-export function pickAiCard(cards, existingCards = []) {
+const PERSONALITY_WEIGHTS = {
+    TRICKSHOT: { RICOCHET_PLUS: -6, HOMING_ARC: -4, GROWTH_SHOT: -3 },
+    AGGRESSOR: { TURBO_CHAMBER: -5, FAST_HANDS: -5, SPLIT_BARREL: -4, BLAST_CORE: -4 },
+    SNIPER: { OPTIC_LOCK: -6, FEATHER_FRAME: -4, SHIELD_PIERCE: -4 },
+    BALANCED: {}
+};
+
+export function pickAiCard(cards, existingCards = [], personality = 'BALANCED') {
     if (!cards || cards.length === 0) return null;
     const owned = new Set(existingCards);
+    const bonusMap = PERSONALITY_WEIGHTS[personality] || {};
     let best = cards[0];
     let bestRank = 999;
 
@@ -199,7 +238,7 @@ export function pickAiCard(cards, existingCards = []) {
         const card = cards[i];
         const duplicatePenalty = (owned.has(card.id) && UNIQUE_CARD_IDS.has(card.id)) ? 100 : 0;
         const idx = CARD_PRIORITY.indexOf(card.id);
-        const rank = (idx === -1 ? 50 : idx) + duplicatePenalty;
+        const rank = (idx === -1 ? 50 : idx) + duplicatePenalty + (bonusMap[card.id] || 0);
         if (rank < bestRank) {
             bestRank = rank;
             best = card;

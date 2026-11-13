@@ -32,6 +32,15 @@ export class SoundEngine {
             this.musicGain = this.ctx.createGain();
             this.syncAllGains();
 
+            this.shaper = this.ctx.createWaveShaper();
+            const curve = new Float32Array(256);
+            for (let i = 0; i < 256; i++) {
+                const x = (i * 2) / 255 - 1;
+                curve[i] = Math.tanh(x * 1.45) / Math.tanh(1.45);
+            }
+            this.shaper.curve = curve;
+            this.shaper.oversample = '2x';
+
             this.compressor = this.ctx.createDynamicsCompressor();
             this.compressor.threshold.setValueAtTime(-14, this.ctx.currentTime);
             this.compressor.knee.setValueAtTime(12, this.ctx.currentTime);
@@ -41,7 +50,8 @@ export class SoundEngine {
 
             this.sfxGain.connect(this.masterGain);
             this.musicGain.connect(this.masterGain);
-            this.masterGain.connect(this.compressor);
+            this.masterGain.connect(this.shaper);
+            this.shaper.connect(this.compressor);
             this.compressor.connect(this.ctx.destination);
         }
 
@@ -206,36 +216,44 @@ export class SoundEngine {
 
     playShot(weaponId, isCrit = false) {
         if (!this.sfxEnabled || !this.ctx || this.ctx.state !== 'running') return;
+        const jitter = 0.96 + Math.random() * 0.08;
         if (weaponId === 'SHOTGUN') {
-            this.noiseBurst(0.22, 950, 0.34, 0.7, 'lowpass');
-            this.tone('sawtooth', 160, 42, 0.19, 0.24);
+            this.noiseBurst(0.22, 950 * jitter, 0.34, 0.7, 'lowpass');
+            this.tone('sawtooth', 160 * jitter, 42, 0.19, 0.24);
         } else if (weaponId === 'RAILGUN') {
-            this.tone('sine', 1200, 180, 0.24, 0.22);
-            this.tone('sawtooth', 320, 680, 0.16, 0.14);
+            this.tone('sine', 1200 * jitter, 180, 0.24, 0.22);
+            this.tone('sawtooth', 320 * jitter, 680, 0.16, 0.14);
             this.noiseBurst(0.09, 3200, 0.16, 1.5);
         } else if (weaponId === 'SMG') {
-            this.noiseBurst(0.06, 2100, 0.14, 1.2);
-            this.tone('square', 280, 90, 0.055, 0.12);
+            this.noiseBurst(0.06, 2100 * jitter, 0.14, 1.2);
+            this.tone('square', 280 * jitter, 90, 0.055, 0.12);
         } else if (weaponId === 'MAGNUM') {
-            this.noiseBurst(0.16, 1400, 0.28, 0.9);
-            this.tone('triangle', 260, 52, 0.17, 0.26);
+            this.noiseBurst(0.16, 1400 * jitter, 0.28, 0.9);
+            this.tone('triangle', 260 * jitter, 52, 0.17, 0.26);
         } else if (weaponId === 'ROCKET') {
             this.noiseBurst(0.24, 620, 0.24, 0.8, 'lowpass');
-            this.tone('sawtooth', 140, 58, 0.25, 0.22);
+            this.tone('sawtooth', 140 * jitter, 58, 0.25, 0.22);
         } else if (weaponId === 'BURST') {
-            this.noiseBurst(0.05, 2500, 0.16, 1.4);
-            this.tone('triangle', 420, 125, 0.065, 0.16);
+            this.noiseBurst(0.05, 2500 * jitter, 0.16, 1.4);
+            this.tone('triangle', 420 * jitter, 125, 0.065, 0.16);
         } else if (weaponId === 'SHOCK') {
-            this.tone('sawtooth', 780, 290, 0.14, 0.18);
-            this.tone('sine', 1120, 440, 0.16, 0.14, 0.02);
+            this.tone('sawtooth', 780 * jitter, 290, 0.14, 0.18);
+            this.tone('sine', 1120 * jitter, 440, 0.16, 0.14, 0.02);
             this.noiseBurst(0.08, 3600, 0.12, 2.2);
         } else {
-            this.noiseBurst(0.09, 1700, 0.20, 1.1);
-            this.tone('triangle', 320, 75, 0.11, 0.19);
+            this.noiseBurst(0.09, 1700 * jitter, 0.20, 1.1);
+            this.tone('triangle', 320 * jitter, 75, 0.11, 0.19);
         }
+        this.tone('square', 1480 * jitter, 480, 0.025, 0.045);
         if (isCrit) {
             this.tone('sine', 880, 1420, 0.12, 0.12, 0.01);
         }
+    }
+
+    playDryFire() {
+        if (!this.sfxEnabled || !this.ctx || this.ctx.state !== 'running') return;
+        this.tone('triangle', 1450, 420, 0.03, 0.075);
+        this.noiseBurst(0.025, 2800, 0.055, 2.2);
     }
 
     playParry(combo = 1) {
@@ -244,6 +262,9 @@ export class SoundEngine {
         const baseFreq = pentatonic[Math.min(pentatonic.length - 1, Math.max(0, combo - 1))];
         this.tone('sine', baseFreq, baseFreq * 1.5, 0.14, 0.2);
         this.tone('triangle', baseFreq * 1.5, baseFreq * 2.0, 0.12, 0.14, 0.015);
+        if (combo >= 2) {
+            this.tone('sine', baseFreq * 2.0, baseFreq * 2.5, 0.11, 0.09, 0.03);
+        }
         this.noiseBurst(0.04, 4200, 0.12, 2.0);
     }
 
@@ -350,6 +371,7 @@ export class SoundEngine {
                 case 'EMP_ZAP': this.playEmpZap(); break;
                 case 'FAST_RELOAD': this.playFastReload(); break;
                 case 'RELOAD_READY': this.playReloadReady(); break;
+                case 'DRY_FIRE': this.playDryFire(); break;
                 case 'RICOCHET': this.playRicochet(); break;
                 case 'CRATE_HIT': this.playCrateHit(); break;
                 case 'POWERUP': this.playPowerup(); break;
@@ -427,14 +449,14 @@ export class SoundEngine {
         }
 
         const nBuf = this.getNoiseBuffer();
-        if (nBuf && step % 2 === 1) {
+        if (nBuf && (step % 2 === 1 || isSuddenDeath)) {
             const hat = this.ctx.createBufferSource();
             hat.buffer = nBuf;
             const hp = this.ctx.createBiquadFilter();
             hp.type = 'highpass';
-            hp.frequency.setValueAtTime(6200, noteTime);
+            hp.frequency.setValueAtTime(isSuddenDeath && step % 2 === 0 ? 7800 : 6200, noteTime);
             const hGain = this.ctx.createGain();
-            hGain.gain.setValueAtTime(0.03, noteTime);
+            hGain.gain.setValueAtTime(isSuddenDeath ? 0.036 : 0.03, noteTime);
             hGain.gain.exponentialRampToValueAtTime(0.001, noteTime + 0.045);
             hat.connect(hp);
             hp.connect(hGain);

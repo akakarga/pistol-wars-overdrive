@@ -186,6 +186,42 @@ export function createArenaLayout(arenaId) {
                 color: '#d97706'
             }
         );
+    } else if (arenaId === 'SLIPSTREAM') {
+        obstacles.push(
+            {
+                cxFrac: 0.5,
+                yFrac: 0.42,
+                w: 58,
+                h: 92,
+                type: 'BUMPER',
+                hp: 9999,
+                color: '#38bdf8',
+                moveAxis: 'x',
+                moveAmp: 155,
+                moveSpeed: 0.026,
+                phase: 0
+            },
+            {
+                cxFrac: 0.5,
+                yFrac: 0.16,
+                w: 38,
+                h: 38,
+                type: 'CRATE',
+                hp: 2,
+                maxHp: 2,
+                color: '#d97706'
+            },
+            {
+                cxFrac: 0.5,
+                yFrac: 0.78,
+                w: 38,
+                h: 38,
+                type: 'CRATE',
+                hp: 2,
+                maxHp: 2,
+                color: '#d97706'
+            }
+        );
     }
 
     const arenaSpanY = ARENA_BOTTOM - ARENA_TOP;
@@ -198,6 +234,33 @@ export function createArenaLayout(arenaId) {
         obs.baseY = obs.y;
     }
     return obstacles;
+}
+
+export function createArenaZones(arenaId) {
+    if (arenaId !== 'SLIPSTREAM') return [];
+    const spanY = ARENA_BOTTOM - ARENA_TOP;
+    return [
+        {
+            id: 'UPDRAFT_LEFT',
+            kind: 'UPDRAFT',
+            x: Math.round(WORLD_W * 0.30 - 44),
+            y: ARENA_TOP + 28,
+            w: 88,
+            h: spanY - 56,
+            liftY: -0.105,
+            color: '#22d3ee'
+        },
+        {
+            id: 'UPDRAFT_RIGHT',
+            kind: 'UPDRAFT',
+            x: Math.round(WORLD_W * 0.70 - 44),
+            y: ARENA_TOP + 28,
+            w: 88,
+            h: spanY - 56,
+            liftY: -0.105,
+            color: '#22d3ee'
+        }
+    ];
 }
 
 export class SupplyCrate {

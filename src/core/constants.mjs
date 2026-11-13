@@ -208,6 +208,39 @@ export const WEAPONS = {
 };
 
 export const WEAPON_KEYS = Object.keys(WEAPONS);
+export const WEAPON_LADDER_ORDER = ['PISTOL', 'SMG', 'BURST', 'MAGNUM', 'SHOTGUN', 'SHOCK', 'ROCKET', 'RAILGUN'];
+export const CHAOS_ROULETTE_POOL = ['NONE', 'LOW_GRAV', 'ONE_CHAMBER', 'CHAOS_BOUNCE', 'FAST_SUDDEN'];
+
+export const CONTROL_PRESETS = {
+    DEFAULT: {
+        id: 'DEFAULT',
+        p1Hint: 'SPACE / W',
+        p2Hint: '↑ / ENTER',
+        p1Keys: ['Space', 'KeyW', 'KeyA', 'KeyD'],
+        p2Keys: ['ArrowUp', 'ArrowRight', 'Enter', 'NumpadEnter', 'KeyL', 'KeyK', 'ShiftRight']
+    },
+    WIDE_AL: {
+        id: 'WIDE_AL',
+        p1Hint: 'A / SPACE',
+        p2Hint: 'L / ↑',
+        p1Keys: ['KeyA', 'Space', 'KeyW', 'KeyD'],
+        p2Keys: ['KeyL', 'KeyK', 'ArrowUp', 'ArrowRight', 'Enter', 'NumpadEnter', 'ShiftRight']
+    },
+    LAPTOP_EO: {
+        id: 'LAPTOP_EO',
+        p1Hint: 'E / W',
+        p2Hint: 'O / ↑',
+        p1Keys: ['KeyE', 'KeyW', 'Space', 'KeyA', 'KeyD'],
+        p2Keys: ['KeyO', 'KeyP', 'ArrowUp', 'ArrowRight', 'Enter', 'NumpadEnter', 'KeyL', 'ShiftRight']
+    },
+    WIDE_QP: {
+        id: 'WIDE_QP',
+        p1Hint: 'Q / SPACE',
+        p2Hint: 'P / ↑',
+        p1Keys: ['KeyQ', 'Space', 'KeyW', 'KeyA', 'KeyD'],
+        p2Keys: ['KeyP', 'KeyO', 'ArrowUp', 'ArrowRight', 'Enter', 'NumpadEnter', 'KeyL', 'ShiftRight']
+    }
+};
 export const CRATE_POWER_WEAPONS = ['SHOTGUN', 'RAILGUN', 'SMG', 'MAGNUM', 'ROCKET', 'BURST', 'SHOCK'];
 export const CRATE_TYPES = ['WEAPON', 'SHIELD', 'LASER', 'OVERCHARGE', 'GIANT_AMMO', 'SPEED_BOOST'];
 
@@ -436,7 +469,8 @@ export const ARENAS = {
     ORBITAL: { id: 'ORBITAL', label: 'UZAY', desc: 'Düşük yerçekimi ve çift yüksek tampon.' },
     CANYON: { id: 'CANYON', label: 'KANYON', desc: 'Parçalanabilir ahşap siper sandıkları.' },
     REACTOR: { id: 'REACTOR', label: 'ASANSÖR', desc: 'Hareketli piston kalkanı ve patlayıcı variller.' },
-    PORTAL_LAB: { id: 'PORTAL_LAB', label: 'GEÇİT', desc: 'Mermileri ışınlayan çift boyut portalı.' }
+    PORTAL_LAB: { id: 'PORTAL_LAB', label: 'GEÇİT', desc: 'Mermileri ışınlayan çift boyut portalı.' },
+    SLIPSTREAM: { id: 'SLIPSTREAM', label: 'TÜRBİN', desc: 'Yatay kayan siper ve çift dikey hava akımı sütunu.' }
 };
 
 export const TRIAL_STAGES = [
@@ -544,7 +578,8 @@ export const MUTATORS = {
     LOW_GRAV: { id: 'LOW_GRAV', label: 'DÜŞÜK YERÇEKİMİ', desc: 'Tüm silahlar yavaş süzülür, hava düellosu uzar.' },
     ONE_CHAMBER: { id: 'ONE_CHAMBER', label: 'TEK MERMİ', desc: 'Her silah 1 mermili ve süper hızlı şarjörlü olur.' },
     CHAOS_BOUNCE: { id: 'CHAOS_BOUNCE', label: 'KAOS SEKMESİ', desc: 'Tüm mermiler fazladan +2 duvar sekmesi kazanır.' },
-    FAST_SUDDEN: { id: 'FAST_SUDDEN', label: 'HIZLI KAPANMA', desc: 'Duvarlar 10. saniyede kapanmaya başlar.' }
+    FAST_SUDDEN: { id: 'FAST_SUDDEN', label: 'HIZLI KAPANMA', desc: 'Duvarlar 10. saniyede kapanmaya başlar.' },
+    CHAOS_ROULETTE: { id: 'CHAOS_ROULETTE', label: 'KURAL RULETİ', desc: 'Her raund rastgele yeni bir arena mutasyonu açılır.' }
 };
 
 export const ARCADE_STAGES = [
@@ -601,7 +636,7 @@ export const ARCADE_STAGES = [
     }
 ];
 
-export const SURVIVAL_ARENAS = ['CYBER', 'CANYON', 'FOUNDRY', 'ORBITAL', 'REACTOR', 'PORTAL_LAB'];
+export const SURVIVAL_ARENAS = ['CYBER', 'CANYON', 'FOUNDRY', 'ORBITAL', 'REACTOR', 'PORTAL_LAB', 'SLIPSTREAM'];
 
 export const ACHIEVEMENTS = [
     { id: 'FIRST_WIN', title: 'İlk Zafer', desc: 'Herhangi bir tek kişilik düello maçı kazan.' },
@@ -691,8 +726,8 @@ export const DEFAULT_CONFIG = {
     mode: 'AI',             // 'AI' | 'PVP' | 'ARCADE' | 'SURVIVAL' | 'TRIALS' | 'TRAINING'
     aiDifficulty: 'SMART',  // 'ROOKIE' | 'SMART' | 'GOD'
     ruleMode: 'CARDS',      // 'CARDS' | 'CLASSIC'
-    mutator: 'NONE',        // 'NONE' | 'LOW_GRAV' | 'ONE_CHAMBER' | 'CHAOS_BOUNCE' | 'FAST_SUDDEN'
-    weaponMode: 'DYNAMIC',  // 'DYNAMIC' | 'MIRROR' | weapon key
-    arena: 'CYBER',         // 'CYBER' | 'FOUNDRY' | 'ORBITAL' | 'CANYON' | 'REACTOR' | 'PORTAL_LAB'
+    mutator: 'NONE',        // 'NONE' | 'LOW_GRAV' | 'ONE_CHAMBER' | 'CHAOS_BOUNCE' | 'FAST_SUDDEN' | 'CHAOS_ROULETTE'
+    weaponMode: 'DYNAMIC',  // 'DYNAMIC' | 'MIRROR' | 'LADDER' | weapon key
+    arena: 'CYBER',         // 'CYBER' | 'FOUNDRY' | 'ORBITAL' | 'CANYON' | 'REACTOR' | 'PORTAL_LAB' | 'SLIPSTREAM'
     winScore: 5
 };

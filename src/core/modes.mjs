@@ -155,8 +155,8 @@ export const CUSTOM_PRESETS = [
 
 export function buildDailyChallengeStages(dateKey = getLocalDateKey()) {
     const rng = createSeededPrng(`PISTOL_WARS_DAILY_${dateKey}`);
-    const arenaPool = ['CYBER', 'FOUNDRY', 'ORBITAL', 'CANYON', 'REACTOR', 'PORTAL_LAB'];
-    const mutatorPool = ['NONE', 'LOW_GRAV', 'ONE_CHAMBER', 'CHAOS_BOUNCE', 'FAST_SUDDEN'];
+    const arenaPool = ['CYBER', 'FOUNDRY', 'ORBITAL', 'CANYON', 'REACTOR', 'PORTAL_LAB', 'SLIPSTREAM'];
+    const mutatorPool = ['NONE', 'LOW_GRAV', 'ONE_CHAMBER', 'CHAOS_BOUNCE', 'FAST_SUDDEN', 'CHAOS_ROULETTE'];
     const cardPool = [
         'RICOCHET_PLUS', 'SPLIT_BARREL', 'TURBO_CHAMBER', 'HEAVY_CALIBER',
         'AEGIS_CORE', 'OPTIC_LOCK', 'HOMING_ARC', 'REVERSAL_ROUND', 'GROWTH_SHOT'

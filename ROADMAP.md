@@ -1,6 +1,6 @@
 # ROADMAP.md — PISTOL WARS: RECOIL OVERDRIVE Master Program
 
-Bu program, projeyi tek dosya prototipten doğrulanabilir testlere, yüksek oyun hissine, zengin oyun modlarına ve yayınlanabilir portal/P2P kalitesine taşımak için 9 faz halinde planlanmış ve uygulanmıştır.
+Bu program, projeyi tek dosya prototipten doğrulanabilir testlere, yüksek oyun hissine, zengin oyun modlarına ve yayınlanabilir portal/P2P kalitesine taşımak için 10 faz halinde planlanmış ve uygulanmıştır.
 
 ---
 
@@ -73,3 +73,10 @@ Bu program, projeyi tek dosya prototipten doğrulanabilir testlere, yüksek oyun
 - [x] **Çift Dil (`TR` Varsayılan + `EN`) & Erişilebilirlik ([src/core/i18n.mjs](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/src/core/i18n.mjs)):** Canlı `TR | EN` dil değiştiricisi, tam HUD/Atölye/Codex/Draft/Maç içi bildirim yerelleştirmesi, **Renk Körlüğü Yüksek Kontrast Modu** (P1 Elmas / P2 Altıgen mermi & namlu işaretçileri) ve mobilde otomatik **2P Bölünmüş Dokunmatik Rehber** (`#p2SplitGuide`)
 - [x] **Akıllı `PORTAL_LAB` Trick-Shot AI ([src/core/ai.mjs](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/src/core/ai.mjs)):** Geçit çıkış projeksiyonu üzerinden duvar arkası isabet hesaplama ve düşük cephanede yön/hiza disiplini (`rayHit.obs` düzeltmesiyle)
 - [x] **P2P Snapshot İnterpolasyonu & Canlı Relay Doğrulaması:** `queueNetworkSnapshot` + `interpolateNetworkState` (`> 160 px`, tur geçişi veya dirilmede anlık snap) ve gerçek `127.0.0.1` TCP WebSocket handshake + mesaj iletim testleri (`tests/unit/faz9_modes_i18n_relay.test.mjs`)
+
+## Faz 10 — Eşzamanlı 2P Giriş Onarımı, Türbin Arenası & Taktik Derinlik *(TAMAMLANDI)*
+
+- [x] **Eşzamanlı 2P `Space` + `↑` Giriş Hattı Onarımı:** Global capture-phase klavye yönlendirmesi, HUD/select odak tuzağını çözen otomatik `#gameCanvas` odak dönüşü, `85 ms` girdi tamponu (`queueShotInput` / `drainShotBuffers`), adil tie-break dönüşümlü tetikleme, `4` anti-ghosting tuş düzeni (`CONTROL_PRESETS`) ve canlı eşzamanlı tuş test göstergesi (`#keyTestBadge`)
+- [x] **7. Arena (`SLIPSTREAM` / `TÜRBİN`) & Silah/Mutatör Genişlemesi:** Çift yükseltici termal hava akımı bölgesi (`UPDRAFT`), merkez kayar alaşım bariyeri, `KURAL RULETİ` (`CHAOS_ROULETTE`) ve raund başına değişen `SİLAH MERDİVENİ` (`LADDER`)
+- [x] **Akıllı AI Kişilikleri, Kart Yenileme & Maç Sonu Derinliği:** Arena/silah/skora duyarlı `AGGRESSOR`/`DEFENDER`/`TRICKSHOT` AI kişilik seçimi, raund başına `KART YENİLE` (`#btnDraftReroll`), `7` maç sonu ödül rozeti (`Accolades`), `PVP`/`P2P` `sessionSetScore` ve senkron P2P rövanş / rastgele arena oylaması + bağlantı kopma uyarısı
+- [x] **Görsel/UI Dayanıklılık & Tam Doğrulama:** `GameRenderer` eksik `pushCallout`/`pushShockwave` metotları, `CHAOS_ROULETTE` `localizeMutator().label` düzeltmesi ve `#p2pDisconnectBanner.hidden` görünürlük sızıntısı giderildi (`44/44` birim test + `10/10` Chromium Playwright E2E)

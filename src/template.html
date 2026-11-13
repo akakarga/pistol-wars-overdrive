@@ -88,13 +88,15 @@
     </div>
 
     <div id="controlsHint">
-        <span><span class="key-pill">SPACE</span> / <span class="key-pill">W</span> / <span class="key-pill" id="p1PointerHint">TIK / DOKUN</span> <span id="p1CtrlAction">P1 Ateş</span></span>
-        <span id="p2ControlHint" style="display:none;"><span class="key-pill">↑</span> / <span class="key-pill">ENTER</span> / <span class="key-pill" id="p2PointerHint">SAĞ EKRAN</span> <span id="p2CtrlAction">P2 Ateş</span></span>
+        <span><span class="key-pill" id="p1KeyPill">SPACE / W</span> / <span class="key-pill" id="p1PointerHint">TIK / DOKUN</span> <span id="p1CtrlAction">P1 Ateş</span></span>
+        <span id="p2ControlHint" style="display:none;"><span class="key-pill" id="p2KeyPill">↑ / ENTER</span> / <span class="key-pill" id="p2PointerHint">SAĞ EKRAN</span> <span id="p2CtrlAction">P2 Ateş</span></span>
         <span><span class="key-pill">ESC</span> <span id="escCtrlLabel">Menü</span></span>
     </div>
 
+    <div id="p2pDisconnectBanner" class="p2p-disconnect-banner hidden" role="status" aria-live="polite"></div>
+
     <!-- Pause & Setup Menu Modal -->
-    <div id="menuModal" class="modal-backdrop hidden">
+    <div id="menuModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
         <div class="menu-card">
             <div class="menu-header-band">
                 <div class="lang-switch" id="langToggleGroup" role="group" aria-label="Language">
@@ -205,6 +207,7 @@
                         <button class="seg-btn" data-val="ONE_CHAMBER" type="button">TEK MERMİ</button>
                         <button class="seg-btn" data-val="CHAOS_BOUNCE" type="button">KAOS SEKME</button>
                         <button class="seg-btn" data-val="FAST_SUDDEN" type="button">HIZLI ALAN</button>
+                        <button class="seg-btn" data-val="CHAOS_ROULETTE" type="button">KURAL RULETİ</button>
                     </div>
                 </div>
 
@@ -213,6 +216,7 @@
                     <div class="segmented-grid" id="weaponSelect">
                         <button class="seg-btn selected" data-val="DYNAMIC" type="button">DİNAMİK</button>
                         <button class="seg-btn" data-val="MIRROR" type="button">EŞİT</button>
+                        <button class="seg-btn" data-val="LADDER" type="button">SİLAH MERDİVENİ</button>
                         <button class="seg-btn" data-val="PISTOL" type="button">VIPER .45</button>
                         <button class="seg-btn" data-val="SHOTGUN" type="button">ÇİFTE</button>
                         <button class="seg-btn" data-val="RAILGUN" type="button">RAILGUN</button>
@@ -234,6 +238,7 @@
                             <button class="seg-btn" data-val="CANYON" type="button">KANYON</button>
                             <button class="seg-btn" data-val="REACTOR" type="button">ASANSÖR</button>
                             <button class="seg-btn" data-val="PORTAL_LAB" type="button">GEÇİT</button>
+                            <button class="seg-btn" data-val="SLIPSTREAM" type="button">TÜRBİN</button>
                         </div>
                     </div>
 
@@ -245,6 +250,17 @@
                             <button class="seg-btn" data-val="7" type="button">7 PUAN</button>
                         </div>
                     </div>
+                </div>
+
+                <div class="section-block" id="keyPresetBlock">
+                    <div class="section-label" id="keyPresetSectionLabel">2P Klavye &amp; Anti-Ghosting Düzeni</div>
+                    <div class="key-presets-grid" id="keyPresetSelect">
+                        <button class="seg-btn selected" data-val="DEFAULT" type="button">STANDART (SPACE + ↑)</button>
+                        <button class="seg-btn" data-val="WIDE_AL" type="button">GENİŞ (A + L)</button>
+                        <button class="seg-btn" data-val="LAPTOP_EO" type="button">LAPTOP (E + O)</button>
+                        <button class="seg-btn" data-val="WIDE_QP" type="button">ÜST SIRA (Q + P)</button>
+                    </div>
+                    <div class="key-test-badge" id="keyTestBadge">2P Tuş Testi: İki oyuncu tuşuna aynı anda bas (Ör: A + L veya Space + ↑)</div>
                 </div>
 
                 <div id="menuDirtyNote" class="menu-dirty-note">
@@ -313,7 +329,7 @@
     </div>
 
     <!-- Between-Round Overdrive Card Draft Modal -->
-    <div id="cardDraftModal" class="modal-backdrop hidden">
+    <div id="cardDraftModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
         <div class="menu-card draft-card-shell">
             <div class="winner-badge draft-header-badge" id="draftHeaderBadge">
                 KART DÜELLOSU • YENİLEN GÜÇLENİR
@@ -323,43 +339,55 @@
                 3 taktik karttan 1 tanesini seçerek sıradaki raunda avantajla gir (1 / 2 / 3).
             </div>
             <div class="card-draft-grid" id="draftCardsGrid"></div>
+            <div class="draft-footer-row">
+                <button class="secondary-btn draft-reroll-btn" id="btnDraftReroll" type="button">KARTLARI YENİLE (R)</button>
+            </div>
         </div>
     </div>
 
     <!-- Match End / Statistics Modal -->
-    <div id="gameOverModal" class="modal-backdrop hidden">
-        <div class="menu-card">
-            <div class="winner-badge-wrap">
-                <span class="winner-badge" id="matchOutcomeBadge">MAÇ SONUCU</span>
-            </div>
-            <div class="winner-headline" id="winnerHeadline">MAVİ NİŞANCI KAZANDI!</div>
-            <div class="winner-subline" id="winnerSubline">
-                SKOR: 5 - 3
-            </div>
+    <div id="gameOverModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="menu-card game-over-card">
+            <div class="game-over-scroll" id="gameOverBody">
+                <div class="winner-badge-wrap">
+                    <span class="winner-badge" id="matchOutcomeBadge">MAÇ SONUCU</span>
+                </div>
+                <div class="winner-headline" id="winnerHeadline">MAVİ NİŞANCI KAZANDI!</div>
+                <div class="winner-subline" id="winnerSubline">
+                    SKOR: 5 - 3
+                </div>
+                <div class="session-set-line hidden" id="sessionSetLine">OTURUM SETİ: 0 - 0</div>
 
-            <div class="unlock-toast" id="newlyUnlockedBanner"></div>
+                <div class="unlock-toast" id="newlyUnlockedBanner"></div>
 
-            <div class="career-summary" id="careerSummaryLine">
-                KARİYER: 0 MAÇ • AI ZAFER: 0 • SERİ: 0 (REKOR 0) • PARRY: 0
-            </div>
+                <div class="career-summary" id="careerSummaryLine">
+                    KARİYER: 0 MAÇ • AI ZAFER: 0 • SERİ: 0 (REKOR 0) • PARRY: 0
+                </div>
 
-            <div class="stats-grid">
-                <div class="stat-box">
-                    <div class="stat-label" id="statShotsLabel">Ateşlenen Mermi</div>
-                    <div class="stat-val" id="statShots">0 / 0</div>
+                <div class="accolades-wrap hidden" id="accoladesWrap">
+                    <div class="accolades-title" id="accoladesTitle">MAÇ ÜNVANLARI</div>
+                    <div class="accolades-row" id="accoladesRow"></div>
                 </div>
-                <div class="stat-box">
-                    <div class="stat-label" id="statParriesLabel">Mermi Çarpışması (Parry)</div>
-                    <div class="stat-val" id="statParries">0</div>
+
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-label" id="statShotsLabel">Ateşlenen Mermi</div>
+                        <div class="stat-val" id="statShots">0 / 0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label" id="statParriesLabel">Mermi Çarpışması (Parry)</div>
+                        <div class="stat-val" id="statParries">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label" id="statNearMissLabel">Kıl Payı Kaçış</div>
+                        <div class="stat-val" id="statNearMiss">0 / 0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label" id="statCratesLabel">Toplanan İkmal</div>
+                        <div class="stat-val" id="statCrates">0 / 0</div>
+                    </div>
                 </div>
-                <div class="stat-box">
-                    <div class="stat-label" id="statNearMissLabel">Kıl Payı Kaçış</div>
-                    <div class="stat-val" id="statNearMiss">0 / 0</div>
-                </div>
-                <div class="stat-box">
-                    <div class="stat-label" id="statCratesLabel">Toplanan İkmal</div>
-                    <div class="stat-val" id="statCrates">0 / 0</div>
-                </div>
+                <div class="p2p-rematch-note hidden" id="p2pRematchNote"></div>
             </div>
 
             <div class="modal-actions">
@@ -367,12 +395,13 @@
                 <button class="secondary-btn hidden-btn" id="btnKillcamReplay" type="button">SON VURUŞU İZLE (0.45x)</button>
                 <button class="primary-btn hidden-btn" id="btnPortalRevive" type="button">REKLAM İZLE (+1 CAN)</button>
                 <button class="primary-btn" id="btnPlayAgain" type="button">TEKRAR OYNA</button>
+                <button class="secondary-btn" id="btnRandomRematch" type="button">RASTGELE ARENA</button>
                 <button class="secondary-btn" id="btnOpenConfigFromEnd" type="button">AYARLAR</button>
             </div>
         </div>
     </div>
 
-    <canvas id="gameCanvas"></canvas>
+    <canvas id="gameCanvas" tabindex="-1"></canvas>
 
     <script>
 /* __INLINE_JS__ */

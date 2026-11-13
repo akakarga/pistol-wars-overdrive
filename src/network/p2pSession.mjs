@@ -68,7 +68,16 @@ export class P2PSession {
 
         this.onMessage = options.onMessage || (() => {});
         this.onStatus = options.onStatus || (() => {});
+        this.lang = options.lang === 'en' ? 'en' : 'tr';
         this.senderId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    setLanguage(lang) {
+        this.lang = lang === 'en' ? 'en' : 'tr';
+    }
+
+    txt(tr, en) {
+        return this.lang === 'en' ? en : tr;
     }
 
     emitStatus(state, detail = '') {
@@ -108,7 +117,7 @@ export class P2PSession {
         this.transport = 'NONE';
         this.role = null;
         this.pingMs = null;
-        this.emitStatus('CLOSED', 'Oda kapatıldı.');
+        this.emitStatus('CLOSED', this.txt('Oda kapatıldı.', 'Room closed.'));
     }
 
     startPingLoop() {
@@ -126,7 +135,7 @@ export class P2PSession {
                 this.connected = true;
                 this.sendRaw({ t: 'WELCOME' });
                 this.startPingLoop();
-                this.emitStatus('CONNECTED', `Misafir bağlandı (${this.roomCode})`);
+                this.emitStatus('CONNECTED', this.txt(`Misafir bağlandı (${this.roomCode})`, `Guest connected (${this.roomCode})`));
                 this.onMessage(envelope);
             }
             return;
@@ -134,7 +143,7 @@ export class P2PSession {
         if (envelope.t === 'WELCOME') {
             this.connected = true;
             this.startPingLoop();
-            this.emitStatus('CONNECTED', `Ev sahibine bağlandı (${this.roomCode})`);
+            this.emitStatus('CONNECTED', this.txt(`Ev sahibine bağlandı (${this.roomCode})`, `Connected to host (${this.roomCode})`));
             this.onMessage(envelope);
             return;
         }
@@ -144,12 +153,12 @@ export class P2PSession {
         }
         if (envelope.t === 'PONG' && typeof envelope.ts === 'number') {
             this.pingMs = Math.max(1, Date.now() - envelope.ts);
-            this.emitStatus('CONNECTED', `Bağlı (${this.pingMs} ms)`);
+            this.emitStatus('CONNECTED', this.txt(`Bağlı (${this.pingMs} ms)`, `Connected (${this.pingMs} ms)`));
             return;
         }
         if (envelope.t === 'LEAVE') {
             this.connected = false;
-            this.emitStatus('DISCONNECTED', 'Karşı oyuncu odadan ayrıldı.');
+            this.emitStatus('DISCONNECTED', this.txt('Karşı oyuncu odadan ayrıldı.', 'Opponent left the room.'));
             this.onMessage(envelope);
             return;
         }
@@ -181,7 +190,7 @@ export class P2PSession {
     openBroadcastRoom(roomCode, role = 'HOST') {
         this.close();
         if (!this.BroadcastChannelCtor) {
-            this.emitStatus('ERROR', 'Tarayıcı BroadcastChannel desteklemiyor.');
+            this.emitStatus('ERROR', this.txt('Tarayıcı BroadcastChannel desteklemiyor.', 'Browser does not support BroadcastChannel.'));
             return false;
         }
         const cleanCode = String(roomCode || generateRoomCode()).trim().toUpperCase();
@@ -192,10 +201,13 @@ export class P2PSession {
         this.channel.onmessage = (ev) => this.handleIncoming(ev.data);
 
         if (role === 'GUEST') {
-            this.emitStatus('CONNECTING', `${cleanCode} odası aranıyor...`);
+            this.emitStatus('CONNECTING', this.txt(`${cleanCode} odası aranıyor...`, `Searching for room ${cleanCode}...`));
             this.sendRaw({ t: 'HELLO' });
         } else {
-            this.emitStatus('WAITING', `Oda ${cleanCode} açık. Aynı tarayıcıda ikinci sekmeden bağlanabilir.`);
+            this.emitStatus('WAITING', this.txt(
+                `Oda ${cleanCode} açık. Aynı tarayıcıda ikinci sekmeden bağlanabilir.`,
+                `Room ${cleanCode} open. Join from a second tab in the same browser.`
+            ));
         }
         return cleanCode;
     }
@@ -220,12 +232,12 @@ export class P2PSession {
         dc.onopen = () => {
             this.connected = true;
             this.startPingLoop();
-            this.emitStatus('CONNECTED', 'WebRTC P2P bağlantısı kuruldu!');
+            this.emitStatus('CONNECTED', this.txt('WebRTC P2P bağlantısı kuruldu!', 'WebRTC P2P link established!'));
             this.sendRaw({ t: 'HELLO' });
         };
         dc.onclose = () => {
             this.connected = false;
-            this.emitStatus('DISCONNECTED', 'WebRTC kanalı kapandı.');
+            this.emitStatus('DISCONNECTED', this.txt('WebRTC kanalı kapandı.', 'WebRTC channel closed.'));
         };
         dc.onmessage = (ev) => {
             try {
@@ -237,7 +249,7 @@ export class P2PSession {
     async createWebRtcOffer() {
         this.close();
         if (!this.RTCPeerConnectionCtor) {
-            throw new Error('Bu tarayıcı WebRTC desteklemiyor.');
+            throw new Error(this.txt('Bu tarayıcı WebRTC desteklemiyor.', 'Browser does not support WebRTC.'));
         }
         this.transport = 'WEBRTC';
         this.role = 'HOST';
@@ -249,14 +261,14 @@ export class P2PSession {
         const offer = await this.pc.createOffer();
         await this.pc.setLocalDescription(offer);
         await this.waitForIceComplete(this.pc);
-        this.emitStatus('WAITING', 'Teklif kodu hazır! Rakibe gönderip Yanıt kodunu yapıştır.');
+        this.emitStatus('WAITING', this.txt('Teklif kodu hazır! Rakibe gönderip Yanıt kodunu yapıştır.', 'Offer ready! Send it to your rival and paste the Answer.'));
         return encodeSignalPayload(this.pc.localDescription);
     }
 
     async acceptWebRtcOfferAndCreateAnswer(offerCode) {
         this.close();
         if (!this.RTCPeerConnectionCtor) {
-            throw new Error('Bu tarayıcı WebRTC desteklemiyor.');
+            throw new Error(this.txt('Bu tarayıcı WebRTC desteklemiyor.', 'Browser does not support WebRTC.'));
         }
         const remoteDesc = decodeSignalPayload(offerCode);
         this.transport = 'WEBRTC';
@@ -269,13 +281,13 @@ export class P2PSession {
         const answer = await this.pc.createAnswer();
         await this.pc.setLocalDescription(answer);
         await this.waitForIceComplete(this.pc);
-        this.emitStatus('WAITING', 'Yanıt kodu hazır! Ev sahibine geri gönder.');
+        this.emitStatus('WAITING', this.txt('Yanıt kodu hazır! Ev sahibine geri gönder.', 'Answer ready! Send it back to the host.'));
         return encodeSignalPayload(this.pc.localDescription);
     }
 
     async completeWebRtcAnswer(answerCode) {
         if (!this.pc || this.transport !== 'WEBRTC') {
-            throw new Error('Aktif WebRTC teklifi bulunamadı.');
+            throw new Error(this.txt('Aktif WebRTC teklifi bulunamadı.', 'No active WebRTC offer found.'));
         }
         const remoteDesc = decodeSignalPayload(answerCode);
         await this.pc.setRemoteDescription(remoteDesc);
@@ -285,19 +297,19 @@ export class P2PSession {
     connectWebSocket({ url, roomCode, role = 'HOST' }) {
         this.close();
         if (!this.WebSocketCtor) {
-            this.emitStatus('ERROR', 'Tarayıcı WebSocket desteklemiyor.');
+            this.emitStatus('ERROR', this.txt('Tarayıcı WebSocket desteklemiyor.', 'Browser does not support WebSocket.'));
             return false;
         }
         const cleanUrl = String(url || '').trim();
         const cleanCode = String(roomCode || generateRoomCode()).trim().toUpperCase();
         if (!/^wss?:\/\//i.test(cleanUrl)) {
-            this.emitStatus('ERROR', 'Geçerli ws:// veya wss:// adresi girin.');
+            this.emitStatus('ERROR', this.txt('Geçerli ws:// veya wss:// adresi girin.', 'Enter a valid ws:// or wss:// URL.'));
             return false;
         }
         this.transport = 'WS';
         this.role = role;
         this.roomCode = cleanCode;
-        this.emitStatus('CONNECTING', `${cleanUrl} bağlantısı açılıyor...`);
+        this.emitStatus('CONNECTING', this.txt(`${cleanUrl} bağlantısı açılıyor...`, `Connecting to ${cleanUrl}...`));
 
         const ws = new this.WebSocketCtor(cleanUrl);
         this.ws = ws;
@@ -305,9 +317,9 @@ export class P2PSession {
             ws.send(JSON.stringify({ type: 'JOIN', room: cleanCode, role }));
             if (role === 'GUEST') {
                 this.sendRaw({ t: 'HELLO' });
-                this.emitStatus('CONNECTING', `Relay odası ${cleanCode} bekleniyor...`);
+                this.emitStatus('CONNECTING', this.txt(`Relay odası ${cleanCode} bekleniyor...`, `Waiting on relay room ${cleanCode}...`));
             } else {
-                this.emitStatus('WAITING', `Relay odası ${cleanCode} hazır.`);
+                this.emitStatus('WAITING', this.txt(`Relay odası ${cleanCode} hazır.`, `Relay room ${cleanCode} ready.`));
             }
         };
         ws.onmessage = (ev) => {
@@ -317,11 +329,11 @@ export class P2PSession {
             } catch (_) { /* noop */ }
         };
         ws.onerror = () => {
-            this.emitStatus('ERROR', 'WebSocket sunucusuna ulaşılamadı.');
+            this.emitStatus('ERROR', this.txt('WebSocket sunucusuna ulaşılamadı.', 'Could not reach WebSocket server.'));
         };
         ws.onclose = () => {
             this.connected = false;
-            this.emitStatus('DISCONNECTED', 'WebSocket bağlantısı kapandı.');
+            this.emitStatus('DISCONNECTED', this.txt('WebSocket bağlantısı kapandı.', 'WebSocket connection closed.'));
         };
         return true;
     }

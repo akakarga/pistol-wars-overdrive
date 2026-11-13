@@ -4,6 +4,8 @@ import {
     ARENA_LEFT,
     ARENA_RIGHT,
     ARENA_TOP,
+    ARENAS,
+    CHAOS_ROULETTE_POOL,
     CRATE_POWER_WEAPONS,
     DEFAULT_CONFIG,
     MUTATORS,
@@ -15,11 +17,12 @@ import {
     TRIAL_STAGES,
     WEAPONS,
     WEAPON_KEYS,
+    WEAPON_LADDER_ORDER,
     WORLD_W
 } from './constants.mjs';
 import { clampValue, raycastArena, segmentDistSq, segmentHitsRect } from './geometry.mjs';
-import { Bullet, Gun, SupplyCrate, createArenaLayout } from './entities.mjs';
-import { decideAiAction, drawRandomCards, pickAiCard } from './ai.mjs';
+import { Bullet, Gun, SupplyCrate, createArenaLayout, createArenaZones } from './entities.mjs';
+import { decideAiAction, drawRandomCards, inferAiPersonality, pickAiCard } from './ai.mjs';
 import { evaluateMatchAchievements } from './persistence.mjs';
 import {
     BOSS_RUSH_STAGES,
@@ -29,7 +32,14 @@ import {
     getLocalDateKey,
     resolveModeSnapshot
 } from './modes.mjs';
-import { localizeCard, localizeTrial, uiStr } from './i18n.mjs';
+import {
+    localizeArcadeStage,
+    localizeCard,
+    localizeMutator,
+    localizeTrial,
+    localizeWeaponName,
+    uiStr
+} from './i18n.mjs';
 
 export class GameSimulation {
     constructor(options = {}) {
@@ -84,13 +94,21 @@ export class GameSimulation {
         this.bullets = [];
         this.supplyCrates = [];
         this.arenaObstacles = [];
+        this.arenaZones = [];
         this.events = [];
+
+        this.currentRoundMutator = null;
+        this.draftRerollsLeft = 1;
+        this.sessionSetScore = { blue: 0, red: 0 };
+        this.shotBufferMs = { blue: 0, red: 0 };
+        this.lastDryFireAtMs = { blue: -1e9, red: -1e9 };
 
         this.crateSpawnTimer = 280;
         this.roundEndCountdownMs = 0;
         this.roundElapsedMs = 0;
         this.simTimeMs = 0;
         this.suddenDeathAnnounced = false;
+        this.suddenDeathWarningEmitted = false;
         this.timeScale = 1.0;
         this.slowMoTimer = 0;
         this.hitStopTimer = 0;
@@ -109,6 +127,11 @@ export class GameSimulation {
             bestParryCombo: 0,
             nearMisses: { blue: 0, red: 0 },
             cratesCollected: { blue: 0, red: 0 },
+            fastReloads: { blue: 0, red: 0 },
+            ricochetKills: { blue: 0, red: 0 },
+            shieldsBroken: { blue: 0, red: 0 },
+            cratesDestroyed: 0,
+            selfHits: { blue: 0, red: 0 },
             ricochetKillByBlue: false,
             heavyArsenalRoundWinByBlue: false,
             barrelKillByBlue: false,
@@ -160,8 +183,28 @@ export class GameSimulation {
         return BOSS_RUSH_STAGES[this.bossRushIndex] || BOSS_RUSH_STAGES[0];
     }
 
-    getEffectiveMutator() {
+    getBaseMutator() {
         return this.getModeInfo().mutator;
+    }
+
+    getEffectiveMutator() {
+        const base = this.getBaseMutator();
+        if (base === 'CHAOS_ROULETTE') {
+            return this.currentRoundMutator || 'NONE';
+        }
+        return base;
+    }
+
+    rollRoundMutator() {
+        if (this.getBaseMutator() === 'CHAOS_ROULETTE') {
+            const prev = this.currentRoundMutator;
+            const pool = (CHAOS_ROULETTE_POOL.length > 1 && prev)
+                ? CHAOS_ROULETTE_POOL.filter(m => m !== prev)
+                : CHAOS_ROULETTE_POOL;
+            this.currentRoundMutator = pool[Math.floor(this.rng() * pool.length)];
+        } else {
+            this.currentRoundMutator = null;
+        }
     }
 
     getEffectiveArena() {
@@ -241,6 +284,12 @@ export class GameSimulation {
             const sharedKey = WEAPON_KEYS[Math.floor(this.rng() * WEAPON_KEYS.length)];
             this.blueGun.assignWeapon(sharedKey, mutator);
             this.redGun.assignWeapon(sharedKey, mutator);
+        } else if (weaponMode === 'LADDER') {
+            const bIdx = Math.min(WEAPON_LADDER_ORDER.length - 1, Math.max(0, this.blueScore));
+            const rStep = this.config.mode === 'SURVIVAL' ? Math.max(0, this.survivalWave - 1) : this.redScore;
+            const rIdx = Math.min(WEAPON_LADDER_ORDER.length - 1, Math.max(0, rStep));
+            this.blueGun.assignWeapon(WEAPON_LADDER_ORDER[bIdx], mutator);
+            this.redGun.assignWeapon(WEAPON_LADDER_ORDER[rIdx], mutator);
         } else {
             this.blueGun.assignWeapon(weaponMode, mutator);
             this.redGun.assignWeapon(weaponMode, mutator);
@@ -297,6 +346,10 @@ export class GameSimulation {
         this.roundEndCountdownMs = 0;
         this.roundElapsedMs = 0;
         this.suddenDeathAnnounced = false;
+        this.suddenDeathWarningEmitted = false;
+        this.draftRerollsLeft = 1;
+        this.shotBufferMs = { blue: 0, red: 0 };
+        this.lastDryFireAtMs = { blue: -1e9, red: -1e9 };
         this.hitStopTimer = 0;
         this.slowMoTimer = 0;
         this.timeScale = 1.0;
@@ -305,10 +358,16 @@ export class GameSimulation {
         this.matchStats = this.createEmptyMatchStats();
         this.lastMatchSummary = null;
 
+        if (this.config.mode !== 'PVP' && this.config.mode !== 'P2P') {
+            this.sessionSetScore = { blue: 0, red: 0 };
+        }
+
         this.bullets = [];
         this.supplyCrates = [];
         this.crateSpawnTimer = 280;
-        this.arenaObstacles = createArenaLayout(this.getEffectiveArena());
+        const effectiveArena = this.getEffectiveArena();
+        this.arenaObstacles = createArenaLayout(effectiveArena);
+        this.arenaZones = createArenaZones(effectiveArena);
 
         if (!options.keepStageCards && (this.config.mode !== 'TRAINING' || !options.keepTrainingLoadout)) {
             this.blueGun.setCards([]);
@@ -320,8 +379,9 @@ export class GameSimulation {
         }
         this.blueGun.isBoss = false;
 
+        this.rollRoundMutator();
         const modeInfo = this.getModeInfo();
-        const effectiveMutator = modeInfo.mutator;
+        const effectiveMutator = this.getEffectiveMutator();
         if (this.config.mode === 'SURVIVAL') {
             this.applySurvivalWaveEnemySetup();
         } else if (modeInfo.stageObj && Array.isArray(modeInfo.stageObj.enemyCards)) {
@@ -339,15 +399,19 @@ export class GameSimulation {
         this.blueGun.resetState(this.simTimeMs, { mutator: effectiveMutator, rng: this.rng });
         this.redGun.resetState(this.simTimeMs, { mutator: effectiveMutator, rng: this.rng });
 
-        this.emit({ type: 'RESET_VISUALS', arena: this.getEffectiveArena() });
+        this.emit({ type: 'RESET_VISUALS', arena: effectiveArena });
         this.emit({ type: 'HUD_DIRTY' });
 
         const roundTitle = this.getRoundStageTitle();
         const trial = this.getCurrentTrial();
         const localizedTrial = trial ? localizeTrial(trial, this.lang) : null;
+        const rouletteTag = this.getBaseMutator() === 'CHAOS_ROULETTE' && MUTATORS[effectiveMutator]
+            ? ` • ${localizeMutator(MUTATORS[effectiveMutator], this.lang).label}`
+            : '';
+        const vsSub = `${localizeWeaponName(this.blueGun.weapon, this.lang)} vs ${localizeWeaponName(this.redGun.weapon, this.lang)}${rouletteTag}`;
         const activeSub = localizedTrial
             ? localizedTrial.desc
-            : `${this.blueGun.weapon.name} vs ${this.redGun.weapon.name}`;
+            : vsSub;
 
         if (startImmediately) {
             this.gameState = 'PLAYING';
@@ -377,7 +441,7 @@ export class GameSimulation {
 
     getRoundStageTitle(startMode = false) {
         if (this.config.mode === 'ARCADE') {
-            const stage = ARCADE_STAGES[this.arcadeStageIndex] || ARCADE_STAGES[0];
+            const stage = localizeArcadeStage(ARCADE_STAGES[this.arcadeStageIndex] || ARCADE_STAGES[0], this.lang);
             return stage.title;
         }
         if (this.config.mode === 'TRIALS') {
@@ -411,10 +475,15 @@ export class GameSimulation {
         this.stateBeforeMenu = 'PLAYING';
         const trial = this.getCurrentTrial();
         const localizedTrial = trial ? localizeTrial(trial, this.lang) : null;
+        const effectiveMutator = this.getEffectiveMutator();
+        const rouletteTag = this.getBaseMutator() === 'CHAOS_ROULETTE' && MUTATORS[effectiveMutator]
+            ? ` • ${localizeMutator(MUTATORS[effectiveMutator], this.lang).label}`
+            : '';
+        const vsSub = `${localizeWeaponName(this.blueGun.weapon, this.lang)} vs ${localizeWeaponName(this.redGun.weapon, this.lang)}${rouletteTag}`;
         this.emit({
             type: 'BANNER',
             title: this.getRoundStageTitle(true),
-            subtitle: localizedTrial ? localizedTrial.desc : `${this.blueGun.weapon.name} vs ${this.redGun.weapon.name}`,
+            subtitle: localizedTrial ? localizedTrial.desc : vsSub,
             color: this.isBossEncounter() ? '#f43f5e' : '#38bdf8',
             duration: trial ? 2000 : 1300
         });
@@ -433,15 +502,55 @@ export class GameSimulation {
         this.slowMoTimer = Math.max(this.slowMoTimer, durationMs);
     }
 
+    queueShotInput(isBlue, windowMs = 115) {
+        if (this.gameState !== 'PLAYING') return false;
+        const side = isBlue ? 'blue' : 'red';
+        const gun = isBlue ? this.blueGun : this.redGun;
+        if (!gun.alive) return false;
+        const safeWindow = Math.max(16, windowMs);
+        this.shotBufferMs[side] = Math.max(this.shotBufferMs[side], safeWindow);
+
+        const mutator = this.getEffectiveMutator();
+        if (!gun.canShoot(this.simTimeMs + safeWindow, mutator)) {
+            if (this.simTimeMs - this.lastDryFireAtMs[side] >= 260) {
+                this.lastDryFireAtMs[side] = this.simTimeMs;
+                this.emit({ type: 'SFX', name: 'DRY_FIRE', side });
+                this.emit({
+                    type: 'DRY_FIRE_RING',
+                    x: gun.x + gun.w / 2,
+                    y: gun.y + gun.h / 2,
+                    color: gun.color
+                });
+            }
+        }
+        return true;
+    }
+
+    drainShotBuffers() {
+        if (this.gameState !== 'PLAYING') return;
+        const order = (this.currentRound % 2 === 1) ? [true, false] : [false, true];
+        for (let i = 0; i < order.length; i++) {
+            const isBlue = order[i];
+            const side = isBlue ? 'blue' : 'red';
+            if (this.shotBufferMs[side] > 0 && this.shootGun(isBlue)) {
+                this.shotBufferMs[side] = 0;
+            }
+        }
+    }
+
     shootGun(isBlue) {
         if (this.gameState !== 'PLAYING') return false;
+        const side = isBlue ? 'blue' : 'red';
         const gun = isBlue ? this.blueGun : this.redGun;
         const mutator = this.getEffectiveMutator();
         if (!gun.canShoot(this.simTimeMs, mutator)) return false;
 
+        this.shotBufferMs[side] = 0;
+
         if (gun.isReloading) {
             gun.isReloading = false;
             gun.ammo = gun.getEffectiveMaxAmmo(mutator);
+            this.matchStats.fastReloads[side]++;
             if (isBlue && this.fastReloadHintsRemaining > 0) {
                 this.fastReloadHintsRemaining--;
             }
@@ -570,7 +679,8 @@ export class GameSimulation {
                 x: pose.cx,
                 y: gun.y + 4,
                 vx: -shotDir * (2.2 + this.rng() * 2.5),
-                vy: -3.5 - this.rng() * 2.2
+                vy: -3.5 - this.rng() * 2.2,
+                weaponId: gun.weapon.id
             });
         }
 
@@ -673,6 +783,19 @@ export class GameSimulation {
         }
 
         gun.vy += gravity * gun.mods.gravityMult * dt;
+
+        for (let z = 0; z < this.arenaZones.length; z++) {
+            const zone = this.arenaZones[z];
+            if (
+                zone.kind === 'UPDRAFT' &&
+                gun.x + gun.w > zone.x &&
+                gun.x < zone.x + zone.w &&
+                gun.y + gun.h > zone.y &&
+                gun.y < zone.y + zone.h
+            ) {
+                gun.vy = Math.max(-9.5, gun.vy + (zone.liftY || -0.1) * dt);
+            }
+        }
 
         const speedMult = gun.speedBoostTimer > 0 ? 1.24 : 1.0;
         const targetCruiseVx = gun.facing * gun.weapon.cruiseVx * gun.mods.cruiseMult * speedMult;
@@ -829,6 +952,7 @@ export class GameSimulation {
                     this.matchStats.barrelDetonations++;
                     triggeredBarrels.push({ x: ocx, y: ocy, radius: obs.blastRadius || 122 });
                 } else {
+                    this.matchStats.cratesDestroyed++;
                     this.emit({ type: 'SPARKS', x: ocx, y: ocy, count: 12, color: '#f59e0b', speed: 6 });
                 }
             }
@@ -869,7 +993,9 @@ export class GameSimulation {
                 if (selfDist <= radius * 0.4 && self.hasShield) {
                     self.hasShield = false;
                     self.spawnProtectTimer = Math.max(self.spawnProtectTimer, 18);
+                    this.matchStats.selfHits[shooterIsBlue ? 'blue' : 'red']++;
                     this.emit({ type: 'SFX', name: 'SHIELD_BREAK' });
+                    this.emit({ type: 'HIT_SILHOUETTE', side: shooterIsBlue ? 'blue' : 'red', durationMs: 42 });
                     this.emit({ type: 'CALLOUT', x: scx, y: self.y - 18, text: en ? 'SELF SHOCK!' : 'KENDİ ŞOKUN!', color: '#fb923c', scale: 0.9 });
                     this.emit({ type: 'HUD_DIRTY' });
                 }
@@ -916,7 +1042,9 @@ export class GameSimulation {
             target.vx = pushVx;
             target.vy = -5.0;
             target.spawnProtectTimer = Math.max(target.spawnProtectTimer, 22);
+            this.matchStats.shieldsBroken[killerIsBlue ? 'blue' : 'red']++;
             this.emit({ type: 'SFX', name: 'SHIELD_BREAK' });
+            this.emit({ type: 'HIT_SILHOUETTE', side: target.isBlue ? 'blue' : 'red', durationMs: 42 });
             this.triggerHitStop(55);
             this.emit({ type: 'SHAKE', amount: 8 });
             this.emit({ type: 'SHOCKWAVE', x: target.x + target.w / 2, y: target.y + target.h / 2, radius: 75, color: '#38bdf8' });
@@ -932,6 +1060,7 @@ export class GameSimulation {
         }
 
         target.alive = false;
+        this.emit({ type: 'HIT_SILHOUETTE', side: target.isBlue ? 'blue' : 'red', durationMs: 55 });
         this.emit({ type: 'SHATTER_GUN', x: target.x + target.w / 2, y: target.y + target.h / 2, color: target.color });
         this.emit({ type: 'SFX', name: 'KILL_EXPLOSION' });
         this.triggerHitStop(95);
@@ -939,6 +1068,10 @@ export class GameSimulation {
         this.emit({ type: 'SHAKE', amount: 18 });
         this.emit({ type: 'CHROMATIC_FLASH', amount: 1.0 });
         this.emit({ type: 'KILL_FOCUS', x: target.x + target.w / 2, y: target.y + target.h / 2 });
+
+        if (isRicochet) {
+            this.matchStats.ricochetKills[killerIsBlue ? 'blue' : 'red']++;
+        }
 
         if (killerIsBlue) {
             this.blueScore++;
@@ -1059,11 +1192,11 @@ export class GameSimulation {
             }
         }
 
-        // 2. Gun vs Supply Crate Touch
+        // 2. Gun vs Supply Crate Touch (alternating priority by round parity)
         for (let i = 0; i < this.supplyCrates.length; i++) {
             const crate = this.supplyCrates[i];
             if (!crate.active) continue;
-            const guns = [this.blueGun, this.redGun];
+            const guns = (this.currentRound % 2 === 1) ? [this.blueGun, this.redGun] : [this.redGun, this.blueGun];
             for (let g = 0; g < guns.length; g++) {
                 const gun = guns[g];
                 if (!gun.alive) continue;
@@ -1229,6 +1362,7 @@ export class GameSimulation {
                     if (obs.hp <= 0) {
                         const obsIdx = this.arenaObstacles.indexOf(obs);
                         if (obsIdx !== -1) this.arenaObstacles.splice(obsIdx, 1);
+                        this.matchStats.cratesDestroyed++;
                         this.emit({ type: 'SHAKE', amount: 4 });
                     }
                     if (b.empRadius > 0) {
@@ -1388,7 +1522,8 @@ export class GameSimulation {
                     this.pendingCardDraft = {
                         recipientSide: 'blue',
                         recipientLabel: en ? `WAVE ${this.survivalWave} REWARD` : `DALGA ${this.survivalWave} ÖDÜLÜ`,
-                        cards
+                        cards,
+                        rerollsLeft: this.draftRerollsLeft
                     };
                     this.gameState = 'CARD_DRAFT';
                     this.emit({ type: 'CARD_DRAFT_OPEN', draft: this.pendingCardDraft });
@@ -1413,7 +1548,14 @@ export class GameSimulation {
             const cards = drawRandomCards(3, recipientGun.cards, this.rng, this.getEffectiveMutator());
 
             if (this.config.mode !== 'PVP' && this.config.mode !== 'P2P' && loserSide === 'red') {
-                const aiChoice = pickAiCard(cards, recipientGun.cards);
+                const personality = inferAiPersonality({
+                    arena: this.getEffectiveArena(),
+                    mutatorId: this.getEffectiveMutator(),
+                    weaponId: recipientGun.weapon.id,
+                    blueScore: this.blueScore,
+                    redScore: this.redScore
+                });
+                const aiChoice = pickAiCard(cards, recipientGun.cards, personality);
                 if (aiChoice) {
                     const prevSynCount = recipientGun.mods.activeSynergies.length;
                     recipientGun.addCard(aiChoice.id);
@@ -1421,7 +1563,8 @@ export class GameSimulation {
                         this.emit({ type: 'SFX', name: 'SYNERGY_UNLOCK' });
                     }
                     const locAiCard = localizeCard(aiChoice, this.lang);
-                    this.startNextRound(`${this.lang === 'en' ? 'AI PICKED' : 'AI KART SEÇTİ'}: ${locAiCard.name.toUpperCase()}`);
+                    const locale = this.lang === 'en' ? 'en-US' : 'tr-TR';
+                    this.startNextRound(`${this.lang === 'en' ? 'AI PICKED' : 'AI KART SEÇTİ'}: ${locAiCard.name.toLocaleUpperCase(locale)}`);
                     return;
                 }
             } else {
@@ -1430,7 +1573,8 @@ export class GameSimulation {
                     recipientLabel: loserSide === 'blue'
                         ? ((this.config.mode === 'PVP' || this.config.mode === 'P2P') ? uiStr('bluePlayerName', this.lang) : uiStr('draftHeadline', this.lang))
                         : uiStr('redPlayerName', this.lang),
-                    cards
+                    cards,
+                    rerollsLeft: this.draftRerollsLeft
                 };
                 this.gameState = 'CARD_DRAFT';
                 this.emit({ type: 'CARD_DRAFT_OPEN', draft: this.pendingCardDraft });
@@ -1439,6 +1583,27 @@ export class GameSimulation {
         }
 
         this.startNextRound();
+    }
+
+    rerollDraftCards() {
+        if (this.gameState !== 'CARD_DRAFT' || !this.pendingCardDraft) return false;
+        if (this.draftRerollsLeft <= 0) return false;
+        this.draftRerollsLeft--;
+        const targetGun = this.pendingCardDraft.recipientSide === 'blue' ? this.blueGun : this.redGun;
+        const excludeIds = new Set(this.pendingCardDraft.cards.map(c => c.id));
+        const mutator = this.getEffectiveMutator();
+        let fresh = drawRandomCards(3, [...targetGun.cards, ...excludeIds], this.rng, mutator);
+        if (fresh.length < 3) {
+            fresh = drawRandomCards(3, targetGun.cards, this.rng, mutator);
+        }
+        this.pendingCardDraft = {
+            ...this.pendingCardDraft,
+            cards: fresh,
+            rerollsLeft: this.draftRerollsLeft
+        };
+        this.emit({ type: 'SFX', name: 'CARD_PICK' });
+        this.emit({ type: 'CARD_DRAFT_OPEN', draft: this.pendingCardDraft });
+        return true;
     }
 
     pickDraftCard(index) {
@@ -1456,7 +1621,9 @@ export class GameSimulation {
         this.emit({ type: 'CARD_DRAFT_CLOSE' });
         const synPrefix = this.lang === 'en' ? 'SYNERGY UNLOCKED + ' : 'SİNERJİ AÇILDI + ';
         const activeSuffix = this.lang === 'en' ? ' ACTIVE!' : ' AKTİF!';
-        this.startNextRound(synergyUnlocked ? `${synPrefix}${locCard.name.toUpperCase()}!` : `${locCard.name.toUpperCase()}${activeSuffix}`);
+        const locale = this.lang === 'en' ? 'en-US' : 'tr-TR';
+        const cardTitle = locCard.name.toLocaleUpperCase(locale);
+        this.startNextRound(synergyUnlocked ? `${synPrefix}${cardTitle}!` : `${cardTitle}${activeSuffix}`);
         return true;
     }
 
@@ -1464,6 +1631,8 @@ export class GameSimulation {
         this.currentRound++;
         this.roundElapsedMs = 0;
         this.suddenDeathAnnounced = false;
+        this.suddenDeathWarningEmitted = false;
+        this.shotBufferMs = { blue: 0, red: 0 };
         this.parryCombo = 0;
         this.parryComboTimerMs = 0;
         this.crateSpawnTimer = 280;
@@ -1472,7 +1641,10 @@ export class GameSimulation {
         this.timeScale = 1.0;
         this.bullets = [];
         this.supplyCrates = [];
-        this.arenaObstacles = createArenaLayout(this.getEffectiveArena());
+        const effectiveArena = this.getEffectiveArena();
+        this.arenaObstacles = createArenaLayout(effectiveArena);
+        this.arenaZones = createArenaZones(effectiveArena);
+        this.rollRoundMutator();
         const mutator = this.getEffectiveMutator();
         this.assignRoundWeapons();
         this.blueGun.resetState(this.simTimeMs, { mutator, rng: this.rng });
@@ -1480,12 +1652,16 @@ export class GameSimulation {
         this.gameState = 'PLAYING';
         this.stateBeforeMenu = 'PLAYING';
         this.emit({ type: 'CLEAR_KILL_FOCUS' });
-        this.emit({ type: 'RESET_VISUALS', arena: this.getEffectiveArena() });
+        this.emit({ type: 'RESET_VISUALS', arena: effectiveArena });
         this.emit({ type: 'HUD_DIRTY' });
+        const rouletteTag = this.getBaseMutator() === 'CHAOS_ROULETTE' && MUTATORS[mutator]
+            ? ` • ${localizeMutator(MUTATORS[mutator], this.lang).label}`
+            : '';
+        const defaultSub = `${localizeWeaponName(this.blueGun.weapon, this.lang)} vs ${localizeWeaponName(this.redGun.weapon, this.lang)}${rouletteTag}`;
         this.emit({
             type: 'BANNER',
             title: this.getRoundStageTitle(true),
-            subtitle: extraSubtitle || `${this.blueGun.weapon.name} vs ${this.redGun.weapon.name}`,
+            subtitle: extraSubtitle || defaultSub,
             color: this.isBossEncounter() ? '#f43f5e' : '#f8fafc',
             duration: 1200
         });
@@ -1597,6 +1773,25 @@ export class GameSimulation {
         this.achievements = stateForAch.achievements;
         this.onPersist();
 
+        if (this.config.mode === 'PVP' || this.config.mode === 'P2P') {
+            this.sessionSetScore[blueWon ? 'blue' : 'red']++;
+        }
+
+        const statsSnapshot = {
+            shotsFired: { ...this.matchStats.shotsFired },
+            bulletParries: this.matchStats.bulletParries,
+            bestParryCombo: this.matchStats.bestParryCombo,
+            nearMisses: { ...this.matchStats.nearMisses },
+            cratesCollected: { ...this.matchStats.cratesCollected },
+            fastReloads: { ...this.matchStats.fastReloads },
+            ricochetKills: { ...this.matchStats.ricochetKills },
+            shieldsBroken: { ...this.matchStats.shieldsBroken },
+            cratesDestroyed: this.matchStats.cratesDestroyed,
+            selfHits: { ...this.matchStats.selfHits },
+            barrelDetonations: this.matchStats.barrelDetonations
+        };
+        const accolades = this.computeMatchAccolades(blueWon);
+
         this.lastMatchSummary = {
             blueWon,
             blueScore: this.blueScore,
@@ -1617,11 +1812,53 @@ export class GameSimulation {
             bossRushIndex: this.bossRushIndex,
             bossRushHasNext,
             bossRushWonTournament,
-            newlyUnlocked
+            newlyUnlocked,
+            matchStats: statsSnapshot,
+            accolades,
+            sessionSetScore: { ...this.sessionSetScore }
         };
 
         this.emit({ type: 'SFX', name: 'MATCH_WIN', blueWon });
         this.emit({ type: 'GAME_OVER', summary: this.lastMatchSummary });
+    }
+
+    computeMatchAccolades(blueWon) {
+        const list = [];
+        const isSurvival = this.config.mode === 'SURVIVAL';
+        if (!isSurvival && ((blueWon && this.redScore === 0 && this.blueScore >= 2) || (!blueWon && this.blueScore === 0 && this.redScore >= 2))) {
+            list.push('FLAWLESS');
+        }
+        if (this.matchStats.bestParryCombo >= 2 || this.matchStats.bulletParries >= 3) {
+            list.push('PARRY_MASTER');
+        }
+        if ((this.matchStats.ricochetKills.blue + this.matchStats.ricochetKills.red) > 0) {
+            list.push('RICOCHET_ACE');
+        }
+        if ((this.matchStats.fastReloads.blue + this.matchStats.fastReloads.red) >= 3) {
+            list.push('SPEED_RELOADER');
+        }
+        if (this.matchStats.barrelDetonations >= 2 || this.matchStats.barrelKillByBlue) {
+            list.push('CHAIN_BLASTER');
+        }
+        if ((this.matchStats.cratesCollected.blue + this.matchStats.cratesCollected.red) >= 2) {
+            list.push('SUPPLY_HUNTER');
+        }
+        if (list.length === 0 && (this.matchStats.shotsFired.blue + this.matchStats.shotsFired.red) >= 8) {
+            list.push('TRIGGER_HAPPY');
+        }
+        return list.slice(0, 3);
+    }
+
+    triggerRematch({ randomArena = false } = {}) {
+        if (randomArena && (this.config.mode === 'AI' || this.config.mode === 'PVP' || this.config.mode === 'P2P')) {
+            const keys = Object.keys(ARENAS);
+            const others = keys.filter(k => k !== this.config.arena);
+            const pool = others.length > 0 ? others : keys;
+            this.config.arena = pool[Math.floor(this.rng() * pool.length)];
+            this.emit({ type: 'CONFIG_SYNC', config: { ...this.config } });
+        }
+        this.restartMatch(true);
+        return true;
     }
 
     advanceArcadeStage() {
@@ -1785,8 +2022,10 @@ export class GameSimulation {
             fastReloadHintsRemaining: this.fastReloadHintsRemaining,
             arena: this.getEffectiveArena(),
             mutator: this.getEffectiveMutator(),
+            currentRoundMutator: this.currentRoundMutator,
             winScore: this.getEffectiveWinScore(),
             isBoss: this.isBossEncounter(),
+            sessionSetScore: { ...this.sessionSetScore },
             bounds: this.getArenaBounds(),
             blueGun: serializeGun(this.blueGun),
             redGun: serializeGun(this.redGun),
@@ -1821,6 +2060,7 @@ export class GameSimulation {
                 pairIndex: o.pairIndex,
                 moveAxis: o.moveAxis
             })),
+            arenaZones: this.arenaZones.map(z => ({ ...z })),
             supplyCrates: this.supplyCrates.map(c => ({
                 x: c.x,
                 y: c.y,
@@ -1871,6 +2111,11 @@ export class GameSimulation {
         this.roundElapsedMs = snap.roundElapsedMs;
         this.simTimeMs = snap.simTimeMs;
         this.parryCombo = snap.parryCombo || 0;
+        if (snap.arena && ARENAS[snap.arena]) this.config.arena = snap.arena;
+        if (snap.mutator && MUTATORS[snap.mutator]) this.config.mutator = snap.mutator;
+        if (typeof snap.winScore === 'number') this.config.winScore = snap.winScore;
+        if (snap.currentRoundMutator !== undefined) this.currentRoundMutator = snap.currentRoundMutator;
+        if (snap.sessionSetScore) this.sessionSetScore = { ...snap.sessionSetScore };
         applyGun(this.blueGun, snap.blueGun);
         applyGun(this.redGun, snap.redGun);
         this.bullets = (snap.bullets || []).map(b => ({
@@ -1879,6 +2124,9 @@ export class GameSimulation {
             active: true
         }));
         this.arenaObstacles = (snap.arenaObstacles || []).map(o => ({ ...o }));
+        if (Array.isArray(snap.arenaZones)) {
+            this.arenaZones = snap.arenaZones.map(z => ({ ...z }));
+        }
         this.supplyCrates = (snap.supplyCrates || []).map(c => ({ ...c, active: true }));
     }
 
@@ -1973,6 +2221,10 @@ export class GameSimulation {
                 this.dailyTotalElapsedMs += rawDeltaMs * this.timeScale;
             }
             const sdStart = this.getEffectiveMutator() === 'FAST_SUDDEN' ? 10000 : SUDDEN_DEATH_START_MS;
+            if (!this.suddenDeathWarningEmitted && this.roundElapsedMs >= sdStart - 2000 && this.roundElapsedMs < sdStart) {
+                this.suddenDeathWarningEmitted = true;
+                this.emit({ type: 'SD_WARNING', remainingMs: Math.max(0, sdStart - this.roundElapsedMs) });
+            }
             if (!this.suddenDeathAnnounced && this.roundElapsedMs >= sdStart) {
                 const en = this.lang === 'en';
                 this.suddenDeathAnnounced = true;
@@ -1991,6 +2243,10 @@ export class GameSimulation {
             return;
         }
 
+        if (this.gameState === 'PLAYING') {
+            this.drainShotBuffers();
+        }
+
         const bounds = this.getArenaBounds();
         const gravity = this.getArenaGravity();
 
@@ -2001,6 +2257,14 @@ export class GameSimulation {
         if (this.gameState === 'PLAYING') {
             const aiActive = this.config.mode !== 'PVP' && this.config.mode !== 'P2P' && (this.config.mode !== 'TRAINING' || this.trainingDummyActive);
             if (aiActive) {
+                const effectiveMutator = this.getEffectiveMutator();
+                const personality = inferAiPersonality({
+                    arena: this.getEffectiveArena(),
+                    mutatorId: effectiveMutator,
+                    weaponId: this.redGun.weapon.id,
+                    blueScore: this.blueScore,
+                    redScore: this.redScore
+                });
                 const shouldAiShoot = decideAiAction({
                     gun: this.redGun,
                     target: this.blueGun,
@@ -2011,12 +2275,16 @@ export class GameSimulation {
                     gravity,
                     simTimeMs: this.simTimeMs,
                     difficulty: this.getEffectiveDifficulty(),
-                    mutatorId: this.getEffectiveMutator(),
+                    mutatorId: effectiveMutator,
                     roundElapsedMs: this.roundElapsedMs,
+                    personality,
                     rng: this.rng
                 });
                 if (shouldAiShoot) this.shootGun(false);
             }
+
+            this.shotBufferMs.blue = Math.max(0, this.shotBufferMs.blue - rawDeltaMs);
+            this.shotBufferMs.red = Math.max(0, this.shotBufferMs.red - rawDeltaMs);
 
             this.crateSpawnTimer -= dt;
             if (this.crateSpawnTimer <= 0 && this.supplyCrates.length < 1) {

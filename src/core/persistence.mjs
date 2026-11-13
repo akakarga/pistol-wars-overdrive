@@ -1,6 +1,7 @@
 import {
     ACHIEVEMENTS,
     ARENAS,
+    CONTROL_PRESETS,
     COSMETIC_THEMES,
     DEFAULT_CONFIG,
     MUTATORS,
@@ -22,6 +23,7 @@ export function createDefaultState() {
         reduceMotion: false,
         colorblindMode: false,
         lang: 'tr',
+        controlPreset: 'DEFAULT',
         selectedTheme: 'CLASSIC',
         p2Theme: 'CLASSIC',
         careerStats: {
@@ -53,7 +55,7 @@ function sanitizeConfig(rawConfig, fallback) {
     if (['ROOKIE', 'SMART', 'GOD'].includes(rawConfig.aiDifficulty)) out.aiDifficulty = rawConfig.aiDifficulty;
     if (['CARDS', 'CLASSIC'].includes(rawConfig.ruleMode)) out.ruleMode = rawConfig.ruleMode;
     if (MUTATORS[rawConfig.mutator]) out.mutator = rawConfig.mutator;
-    if (rawConfig.weaponMode === 'DYNAMIC' || rawConfig.weaponMode === 'MIRROR' || WEAPONS[rawConfig.weaponMode]) {
+    if (rawConfig.weaponMode === 'DYNAMIC' || rawConfig.weaponMode === 'MIRROR' || rawConfig.weaponMode === 'LADDER' || WEAPONS[rawConfig.weaponMode]) {
         out.weaponMode = rawConfig.weaponMode;
     }
     if (ARENAS[rawConfig.arena]) out.arena = rawConfig.arena;
@@ -140,6 +142,9 @@ export function loadPersistedState(storage) {
                 if (typeof parsed.reduceMotion === 'boolean') state.reduceMotion = parsed.reduceMotion;
                 if (typeof parsed.colorblindMode === 'boolean') state.colorblindMode = parsed.colorblindMode;
                 if (parsed.lang === 'tr' || parsed.lang === 'en') state.lang = parsed.lang;
+                if (typeof parsed.controlPreset === 'string' && CONTROL_PRESETS[parsed.controlPreset]) {
+                    state.controlPreset = parsed.controlPreset;
+                }
                 state.careerStats = sanitizeCareerStats(parsed.careerStats, state.careerStats);
                 if (Array.isArray(parsed.achievements)) {
                     const validIds = new Set(ACHIEVEMENTS.map(a => a.id));
@@ -181,6 +186,7 @@ export function savePersistedState(storage, state) {
             reduceMotion: state.reduceMotion,
             colorblindMode: Boolean(state.colorblindMode),
             lang: state.lang === 'en' ? 'en' : 'tr',
+            controlPreset: CONTROL_PRESETS[state.controlPreset] ? state.controlPreset : 'DEFAULT',
             selectedTheme: state.selectedTheme,
             p2Theme: state.p2Theme || 'CLASSIC',
             careerStats: state.careerStats,

@@ -1,24 +1,98 @@
+import { CONTROL_PRESETS } from '../core/constants.mjs';
+
 export const P1_FIRE_KEYS = new Set(['Space', 'KeyW', 'KeyA', 'KeyD']);
-export const P2_FIRE_KEYS = new Set(['ArrowUp', 'Enter', 'NumpadEnter']);
+export const P2_FIRE_KEYS = new Set(['ArrowUp', 'ArrowRight', 'Enter', 'NumpadEnter']);
 export const GAMEPAD_PRESS_THRESHOLD = 0.25;
 export const GAMEPAD_RELEASE_THRESHOLD = 0.10;
 
+const PRESET_KEY_FALLBACK = {
+    DEFAULT: { ' ': 'P1', ArrowUp: 'P2', Enter: 'P2' },
+    WIDE_AL: { a: 'P1', ' ': 'P1', l: 'P2', ArrowUp: 'P2', Enter: 'P2' },
+    LAPTOP_EO: { e: 'P1', ' ': 'P1', o: 'P2', ArrowUp: 'P2', Enter: 'P2' },
+    WIDE_QP: { q: 'P1', ' ': 'P1', p: 'P2', ArrowUp: 'P2', Enter: 'P2' }
+};
+
+export function resolveKeyFireSide(code, key = '', presetId = 'DEFAULT') {
+    const preset = CONTROL_PRESETS[presetId] || CONTROL_PRESETS.DEFAULT;
+    if (code) {
+        if (preset.p1Keys.includes(code)) return 'P1';
+        if (preset.p2Keys.includes(code)) return 'P2';
+    }
+    if (key) {
+        const normalizedKey = key.length === 1 ? key.toLowerCase() : key;
+        const map = PRESET_KEY_FALLBACK[preset.id] || PRESET_KEY_FALLBACK.DEFAULT;
+        if (map[normalizedKey]) return map[normalizedKey];
+    }
+    return null;
+}
+
+export function isEditableTarget(target) {
+    if (!target) return false;
+    if (target.isContentEditable) return true;
+    const tag = typeof target.tagName === 'string' ? target.tagName.toUpperCase() : '';
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+}
+
 export class InputManager {
-    constructor({ canvas, onAction, onPadChange = null, onUserGesture = null }) {
+    constructor({
+        canvas,
+        presetId = 'DEFAULT',
+        onAction,
+        onPadChange = null,
+        onUserGesture = null,
+        onKeyStateChange = null
+    }) {
         this.canvas = canvas;
+        this.presetId = CONTROL_PRESETS[presetId] ? presetId : 'DEFAULT';
         this.onAction = onAction;
         this.onPadChange = onPadChange;
         this.onUserGesture = onUserGesture;
+        this.onKeyStateChange = onKeyStateChange;
         this.prevPadButtons = new Map();
         this.padSlots = new Map();
         this.connectedPads = 0;
+        this.heldKeys = new Map();
+        this.simultaneousSeen = false;
 
         this.handleMouseDown = this.handleMouseDown.bind(this);
         this.handleContextMenu = this.handleContextMenu.bind(this);
         this.handleTouchStart = this.handleTouchStart.bind(this);
         this.handleTouchEnd = this.handleTouchEnd.bind(this);
         this.handleKeyDown = this.handleKeyDown.bind(this);
+        this.handleKeyUp = this.handleKeyUp.bind(this);
+        this.handleWindowBlur = this.handleWindowBlur.bind(this);
+        this.handleVisibilityChange = this.handleVisibilityChange.bind(this);
         this.handlePadChange = this.handlePadChange.bind(this);
+    }
+
+    setPreset(presetId) {
+        this.presetId = CONTROL_PRESETS[presetId] ? presetId : 'DEFAULT';
+        this.clearHeldKeys();
+    }
+
+    getHeldKeyState() {
+        let p1Down = false;
+        let p2Down = false;
+        for (const side of this.heldKeys.values()) {
+            if (side === 'P1') p1Down = true;
+            else if (side === 'P2') p2Down = true;
+        }
+        return { p1Down, p2Down, simultaneousSeen: this.simultaneousSeen };
+    }
+
+    notifyKeyState() {
+        const state = this.getHeldKeyState();
+        if (state.p1Down && state.p2Down) {
+            this.simultaneousSeen = true;
+            state.simultaneousSeen = true;
+        }
+        if (this.onKeyStateChange) this.onKeyStateChange(state);
+    }
+
+    clearHeldKeys() {
+        if (this.heldKeys.size === 0) return;
+        this.heldKeys.clear();
+        this.notifyKeyState();
     }
 
     attach() {
@@ -28,7 +102,12 @@ export class InputManager {
             this.canvas.addEventListener('touchstart', this.handleTouchStart, { passive: false });
             this.canvas.addEventListener('touchend', this.handleTouchEnd);
         }
-        window.addEventListener('keydown', this.handleKeyDown);
+        window.addEventListener('keydown', this.handleKeyDown, { capture: true });
+        window.addEventListener('keyup', this.handleKeyUp, { capture: true });
+        window.addEventListener('blur', this.handleWindowBlur);
+        if (typeof document !== 'undefined') {
+            document.addEventListener('visibilitychange', this.handleVisibilityChange);
+        }
         window.addEventListener('gamepadconnected', this.handlePadChange);
         window.addEventListener('gamepaddisconnected', this.handlePadChange);
     }
@@ -40,9 +119,24 @@ export class InputManager {
             this.canvas.removeEventListener('touchstart', this.handleTouchStart);
             this.canvas.removeEventListener('touchend', this.handleTouchEnd);
         }
-        window.removeEventListener('keydown', this.handleKeyDown);
+        window.removeEventListener('keydown', this.handleKeyDown, { capture: true });
+        window.removeEventListener('keyup', this.handleKeyUp, { capture: true });
+        window.removeEventListener('blur', this.handleWindowBlur);
+        if (typeof document !== 'undefined') {
+            document.removeEventListener('visibilitychange', this.handleVisibilityChange);
+        }
         window.removeEventListener('gamepadconnected', this.handlePadChange);
         window.removeEventListener('gamepaddisconnected', this.handlePadChange);
+    }
+
+    handleWindowBlur() {
+        this.clearHeldKeys();
+    }
+
+    handleVisibilityChange() {
+        if (typeof document !== 'undefined' && document.hidden) {
+            this.clearHeldKeys();
+        }
     }
 
     handlePadChange(e) {
@@ -87,7 +181,19 @@ export class InputManager {
         return role;
     }
 
+    blurForeignControl() {
+        if (typeof document === 'undefined' || !this.canvas) return;
+        const active = document.activeElement;
+        if (active && active !== this.canvas && typeof active.blur === 'function') {
+            active.blur();
+        }
+        if (typeof this.canvas.focus === 'function') {
+            try { this.canvas.focus({ preventScroll: true }); } catch (_) { /* noop */ }
+        }
+    }
+
     handleMouseDown(e) {
+        this.blurForeignControl();
         e.preventDefault();
         if (this.onUserGesture) this.onUserGesture();
         this.onAction({
@@ -103,6 +209,7 @@ export class InputManager {
     }
 
     handleTouchStart(e) {
+        this.blurForeignControl();
         e.preventDefault();
         if (this.onUserGesture) this.onUserGesture();
         const viewW = window.innerWidth;
@@ -121,35 +228,67 @@ export class InputManager {
     }
 
     handleKeyDown(e) {
-        const isP1Key = P1_FIRE_KEYS.has(e.code);
-        const isP2Key = P2_FIRE_KEYS.has(e.code);
-
-        if (e.repeat) {
-            if (isP1Key || isP2Key || e.code === 'Escape') {
-                this.onAction({ type: 'CHECK_REPEAT_PREVENT', prevent: () => e.preventDefault() });
-            }
-            return;
-        }
+        const editable = isEditableTarget(e.target);
 
         if (e.code === 'Escape') {
+            if (e.repeat) {
+                this.onAction({ type: 'KEY_FIRE', side: null, code: e.code, isRepeat: true, isEditableTarget: editable, prevent: () => e.preventDefault() });
+                return;
+            }
             e.preventDefault();
-            this.onAction({ type: 'TOGGLE_MENU' });
+            this.onAction({ type: 'TOGGLE_MENU', isEditableTarget: editable, prevent: () => e.preventDefault() });
             return;
         }
 
-        if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3') {
+        if (!editable && !e.repeat && (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3')) {
             const index = Number(e.code.replace('Digit', '')) - 1;
-            this.onAction({ type: 'SELECT_CARD', index, prevent: () => e.preventDefault() });
+            this.onAction({ type: 'SELECT_CARD', index, isEditableTarget: false, prevent: () => e.preventDefault() });
             return;
         }
 
-        if (isP1Key) {
-            this.onAction({ type: 'KEY_FIRE', side: 'P1', code: e.code, prevent: () => e.preventDefault() });
+        if (!editable && !e.repeat && e.code === 'KeyR') {
+            this.onAction({ type: 'DRAFT_REROLL', isEditableTarget: false, prevent: () => e.preventDefault() });
         }
 
-        if (isP2Key) {
-            this.onAction({ type: 'KEY_FIRE', side: 'P2', code: e.code, prevent: () => e.preventDefault() });
+        const side = resolveKeyFireSide(e.code, e.key, this.presetId);
+        if (!side) return;
+
+        if (!editable) {
+            if (this.onUserGesture && !e.repeat) this.onUserGesture();
+            const keyId = e.code || e.key;
+            if (!e.repeat && this.heldKeys.get(keyId) !== side) {
+                this.heldKeys.set(keyId, side);
+                this.notifyKeyState();
+            }
         }
+
+        this.onAction({
+            type: 'KEY_FIRE',
+            side,
+            code: e.code,
+            isRepeat: Boolean(e.repeat),
+            isEditableTarget: editable,
+            prevent: () => e.preventDefault()
+        });
+    }
+
+    handleKeyUp(e) {
+        const editable = isEditableTarget(e.target);
+        const keyId = e.code || e.key;
+        if (this.heldKeys.has(keyId)) {
+            this.heldKeys.delete(keyId);
+            this.notifyKeyState();
+        }
+        const side = resolveKeyFireSide(e.code, e.key, this.presetId);
+        if (!side) return;
+
+        this.onAction({
+            type: 'KEY_UP',
+            side,
+            code: e.code,
+            isEditableTarget: editable,
+            prevent: () => e.preventDefault()
+        });
     }
 
     pollGamepads() {

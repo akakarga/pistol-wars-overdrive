@@ -93,7 +93,21 @@ const UI_STRINGS = {
         p1SplitTouchSub: 'Sol ekrana dokun / Space / W',
         p2SplitTouchSub: 'Sağ ekrana dokun / Enter / ↑',
         replayBanner: '● SON VURUŞ TEKRARI • 0.45x • ATLAMAK İÇİN TIKLA',
-        fastReloadHint: 'HIZLI DOLUM [ATEŞ]'
+        fastReloadHint: 'HIZLI DOLUM [ATEŞ]',
+        sectionKeyPreset: '2P Klavye & Anti-Ghosting Düzeni',
+        keyTestIdle: '2P Tuş Testi: İki oyuncu tuşuna aynı anda bas (Ör: A + L veya Space + ↑)',
+        keyTestOne: 'Tek taraf algılandı — ikinci oyuncu da bassın',
+        keyTestBothOk: 'Eşzamanlı 2P Algılandı • Çakışma Yok!',
+        draftRerollBtn: 'YENİLE [R]',
+        draftWaitingOpponent: 'RAKİP KART SEÇİYOR...',
+        btnRandomRematch: 'RASTGELE ARENA',
+        sessionSetPrefix: 'OTURUM SETİ',
+        suddenDeathWarnPrefix: 'DARALMAYA:',
+        suddenDeathActive: 'DUVARLAR KAPANIYOR',
+        p2pDisconnectedBanner: 'RAKİP BAĞLANTISI KOPTU',
+        p2pRematchWaiting: 'RÖVANŞ ONAYI BEKLENİYOR (1/2)',
+        p2pRematchReady: 'KARŞI OYUNCU RÖVANŞA HAZIR!',
+        accoladesTitle: 'MAÇ ÜNVANLARI'
     },
     en: {
         appSubtitle: 'RECOIL OVERDRIVE • TACTICAL DUEL',
@@ -187,7 +201,21 @@ const UI_STRINGS = {
         p1SplitTouchSub: 'Tap left half / Space / W',
         p2SplitTouchSub: 'Tap right half / Enter / ↑',
         replayBanner: '● KILLCAM REPLAY • 0.45x • CLICK OR PRESS KEY TO SKIP',
-        fastReloadHint: 'FAST RELOAD [FIRE]'
+        fastReloadHint: 'FAST RELOAD [FIRE]',
+        sectionKeyPreset: '2P Keyboard & Anti-Ghosting Preset',
+        keyTestIdle: '2P Key Test: Press both fire keys simultaneously (e.g. A + L or Space + ↑)',
+        keyTestOne: 'One side detected — press opponent key too',
+        keyTestBothOk: 'Simultaneous 2P Confirmed • Zero Ghosting!',
+        draftRerollBtn: 'REROLL [R]',
+        draftWaitingOpponent: 'OPPONENT PICKING CARD...',
+        btnRandomRematch: 'RANDOM ARENA',
+        sessionSetPrefix: 'SESSION SET',
+        suddenDeathWarnPrefix: 'WALLS IN:',
+        suddenDeathActive: 'WALLS CLOSING',
+        p2pDisconnectedBanner: 'OPPONENT DISCONNECTED',
+        p2pRematchWaiting: 'WAITING REMATCH VOTE (1/2)',
+        p2pRematchReady: 'OPPONENT READY FOR REMATCH!',
+        accoladesTitle: 'MATCH ACCOLADES'
     }
 };
 
@@ -224,7 +252,8 @@ const MUTATOR_EN = {
     LOW_GRAV: { label: 'LOW-G', desc: 'All guns float slower, extending aerial duels.' },
     ONE_CHAMBER: { label: 'ONE CHAMBER', desc: 'Single bullet capacity with ultra-fast reload.' },
     CHAOS_BOUNCE: { label: 'CHAOS BOUNCE', desc: 'Every projectile gains +2 extra wall ricochets.' },
-    FAST_SUDDEN: { label: 'FAST WALLS', desc: 'Arena walls begin closing at 10 seconds.' }
+    FAST_SUDDEN: { label: 'FAST WALLS', desc: 'Arena walls begin closing at 10 seconds.' },
+    CHAOS_ROULETTE: { label: 'ROULETTE', desc: 'Random arena mutator triggers every new round.' }
 };
 
 const ARENA_EN = {
@@ -233,7 +262,8 @@ const ARENA_EN = {
     ORBITAL: { label: 'ORBITAL', desc: 'Low orbital gravity and twin steel bumpers.' },
     CANYON: { label: 'CANYON', desc: 'Breakable wooden cover crates down center.' },
     REACTOR: { label: 'REACTOR', desc: 'Moving center piston & explosive TNT barrels.' },
-    PORTAL_LAB: { label: 'PORTALS', desc: 'Bidirectional warpgates teleporting projectiles.' }
+    PORTAL_LAB: { label: 'PORTALS', desc: 'Bidirectional warpgates teleporting projectiles.' },
+    SLIPSTREAM: { label: 'TURBINE', desc: 'Horizontal sweeping alloy baffle & dual thermal updrafts.' }
 };
 
 const WEAPON_TIPS_EN = {
@@ -247,9 +277,21 @@ const WEAPON_TIPS_EN = {
     SHOCK: 'Bouncing EMP orb disrupting enemy rounds.'
 };
 
+const WEAPON_HUD_NAMES_EN = {
+    PISTOL: 'VIPER .45',
+    SHOTGUN: 'HELLFIRE SHOTGUN',
+    RAILGUN: 'VOLT-X RAILGUN',
+    SMG: 'VECTOR SMG',
+    MAGNUM: 'RICOCHET MAGNUM',
+    ROCKET: 'HYDRA ROCKET',
+    BURST: 'APEX BURST',
+    SHOCK: 'TESLA SHOCK'
+};
+
 const WEAPON_MODE_LABELS_EN = {
     DYNAMIC: 'DYNAMIC',
     MIRROR: 'MIRROR',
+    LADDER: 'GUN LADDER',
     PISTOL: 'VIPER .45',
     SHOTGUN: 'HELLFIRE',
     RAILGUN: 'RAILGUN',
@@ -280,10 +322,39 @@ const CARDS_EN = {
 };
 
 const SYNERGY_EN = {
-    SYN_PINBALL: { name: 'Chaos Pinball', desc: '+1 extra ricochet and bounce shockwaves.' },
-    SYN_CARPET_BOMB: { name: 'Carpet Bomb', desc: 'Explosion splash radius grows by +18px.' },
-    SYN_IMMORTAL_DUELIST: { name: 'Immortal Duelist', desc: 'Fast Reload grants 1.5s Overcharge rapid fire.' },
-    SYN_SURGEON_BEAM: { name: 'Surgeon Laser', desc: 'All projectiles gain +15% muzzle velocity.' }
+    SYN_PINBALL: { name: 'Chaos Pinball', badge: 'SYNERGY: PINBALL', desc: '+1 extra ricochet and bounce shockwaves.' },
+    SYN_CARPET_BOMB: { name: 'Carpet Bomb', badge: 'SYNERGY: CARPET BOMB', desc: 'Explosion splash radius grows by +18px.' },
+    SYN_IMMORTAL_DUELIST: { name: 'Immortal Duelist', badge: 'SYNERGY: IMMORTAL', desc: 'Fast Reload grants 1.5s Overcharge rapid fire.' },
+    SYN_SURGEON_BEAM: { name: 'Surgeon Laser', badge: 'SYNERGY: SURGEON', desc: 'All projectiles gain +15% muzzle velocity.' }
+};
+
+const ARCADE_STAGES_EN = {
+    1: { title: 'STAGE 1 • STREET ROOKIE', enemyName: 'ROOKIE BOT' },
+    2: { title: 'STAGE 2 • CANYON MARKSMAN', enemyName: 'CANYON HUNTER' },
+    3: { title: 'STAGE 3 • FOUNDRY TANK', enemyName: 'IRON HYDRA' },
+    4: { title: 'STAGE 4 • ORBITAL ASSASSIN', enemyName: 'VOLT PHANTOM' },
+    5: { title: 'FINAL BOSS • OMEGA AEGIS', enemyName: 'OMEGA AEGIS' }
+};
+
+const ACCOLADE_LABELS = {
+    tr: {
+        FLAWLESS: { title: 'KUSURSUZ SET', badge: 'KUSURSUZ' },
+        PARRY_MASTER: { title: 'PARRY USTASI', badge: 'ÇARPIŞMA LİDERİ' },
+        RICOCHET_ACE: { title: 'AÇI MÜHENDİSİ', badge: 'SEKMELİ AVCI' },
+        SPEED_RELOADER: { title: 'ÇELİK REFLEKS', badge: 'HIZLI DOLUM' },
+        CHAIN_BLASTER: { title: 'BOMBA UZMANI', badge: 'VARİL ZİNCİRİ' },
+        SUPPLY_HUNTER: { title: 'İKMAL AVCISI', badge: 'LOJİSTİK LİDER' },
+        TRIGGER_HAPPY: { title: 'SERİ TETİK', badge: 'BASKI ATEŞİ' }
+    },
+    en: {
+        FLAWLESS: { title: 'FLAWLESS SET', badge: 'UNTOUCHABLE' },
+        PARRY_MASTER: { title: 'PARRY MASTER', badge: 'CLASH KING' },
+        RICOCHET_ACE: { title: 'ANGLE ENGINEER', badge: 'BANK-SHOT ACE' },
+        SPEED_RELOADER: { title: 'IRON REFLEX', badge: 'FAST RELOAD PRO' },
+        CHAIN_BLASTER: { title: 'DEMOLITIONIST', badge: 'CHAIN BLAST' },
+        SUPPLY_HUNTER: { title: 'CRATE CHASER', badge: 'SUPPLY HUNTER' },
+        TRIGGER_HAPPY: { title: 'HEAVY TRIGGER', badge: 'SUPPRESSOR' }
+    }
 };
 
 const ACHIEVEMENTS_EN = {
@@ -394,4 +465,30 @@ export function localizeAiButton(val, trText, lang = 'tr') {
 
 export function localizeWeaponButton(val, trText, lang = 'tr') {
     return (lang === 'en' && WEAPON_MODE_LABELS_EN[val]) ? WEAPON_MODE_LABELS_EN[val] : trText;
+}
+
+export function localizeWeaponName(weaponObj, lang = 'tr') {
+    if (!weaponObj || lang !== 'en') return weaponObj?.name || '';
+    return WEAPON_HUD_NAMES_EN[weaponObj.id] || weaponObj.name;
+}
+
+export function localizeArcadeStage(stage, lang = 'tr') {
+    if (!stage || lang !== 'en') return stage;
+    const tr = ARCADE_STAGES_EN[stage.stage];
+    return tr ? { ...stage, ...tr } : stage;
+}
+
+export function localizeAccolade(id, lang = 'tr') {
+    const map = ACCOLADE_LABELS[lang === 'en' ? 'en' : 'tr'];
+    return map[id] || { title: id, badge: id };
+}
+
+export function localizePresetName(id, lang = 'tr') {
+    const names = {
+        DEFAULT: lang === 'en' ? 'CLASSIC (SPACE / ↑)' : 'KLASİK (SPACE / ↑)',
+        WIDE_AL: lang === 'en' ? 'ANTI-GHOST (A / L)' : 'ÇAKIŞMASIZ (A / L)',
+        LAPTOP_EO: lang === 'en' ? 'LAPTOP (E / O)' : 'DİZÜSTÜ (E / O)',
+        WIDE_QP: lang === 'en' ? 'WIDE (Q / P)' : 'GENİŞ (Q / P)'
+    };
+    return names[id] || id;
 }

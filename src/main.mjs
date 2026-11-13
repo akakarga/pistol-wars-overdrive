@@ -97,8 +97,11 @@ export function bootGame() {
 
     let ui = null;
     let lastPortalPlaying = false;
+    let localRematchVoted = false;
+    let remoteRematchVoted = false;
 
     const p2p = new P2PSession({
+        lang: persistentState.lang,
         onStatus: (statusObj) => {
             ui?.updateP2pStatus(statusObj);
         },
@@ -106,28 +109,59 @@ export function bootGame() {
             if (!msg) return;
             if (p2p.role === 'HOST') {
                 if (msg.t === 'HELLO') {
+                    localRematchVoted = false;
+                    remoteRematchVoted = false;
                     sim.config.mode = 'P2P';
                     replay.clear();
                     sim.restartMatch(true);
                     flushEvents();
                     p2p.send({ t: 'STATE', snap: sim.getSnapshot() });
                 } else if (msg.t === 'INPUT_FIRE') {
-                    sim.shootGun(false);
+                    sim.queueShotInput(false);
                     flushEvents();
                 } else if (msg.t === 'DRAFT_PICK' && sim.gameState === 'CARD_DRAFT' && sim.pendingCardDraft?.recipientSide === 'red') {
                     sim.pickDraftCard(msg.index);
                     flushEvents();
+                    p2p.send({ t: 'STATE', snap: sim.getSnapshot() });
+                } else if (msg.t === 'DRAFT_REROLL' && sim.gameState === 'CARD_DRAFT' && sim.pendingCardDraft?.recipientSide === 'red') {
+                    if (sim.rerollDraftCards()) {
+                        flushEvents();
+                        p2p.send({ t: 'STATE', snap: sim.getSnapshot() });
+                    }
+                } else if (msg.t === 'REMATCH_VOTE' && sim.gameState === 'GAMEOVER') {
+                    remoteRematchVoted = true;
+                    ui?.updateP2pRematchStatus({ localVoted: localRematchVoted, remoteVoted: remoteRematchVoted });
+                    if (localRematchVoted && remoteRematchVoted) {
+                        localRematchVoted = false;
+                        remoteRematchVoted = false;
+                        sim.triggerRematch({ randomArena: Boolean(msg.randomArena) });
+                        ui?.triggerSplitGuide();
+                        flushEvents();
+                        p2p.send({ t: 'STATE', snap: sim.getSnapshot() });
+                    }
                 }
             } else if (p2p.role === 'GUEST') {
                 if (msg.t === 'STATE' && msg.snap) {
+                    const prevState = sim.gameState;
                     sim.config.mode = 'P2P';
                     document.getElementById('menuModal')?.classList.add('hidden');
+                    if (prevState === 'GAMEOVER' && msg.snap.gameState !== 'GAMEOVER') {
+                        localRematchVoted = false;
+                        remoteRematchVoted = false;
+                        document.getElementById('gameOverModal')?.classList.add('hidden');
+                    }
+                    if (prevState === 'CARD_DRAFT' && msg.snap.gameState !== 'CARD_DRAFT') {
+                        document.getElementById('cardDraftModal')?.classList.add('hidden');
+                    }
                     sim.queueNetworkSnapshot(msg.snap);
                     ui?.updateHudLabels();
                     ui?.updateScoreBoard();
                 } else if (msg.t === 'EVENTS' && Array.isArray(msg.events)) {
                     syncPortalState(msg.events);
                     ui?.processEvents(msg.events);
+                } else if (msg.t === 'REMATCH_STATE') {
+                    remoteRematchVoted = Boolean(msg.hostVoted);
+                    ui?.updateP2pRematchStatus({ localVoted: localRematchVoted, remoteVoted: remoteRematchVoted });
                 }
             }
         }
@@ -201,24 +235,56 @@ export function bootGame() {
         }
     };
 
+    const requestP2pRematch = (randomArena = false) => {
+        if (sim.config.mode !== 'P2P' || !p2p.connected) return false;
+        if (p2p.role === 'HOST') {
+            localRematchVoted = true;
+            if (remoteRematchVoted) {
+                localRematchVoted = false;
+                remoteRematchVoted = false;
+                sim.triggerRematch({ randomArena });
+                ui?.triggerSplitGuide();
+                flushEvents();
+                p2p.send({ t: 'STATE', snap: sim.getSnapshot() });
+            } else {
+                p2p.send({ t: 'REMATCH_STATE', hostVoted: true });
+                ui?.updateP2pRematchStatus({ localVoted: localRematchVoted, remoteVoted: remoteRematchVoted });
+            }
+            return true;
+        }
+        if (p2p.role === 'GUEST') {
+            localRematchVoted = true;
+            p2p.send({ t: 'REMATCH_VOTE', randomArena });
+            ui?.updateP2pRematchStatus({ localVoted: localRematchVoted, remoteVoted: remoteRematchVoted });
+            return true;
+        }
+        return false;
+    };
+
     const inputManager = new InputManager({
         canvas,
+        presetId: persistentState.controlPreset || 'DEFAULT',
         onUserGesture: () => audio.init(),
+        onKeyStateChange: (keyState) => ui?.updateKeyTestStatus(keyState),
         onAction: (action) => {
             if (isAdBreakActive) return;
 
             if (isKillcamPlaying) {
-                if (action.type === 'POINTER_FIRE' || action.type === 'KEY_FIRE' || action.type === 'TOGGLE_MENU' || action.type === 'MENU_BACK' || action.type === 'GAMEPAD_FIRE') {
+                if (!action.isRepeat && (action.type === 'POINTER_FIRE' || action.type === 'KEY_FIRE' || action.type === 'TOGGLE_MENU' || action.type === 'MENU_BACK' || action.type === 'GAMEPAD_FIRE')) {
                     if (action.prevent) action.prevent();
                     stopKillcam();
                 }
                 return;
             }
 
-            if (action.type === 'CHECK_REPEAT_PREVENT') {
-                if (sim.gameState !== 'MENU' && action.prevent) action.prevent();
+            if ((action.type === 'KEY_FIRE' || action.type === 'KEY_UP' || action.type === 'DRAFT_REROLL') && !action.isEditableTarget && sim.gameState !== 'MENU') {
+                if (action.prevent) action.prevent();
+            }
+
+            if (action.type === 'KEY_UP' || action.isRepeat) {
                 return;
             }
+
             if (action.type === 'TOGGLE_MENU') {
                 if (sim.gameState === 'MENU') ui.closePauseMenu();
                 else ui.openPauseMenu();
@@ -236,12 +302,45 @@ export function bootGame() {
                 if (sim.gameState === 'CARD_DRAFT') {
                     if (action.prevent) action.prevent();
                     audio.init();
-                    if (sim.config.mode === 'P2P' && p2p.role === 'GUEST') {
-                        p2p.send({ t: 'DRAFT_PICK', index: action.index });
-                        return;
+                    if (sim.config.mode === 'P2P') {
+                        if (p2p.role === 'GUEST') {
+                            if (sim.pendingCardDraft?.recipientSide === 'red') {
+                                p2p.send({ t: 'DRAFT_PICK', index: action.index });
+                            }
+                            return;
+                        }
+                        if (p2p.role === 'HOST' && sim.pendingCardDraft?.recipientSide !== 'blue') {
+                            return;
+                        }
                     }
                     sim.pickDraftCard(action.index);
                     flushEvents();
+                    if (sim.config.mode === 'P2P' && p2p.role === 'HOST' && p2p.connected) {
+                        p2p.send({ t: 'STATE', snap: sim.getSnapshot() });
+                    }
+                }
+                return;
+            }
+            if (action.type === 'DRAFT_REROLL') {
+                if (sim.gameState === 'CARD_DRAFT') {
+                    audio.init();
+                    if (sim.config.mode === 'P2P') {
+                        if (p2p.role === 'GUEST') {
+                            if (sim.pendingCardDraft?.recipientSide === 'red') {
+                                p2p.send({ t: 'DRAFT_REROLL' });
+                            }
+                            return;
+                        }
+                        if (p2p.role === 'HOST' && sim.pendingCardDraft?.recipientSide !== 'blue') {
+                            return;
+                        }
+                    }
+                    if (sim.rerollDraftCards()) {
+                        flushEvents();
+                        if (sim.config.mode === 'P2P' && p2p.role === 'HOST' && p2p.connected) {
+                            p2p.send({ t: 'STATE', snap: sim.getSnapshot() });
+                        }
+                    }
                 }
                 return;
             }
@@ -256,6 +355,7 @@ export function bootGame() {
                 if (sim.gameState === 'READY') {
                     audio.init();
                     sim.startFromReady();
+                    ui?.triggerSplitGuide();
                     flushEvents();
                     return;
                 }
@@ -263,12 +363,12 @@ export function bootGame() {
                 audio.init();
                 if (sim.config.mode === 'PVP') {
                     if (action.isRightClick || action.clientX > action.viewW / 2) {
-                        sim.shootGun(false);
+                        sim.queueShotInput(false);
                     } else {
-                        sim.shootGun(true);
+                        sim.queueShotInput(true);
                     }
                 } else {
-                    sim.shootGun(true);
+                    sim.queueShotInput(true);
                 }
                 flushEvents();
                 return;
@@ -276,17 +376,26 @@ export function bootGame() {
             if (action.type === 'KEY_FIRE' || action.type === 'GAMEPAD_FIRE') {
                 if (sim.config.mode === 'P2P' && p2p.role === 'GUEST') {
                     if (sim.gameState === 'PLAYING') {
-                        if (action.prevent) action.prevent();
                         audio.init();
                         p2p.send({ t: 'INPUT_FIRE' });
+                    } else if (sim.gameState === 'GAMEOVER' && (action.code === 'Space' || action.code === 'Enter' || action.code === 'NumpadEnter' || action.type === 'GAMEPAD_FIRE')) {
+                        const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+                        if (nowMs - (ui?.lastGameOverAtMs || 0) >= 650 && !document.activeElement?.closest?.('#gameOverModal button')) {
+                            audio.init();
+                            requestP2pRematch(false);
+                        }
                     }
                     return;
                 }
-                if (sim.gameState === 'GAMEOVER' && (action.code === 'Space' || action.code === 'Enter' || action.type === 'GAMEPAD_FIRE')) {
+                if (sim.gameState === 'GAMEOVER' && (action.code === 'Space' || action.code === 'Enter' || action.code === 'NumpadEnter' || action.type === 'GAMEPAD_FIRE')) {
                     const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
                     if (nowMs - (ui?.lastGameOverAtMs || 0) < 650) return;
-                    if (action.prevent) action.prevent();
+                    if (document.activeElement?.closest?.('#gameOverModal button')) return;
                     audio.init();
+                    if (sim.config.mode === 'P2P' && p2p.connected) {
+                        requestP2pRematch(false);
+                        return;
+                    }
                     const keepStage = sim.config.mode === 'ARCADE';
                     const keepTrial = sim.config.mode === 'TRIALS';
                     const keepDaily = sim.config.mode === 'DAILY';
@@ -301,23 +410,27 @@ export function bootGame() {
                         keepBossRushStage: keepBossRush,
                         bossRushIndex: sim.bossRushIndex
                     });
+                    ui?.triggerSplitGuide();
                     flushEvents();
                     return;
                 }
                 if (sim.gameState === 'READY') {
-                    if (action.prevent) action.prevent();
                     audio.init();
                     sim.startFromReady();
+                    ui?.triggerSplitGuide();
+                    const isP2Key = action.side === 'P2' && sim.config.mode === 'PVP';
+                    if (!(sim.config.mode === 'P2P' && action.side === 'P2')) {
+                        sim.queueShotInput(!isP2Key);
+                    }
                     flushEvents();
                     return;
                 }
                 if (sim.gameState !== 'PLAYING') return;
-                if (action.prevent) action.prevent();
                 audio.init();
                 if (action.side === 'P2' && sim.config.mode === 'PVP') {
-                    sim.shootGun(false);
-                } else {
-                    sim.shootGun(true);
+                    sim.queueShotInput(false);
+                } else if (!(sim.config.mode === 'P2P' && action.side === 'P2')) {
+                    sim.queueShotInput(true);
                 }
                 flushEvents();
             }
@@ -336,7 +449,10 @@ export function bootGame() {
         p2p,
         onPlayKillcam: startKillcam,
         onCommercialBreak: runCommercialBreakIfHosted,
+        onRequestP2pRematch: requestP2pRematch,
         onStartP2pHost: ({ transport, roomCode, url }) => {
+            localRematchVoted = false;
+            remoteRematchVoted = false;
             sim.config.mode = 'P2P';
             replay.clear();
             if (transport === 'WS') {
@@ -348,6 +464,8 @@ export function bootGame() {
             flushEvents();
         },
         onJoinP2pGuest: ({ transport, roomCode, url }) => {
+            localRematchVoted = false;
+            remoteRematchVoted = false;
             sim.config.mode = 'P2P';
             if (transport === 'WS') {
                 p2p.connectWebSocket({ url, roomCode, role: 'GUEST' });

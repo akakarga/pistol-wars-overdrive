@@ -950,7 +950,11 @@ html, body {
 #bossRushBlock.hidden,
 #p2pRoomBlock.hidden,
 #trainingBar.hidden,
-#p2SplitGuide.hidden {
+#p2SplitGuide.hidden,
+#p2pDisconnectBanner.hidden,
+#sessionSetLine.hidden,
+#accoladesWrap.hidden,
+#p2pRematchNote.hidden {
     display: none !important;
 }
 
@@ -1416,6 +1420,201 @@ html, body {
     #controlsHint { display: none; }
 }
 
+@media (max-height: 520px) {
+    .game-over-card {
+        padding: 12px 16px 10px;
+    }
+    .game-over-scroll {
+        padding-right: 4px;
+    }
+    .game-over-card .winner-headline {
+        font-size: 20px;
+    }
+    .game-over-card .stats-grid {
+        margin: 8px 0;
+        gap: 6px;
+    }
+}
+
+/* Faz 10: Typography, Focus, Anti-Ghosting Key Presets, Reroll, Accolades & P2P UX */
+.score-num,
+.round-tag,
+.win-target,
+.buff-line,
+.card-chip,
+.stat-val,
+.codex-stats {
+    font-variant-numeric: tabular-nums;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+}
+
+#gameCanvas:focus,
+#gameCanvas:focus-visible {
+    outline: none;
+}
+
+@keyframes matchPointPulse {
+    0%, 100% {
+        box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.35), 0 0 18px rgba(251, 191, 36, 0.2);
+    }
+    50% {
+        box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.72), 0 0 26px rgba(251, 191, 36, 0.42);
+    }
+}
+
+.score-pill.match-point {
+    border-color: rgba(251, 191, 36, 0.65);
+    animation: matchPointPulse 1.5s ease-in-out infinite;
+}
+
+.key-presets-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.key-test-badge {
+    margin-top: 6px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    background: rgba(15, 23, 42, 0.75);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    text-align: center;
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.key-test-badge.one-ok {
+    color: #fde68a;
+    border-color: rgba(251, 191, 36, 0.45);
+    background: rgba(251, 191, 36, 0.08);
+}
+
+.key-test-badge.both-ok {
+    color: #6ee7b7;
+    border-color: rgba(16, 185, 129, 0.6);
+    background: rgba(16, 185, 129, 0.14);
+}
+
+.draft-footer-row {
+    display: flex;
+    justify-content: center;
+    margin-top: 12px;
+}
+
+.draft-reroll-btn {
+    min-width: 170px;
+    padding: 9px 16px;
+    font-size: 12px;
+    font-family: var(--font-mono);
+    font-weight: 700;
+}
+
+.draft-card:disabled,
+.draft-reroll-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+    transform: none !important;
+}
+
+.game-over-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.session-set-line {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: #a5b4fc;
+    text-align: center;
+    margin-top: 4px;
+    font-variant-numeric: tabular-nums;
+}
+
+.accolades-wrap {
+    margin: 8px 0 6px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.accolades-title {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    text-align: center;
+    margin-bottom: 5px;
+}
+
+.accolades-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+}
+
+.accolade-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 800;
+    color: #fde68a;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(251, 191, 36, 0.35);
+}
+
+.p2p-rematch-note {
+    margin-top: 8px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #bae6fd;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.p2p-disconnect-banner {
+    position: fixed;
+    top: max(62px, calc(env(safe-area-inset-top) + 56px));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 45;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: rgba(127, 29, 29, 0.92);
+    border: 1px solid rgba(248, 113, 113, 0.65);
+    color: #fecaca;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    pointer-events: none;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+}
+
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         transition-duration: 0.01ms !important;
@@ -1424,6 +1623,13 @@ html, body {
     .draft-card:hover,
     .primary-btn:hover {
         transform: none !important;
+    }
+    .p2-split-guide {
+        animation: none !important;
+        opacity: 1 !important;
+    }
+    .score-pill.match-point {
+        animation: none !important;
     }
 }
 
@@ -1437,6 +1643,15 @@ body.reduce-motion *::after {
 body.reduce-motion .draft-card:hover,
 body.reduce-motion .primary-btn:hover {
     transform: none !important;
+}
+
+body.reduce-motion .p2-split-guide {
+    animation: none !important;
+    opacity: 1 !important;
+}
+
+body.reduce-motion .score-pill.match-point {
+    animation: none !important;
 }
     </style>
 </head>
@@ -1520,13 +1735,15 @@ body.reduce-motion .primary-btn:hover {
     </div>
 
     <div id="controlsHint">
-        <span><span class="key-pill">SPACE</span> / <span class="key-pill">W</span> / <span class="key-pill" id="p1PointerHint">TIK / DOKUN</span> <span id="p1CtrlAction">P1 Ateş</span></span>
-        <span id="p2ControlHint" style="display:none;"><span class="key-pill">↑</span> / <span class="key-pill">ENTER</span> / <span class="key-pill" id="p2PointerHint">SAĞ EKRAN</span> <span id="p2CtrlAction">P2 Ateş</span></span>
+        <span><span class="key-pill" id="p1KeyPill">SPACE / W</span> / <span class="key-pill" id="p1PointerHint">TIK / DOKUN</span> <span id="p1CtrlAction">P1 Ateş</span></span>
+        <span id="p2ControlHint" style="display:none;"><span class="key-pill" id="p2KeyPill">↑ / ENTER</span> / <span class="key-pill" id="p2PointerHint">SAĞ EKRAN</span> <span id="p2CtrlAction">P2 Ateş</span></span>
         <span><span class="key-pill">ESC</span> <span id="escCtrlLabel">Menü</span></span>
     </div>
 
+    <div id="p2pDisconnectBanner" class="p2p-disconnect-banner hidden" role="status" aria-live="polite"></div>
+
     <!-- Pause & Setup Menu Modal -->
-    <div id="menuModal" class="modal-backdrop hidden">
+    <div id="menuModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
         <div class="menu-card">
             <div class="menu-header-band">
                 <div class="lang-switch" id="langToggleGroup" role="group" aria-label="Language">
@@ -1637,6 +1854,7 @@ body.reduce-motion .primary-btn:hover {
                         <button class="seg-btn" data-val="ONE_CHAMBER" type="button">TEK MERMİ</button>
                         <button class="seg-btn" data-val="CHAOS_BOUNCE" type="button">KAOS SEKME</button>
                         <button class="seg-btn" data-val="FAST_SUDDEN" type="button">HIZLI ALAN</button>
+                        <button class="seg-btn" data-val="CHAOS_ROULETTE" type="button">KURAL RULETİ</button>
                     </div>
                 </div>
 
@@ -1645,6 +1863,7 @@ body.reduce-motion .primary-btn:hover {
                     <div class="segmented-grid" id="weaponSelect">
                         <button class="seg-btn selected" data-val="DYNAMIC" type="button">DİNAMİK</button>
                         <button class="seg-btn" data-val="MIRROR" type="button">EŞİT</button>
+                        <button class="seg-btn" data-val="LADDER" type="button">SİLAH MERDİVENİ</button>
                         <button class="seg-btn" data-val="PISTOL" type="button">VIPER .45</button>
                         <button class="seg-btn" data-val="SHOTGUN" type="button">ÇİFTE</button>
                         <button class="seg-btn" data-val="RAILGUN" type="button">RAILGUN</button>
@@ -1666,6 +1885,7 @@ body.reduce-motion .primary-btn:hover {
                             <button class="seg-btn" data-val="CANYON" type="button">KANYON</button>
                             <button class="seg-btn" data-val="REACTOR" type="button">ASANSÖR</button>
                             <button class="seg-btn" data-val="PORTAL_LAB" type="button">GEÇİT</button>
+                            <button class="seg-btn" data-val="SLIPSTREAM" type="button">TÜRBİN</button>
                         </div>
                     </div>
 
@@ -1677,6 +1897,17 @@ body.reduce-motion .primary-btn:hover {
                             <button class="seg-btn" data-val="7" type="button">7 PUAN</button>
                         </div>
                     </div>
+                </div>
+
+                <div class="section-block" id="keyPresetBlock">
+                    <div class="section-label" id="keyPresetSectionLabel">2P Klavye &amp; Anti-Ghosting Düzeni</div>
+                    <div class="key-presets-grid" id="keyPresetSelect">
+                        <button class="seg-btn selected" data-val="DEFAULT" type="button">STANDART (SPACE + ↑)</button>
+                        <button class="seg-btn" data-val="WIDE_AL" type="button">GENİŞ (A + L)</button>
+                        <button class="seg-btn" data-val="LAPTOP_EO" type="button">LAPTOP (E + O)</button>
+                        <button class="seg-btn" data-val="WIDE_QP" type="button">ÜST SIRA (Q + P)</button>
+                    </div>
+                    <div class="key-test-badge" id="keyTestBadge">2P Tuş Testi: İki oyuncu tuşuna aynı anda bas (Ör: A + L veya Space + ↑)</div>
                 </div>
 
                 <div id="menuDirtyNote" class="menu-dirty-note">
@@ -1745,7 +1976,7 @@ body.reduce-motion .primary-btn:hover {
     </div>
 
     <!-- Between-Round Overdrive Card Draft Modal -->
-    <div id="cardDraftModal" class="modal-backdrop hidden">
+    <div id="cardDraftModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
         <div class="menu-card draft-card-shell">
             <div class="winner-badge draft-header-badge" id="draftHeaderBadge">
                 KART DÜELLOSU • YENİLEN GÜÇLENİR
@@ -1755,43 +1986,55 @@ body.reduce-motion .primary-btn:hover {
                 3 taktik karttan 1 tanesini seçerek sıradaki raunda avantajla gir (1 / 2 / 3).
             </div>
             <div class="card-draft-grid" id="draftCardsGrid"></div>
+            <div class="draft-footer-row">
+                <button class="secondary-btn draft-reroll-btn" id="btnDraftReroll" type="button">KARTLARI YENİLE (R)</button>
+            </div>
         </div>
     </div>
 
     <!-- Match End / Statistics Modal -->
-    <div id="gameOverModal" class="modal-backdrop hidden">
-        <div class="menu-card">
-            <div class="winner-badge-wrap">
-                <span class="winner-badge" id="matchOutcomeBadge">MAÇ SONUCU</span>
-            </div>
-            <div class="winner-headline" id="winnerHeadline">MAVİ NİŞANCI KAZANDI!</div>
-            <div class="winner-subline" id="winnerSubline">
-                SKOR: 5 - 3
-            </div>
+    <div id="gameOverModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="menu-card game-over-card">
+            <div class="game-over-scroll" id="gameOverBody">
+                <div class="winner-badge-wrap">
+                    <span class="winner-badge" id="matchOutcomeBadge">MAÇ SONUCU</span>
+                </div>
+                <div class="winner-headline" id="winnerHeadline">MAVİ NİŞANCI KAZANDI!</div>
+                <div class="winner-subline" id="winnerSubline">
+                    SKOR: 5 - 3
+                </div>
+                <div class="session-set-line hidden" id="sessionSetLine">OTURUM SETİ: 0 - 0</div>
 
-            <div class="unlock-toast" id="newlyUnlockedBanner"></div>
+                <div class="unlock-toast" id="newlyUnlockedBanner"></div>
 
-            <div class="career-summary" id="careerSummaryLine">
-                KARİYER: 0 MAÇ • AI ZAFER: 0 • SERİ: 0 (REKOR 0) • PARRY: 0
-            </div>
+                <div class="career-summary" id="careerSummaryLine">
+                    KARİYER: 0 MAÇ • AI ZAFER: 0 • SERİ: 0 (REKOR 0) • PARRY: 0
+                </div>
 
-            <div class="stats-grid">
-                <div class="stat-box">
-                    <div class="stat-label" id="statShotsLabel">Ateşlenen Mermi</div>
-                    <div class="stat-val" id="statShots">0 / 0</div>
+                <div class="accolades-wrap hidden" id="accoladesWrap">
+                    <div class="accolades-title" id="accoladesTitle">MAÇ ÜNVANLARI</div>
+                    <div class="accolades-row" id="accoladesRow"></div>
                 </div>
-                <div class="stat-box">
-                    <div class="stat-label" id="statParriesLabel">Mermi Çarpışması (Parry)</div>
-                    <div class="stat-val" id="statParries">0</div>
+
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-label" id="statShotsLabel">Ateşlenen Mermi</div>
+                        <div class="stat-val" id="statShots">0 / 0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label" id="statParriesLabel">Mermi Çarpışması (Parry)</div>
+                        <div class="stat-val" id="statParries">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label" id="statNearMissLabel">Kıl Payı Kaçış</div>
+                        <div class="stat-val" id="statNearMiss">0 / 0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label" id="statCratesLabel">Toplanan İkmal</div>
+                        <div class="stat-val" id="statCrates">0 / 0</div>
+                    </div>
                 </div>
-                <div class="stat-box">
-                    <div class="stat-label" id="statNearMissLabel">Kıl Payı Kaçış</div>
-                    <div class="stat-val" id="statNearMiss">0 / 0</div>
-                </div>
-                <div class="stat-box">
-                    <div class="stat-label" id="statCratesLabel">Toplanan İkmal</div>
-                    <div class="stat-val" id="statCrates">0 / 0</div>
-                </div>
+                <div class="p2p-rematch-note hidden" id="p2pRematchNote"></div>
             </div>
 
             <div class="modal-actions">
@@ -1799,12 +2042,13 @@ body.reduce-motion .primary-btn:hover {
                 <button class="secondary-btn hidden-btn" id="btnKillcamReplay" type="button">SON VURUŞU İZLE (0.45x)</button>
                 <button class="primary-btn hidden-btn" id="btnPortalRevive" type="button">REKLAM İZLE (+1 CAN)</button>
                 <button class="primary-btn" id="btnPlayAgain" type="button">TEKRAR OYNA</button>
+                <button class="secondary-btn" id="btnRandomRematch" type="button">RASTGELE ARENA</button>
                 <button class="secondary-btn" id="btnOpenConfigFromEnd" type="button">AYARLAR</button>
             </div>
         </div>
     </div>
 
-    <canvas id="gameCanvas"></canvas>
+    <canvas id="gameCanvas" tabindex="-1"></canvas>
 
     <script>
 (() => {
@@ -2017,6 +2261,38 @@ const WEAPONS = {
     }
 };
 const WEAPON_KEYS = Object.keys(WEAPONS);
+const WEAPON_LADDER_ORDER = ['PISTOL', 'SMG', 'BURST', 'MAGNUM', 'SHOTGUN', 'SHOCK', 'ROCKET', 'RAILGUN'];
+const CHAOS_ROULETTE_POOL = ['NONE', 'LOW_GRAV', 'ONE_CHAMBER', 'CHAOS_BOUNCE', 'FAST_SUDDEN'];
+const CONTROL_PRESETS = {
+    DEFAULT: {
+        id: 'DEFAULT',
+        p1Hint: 'SPACE / W',
+        p2Hint: '↑ / ENTER',
+        p1Keys: ['Space', 'KeyW', 'KeyA', 'KeyD'],
+        p2Keys: ['ArrowUp', 'ArrowRight', 'Enter', 'NumpadEnter', 'KeyL', 'KeyK', 'ShiftRight']
+    },
+    WIDE_AL: {
+        id: 'WIDE_AL',
+        p1Hint: 'A / SPACE',
+        p2Hint: 'L / ↑',
+        p1Keys: ['KeyA', 'Space', 'KeyW', 'KeyD'],
+        p2Keys: ['KeyL', 'KeyK', 'ArrowUp', 'ArrowRight', 'Enter', 'NumpadEnter', 'ShiftRight']
+    },
+    LAPTOP_EO: {
+        id: 'LAPTOP_EO',
+        p1Hint: 'E / W',
+        p2Hint: 'O / ↑',
+        p1Keys: ['KeyE', 'KeyW', 'Space', 'KeyA', 'KeyD'],
+        p2Keys: ['KeyO', 'KeyP', 'ArrowUp', 'ArrowRight', 'Enter', 'NumpadEnter', 'KeyL', 'ShiftRight']
+    },
+    WIDE_QP: {
+        id: 'WIDE_QP',
+        p1Hint: 'Q / SPACE',
+        p2Hint: 'P / ↑',
+        p1Keys: ['KeyQ', 'Space', 'KeyW', 'KeyA', 'KeyD'],
+        p2Keys: ['KeyP', 'KeyO', 'ArrowUp', 'ArrowRight', 'Enter', 'NumpadEnter', 'KeyL', 'ShiftRight']
+    }
+};
 const CRATE_POWER_WEAPONS = ['SHOTGUN', 'RAILGUN', 'SMG', 'MAGNUM', 'ROCKET', 'BURST', 'SHOCK'];
 const CRATE_TYPES = ['WEAPON', 'SHIELD', 'LASER', 'OVERCHARGE', 'GIANT_AMMO', 'SPEED_BOOST'];
 const OVERDRIVE_CARDS = [
@@ -2242,7 +2518,8 @@ const ARENAS = {
     ORBITAL: { id: 'ORBITAL', label: 'UZAY', desc: 'Düşük yerçekimi ve çift yüksek tampon.' },
     CANYON: { id: 'CANYON', label: 'KANYON', desc: 'Parçalanabilir ahşap siper sandıkları.' },
     REACTOR: { id: 'REACTOR', label: 'ASANSÖR', desc: 'Hareketli piston kalkanı ve patlayıcı variller.' },
-    PORTAL_LAB: { id: 'PORTAL_LAB', label: 'GEÇİT', desc: 'Mermileri ışınlayan çift boyut portalı.' }
+    PORTAL_LAB: { id: 'PORTAL_LAB', label: 'GEÇİT', desc: 'Mermileri ışınlayan çift boyut portalı.' },
+    SLIPSTREAM: { id: 'SLIPSTREAM', label: 'TÜRBİN', desc: 'Yatay kayan siper ve çift dikey hava akımı sütunu.' }
 };
 const TRIAL_STAGES = [
     {
@@ -2348,7 +2625,8 @@ const MUTATORS = {
     LOW_GRAV: { id: 'LOW_GRAV', label: 'DÜŞÜK YERÇEKİMİ', desc: 'Tüm silahlar yavaş süzülür, hava düellosu uzar.' },
     ONE_CHAMBER: { id: 'ONE_CHAMBER', label: 'TEK MERMİ', desc: 'Her silah 1 mermili ve süper hızlı şarjörlü olur.' },
     CHAOS_BOUNCE: { id: 'CHAOS_BOUNCE', label: 'KAOS SEKMESİ', desc: 'Tüm mermiler fazladan +2 duvar sekmesi kazanır.' },
-    FAST_SUDDEN: { id: 'FAST_SUDDEN', label: 'HIZLI KAPANMA', desc: 'Duvarlar 10. saniyede kapanmaya başlar.' }
+    FAST_SUDDEN: { id: 'FAST_SUDDEN', label: 'HIZLI KAPANMA', desc: 'Duvarlar 10. saniyede kapanmaya başlar.' },
+    CHAOS_ROULETTE: { id: 'CHAOS_ROULETTE', label: 'KURAL RULETİ', desc: 'Her raund rastgele yeni bir arena mutasyonu açılır.' }
 };
 const ARCADE_STAGES = [
     {
@@ -2403,7 +2681,7 @@ const ARCADE_STAGES = [
         isBoss: true
     }
 ];
-const SURVIVAL_ARENAS = ['CYBER', 'CANYON', 'FOUNDRY', 'ORBITAL', 'REACTOR', 'PORTAL_LAB'];
+const SURVIVAL_ARENAS = ['CYBER', 'CANYON', 'FOUNDRY', 'ORBITAL', 'REACTOR', 'PORTAL_LAB', 'SLIPSTREAM'];
 const ACHIEVEMENTS = [
     { id: 'FIRST_WIN', title: 'İlk Zafer', desc: 'Herhangi bir tek kişilik düello maçı kazan.' },
     { id: 'PARRY_DUELIST', title: 'Çelik Sinir', desc: 'Tek maçta 3 veya daha fazla Mermi Çarpışması yap.' },
@@ -2490,9 +2768,9 @@ const DEFAULT_CONFIG = {
     mode: 'AI',             // 'AI' | 'PVP' | 'ARCADE' | 'SURVIVAL' | 'TRIALS' | 'TRAINING'
     aiDifficulty: 'SMART',  // 'ROOKIE' | 'SMART' | 'GOD'
     ruleMode: 'CARDS',      // 'CARDS' | 'CLASSIC'
-    mutator: 'NONE',        // 'NONE' | 'LOW_GRAV' | 'ONE_CHAMBER' | 'CHAOS_BOUNCE' | 'FAST_SUDDEN'
-    weaponMode: 'DYNAMIC',  // 'DYNAMIC' | 'MIRROR' | weapon key
-    arena: 'CYBER',         // 'CYBER' | 'FOUNDRY' | 'ORBITAL' | 'CANYON' | 'REACTOR' | 'PORTAL_LAB'
+    mutator: 'NONE',        // 'NONE' | 'LOW_GRAV' | 'ONE_CHAMBER' | 'CHAOS_BOUNCE' | 'FAST_SUDDEN' | 'CHAOS_ROULETTE'
+    weaponMode: 'DYNAMIC',  // 'DYNAMIC' | 'MIRROR' | 'LADDER' | weapon key
+    arena: 'CYBER',         // 'CYBER' | 'FOUNDRY' | 'ORBITAL' | 'CANYON' | 'REACTOR' | 'PORTAL_LAB' | 'SLIPSTREAM'
     winScore: 5
 };
 
@@ -2592,7 +2870,21 @@ const UI_STRINGS = {
         p1SplitTouchSub: 'Sol ekrana dokun / Space / W',
         p2SplitTouchSub: 'Sağ ekrana dokun / Enter / ↑',
         replayBanner: '● SON VURUŞ TEKRARI • 0.45x • ATLAMAK İÇİN TIKLA',
-        fastReloadHint: 'HIZLI DOLUM [ATEŞ]'
+        fastReloadHint: 'HIZLI DOLUM [ATEŞ]',
+        sectionKeyPreset: '2P Klavye & Anti-Ghosting Düzeni',
+        keyTestIdle: '2P Tuş Testi: İki oyuncu tuşuna aynı anda bas (Ör: A + L veya Space + ↑)',
+        keyTestOne: 'Tek taraf algılandı — ikinci oyuncu da bassın',
+        keyTestBothOk: 'Eşzamanlı 2P Algılandı • Çakışma Yok!',
+        draftRerollBtn: 'YENİLE [R]',
+        draftWaitingOpponent: 'RAKİP KART SEÇİYOR...',
+        btnRandomRematch: 'RASTGELE ARENA',
+        sessionSetPrefix: 'OTURUM SETİ',
+        suddenDeathWarnPrefix: 'DARALMAYA:',
+        suddenDeathActive: 'DUVARLAR KAPANIYOR',
+        p2pDisconnectedBanner: 'RAKİP BAĞLANTISI KOPTU',
+        p2pRematchWaiting: 'RÖVANŞ ONAYI BEKLENİYOR (1/2)',
+        p2pRematchReady: 'KARŞI OYUNCU RÖVANŞA HAZIR!',
+        accoladesTitle: 'MAÇ ÜNVANLARI'
     },
     en: {
         appSubtitle: 'RECOIL OVERDRIVE • TACTICAL DUEL',
@@ -2686,7 +2978,21 @@ const UI_STRINGS = {
         p1SplitTouchSub: 'Tap left half / Space / W',
         p2SplitTouchSub: 'Tap right half / Enter / ↑',
         replayBanner: '● KILLCAM REPLAY • 0.45x • CLICK OR PRESS KEY TO SKIP',
-        fastReloadHint: 'FAST RELOAD [FIRE]'
+        fastReloadHint: 'FAST RELOAD [FIRE]',
+        sectionKeyPreset: '2P Keyboard & Anti-Ghosting Preset',
+        keyTestIdle: '2P Key Test: Press both fire keys simultaneously (e.g. A + L or Space + ↑)',
+        keyTestOne: 'One side detected — press opponent key too',
+        keyTestBothOk: 'Simultaneous 2P Confirmed • Zero Ghosting!',
+        draftRerollBtn: 'REROLL [R]',
+        draftWaitingOpponent: 'OPPONENT PICKING CARD...',
+        btnRandomRematch: 'RANDOM ARENA',
+        sessionSetPrefix: 'SESSION SET',
+        suddenDeathWarnPrefix: 'WALLS IN:',
+        suddenDeathActive: 'WALLS CLOSING',
+        p2pDisconnectedBanner: 'OPPONENT DISCONNECTED',
+        p2pRematchWaiting: 'WAITING REMATCH VOTE (1/2)',
+        p2pRematchReady: 'OPPONENT READY FOR REMATCH!',
+        accoladesTitle: 'MATCH ACCOLADES'
     }
 };
 
@@ -2723,7 +3029,8 @@ const MUTATOR_EN = {
     LOW_GRAV: { label: 'LOW-G', desc: 'All guns float slower, extending aerial duels.' },
     ONE_CHAMBER: { label: 'ONE CHAMBER', desc: 'Single bullet capacity with ultra-fast reload.' },
     CHAOS_BOUNCE: { label: 'CHAOS BOUNCE', desc: 'Every projectile gains +2 extra wall ricochets.' },
-    FAST_SUDDEN: { label: 'FAST WALLS', desc: 'Arena walls begin closing at 10 seconds.' }
+    FAST_SUDDEN: { label: 'FAST WALLS', desc: 'Arena walls begin closing at 10 seconds.' },
+    CHAOS_ROULETTE: { label: 'ROULETTE', desc: 'Random arena mutator triggers every new round.' }
 };
 
 const ARENA_EN = {
@@ -2732,7 +3039,8 @@ const ARENA_EN = {
     ORBITAL: { label: 'ORBITAL', desc: 'Low orbital gravity and twin steel bumpers.' },
     CANYON: { label: 'CANYON', desc: 'Breakable wooden cover crates down center.' },
     REACTOR: { label: 'REACTOR', desc: 'Moving center piston & explosive TNT barrels.' },
-    PORTAL_LAB: { label: 'PORTALS', desc: 'Bidirectional warpgates teleporting projectiles.' }
+    PORTAL_LAB: { label: 'PORTALS', desc: 'Bidirectional warpgates teleporting projectiles.' },
+    SLIPSTREAM: { label: 'TURBINE', desc: 'Horizontal sweeping alloy baffle & dual thermal updrafts.' }
 };
 
 const WEAPON_TIPS_EN = {
@@ -2746,9 +3054,21 @@ const WEAPON_TIPS_EN = {
     SHOCK: 'Bouncing EMP orb disrupting enemy rounds.'
 };
 
+const WEAPON_HUD_NAMES_EN = {
+    PISTOL: 'VIPER .45',
+    SHOTGUN: 'HELLFIRE SHOTGUN',
+    RAILGUN: 'VOLT-X RAILGUN',
+    SMG: 'VECTOR SMG',
+    MAGNUM: 'RICOCHET MAGNUM',
+    ROCKET: 'HYDRA ROCKET',
+    BURST: 'APEX BURST',
+    SHOCK: 'TESLA SHOCK'
+};
+
 const WEAPON_MODE_LABELS_EN = {
     DYNAMIC: 'DYNAMIC',
     MIRROR: 'MIRROR',
+    LADDER: 'GUN LADDER',
     PISTOL: 'VIPER .45',
     SHOTGUN: 'HELLFIRE',
     RAILGUN: 'RAILGUN',
@@ -2779,10 +3099,39 @@ const CARDS_EN = {
 };
 
 const SYNERGY_EN = {
-    SYN_PINBALL: { name: 'Chaos Pinball', desc: '+1 extra ricochet and bounce shockwaves.' },
-    SYN_CARPET_BOMB: { name: 'Carpet Bomb', desc: 'Explosion splash radius grows by +18px.' },
-    SYN_IMMORTAL_DUELIST: { name: 'Immortal Duelist', desc: 'Fast Reload grants 1.5s Overcharge rapid fire.' },
-    SYN_SURGEON_BEAM: { name: 'Surgeon Laser', desc: 'All projectiles gain +15% muzzle velocity.' }
+    SYN_PINBALL: { name: 'Chaos Pinball', badge: 'SYNERGY: PINBALL', desc: '+1 extra ricochet and bounce shockwaves.' },
+    SYN_CARPET_BOMB: { name: 'Carpet Bomb', badge: 'SYNERGY: CARPET BOMB', desc: 'Explosion splash radius grows by +18px.' },
+    SYN_IMMORTAL_DUELIST: { name: 'Immortal Duelist', badge: 'SYNERGY: IMMORTAL', desc: 'Fast Reload grants 1.5s Overcharge rapid fire.' },
+    SYN_SURGEON_BEAM: { name: 'Surgeon Laser', badge: 'SYNERGY: SURGEON', desc: 'All projectiles gain +15% muzzle velocity.' }
+};
+
+const ARCADE_STAGES_EN = {
+    1: { title: 'STAGE 1 • STREET ROOKIE', enemyName: 'ROOKIE BOT' },
+    2: { title: 'STAGE 2 • CANYON MARKSMAN', enemyName: 'CANYON HUNTER' },
+    3: { title: 'STAGE 3 • FOUNDRY TANK', enemyName: 'IRON HYDRA' },
+    4: { title: 'STAGE 4 • ORBITAL ASSASSIN', enemyName: 'VOLT PHANTOM' },
+    5: { title: 'FINAL BOSS • OMEGA AEGIS', enemyName: 'OMEGA AEGIS' }
+};
+
+const ACCOLADE_LABELS = {
+    tr: {
+        FLAWLESS: { title: 'KUSURSUZ SET', badge: 'KUSURSUZ' },
+        PARRY_MASTER: { title: 'PARRY USTASI', badge: 'ÇARPIŞMA LİDERİ' },
+        RICOCHET_ACE: { title: 'AÇI MÜHENDİSİ', badge: 'SEKMELİ AVCI' },
+        SPEED_RELOADER: { title: 'ÇELİK REFLEKS', badge: 'HIZLI DOLUM' },
+        CHAIN_BLASTER: { title: 'BOMBA UZMANI', badge: 'VARİL ZİNCİRİ' },
+        SUPPLY_HUNTER: { title: 'İKMAL AVCISI', badge: 'LOJİSTİK LİDER' },
+        TRIGGER_HAPPY: { title: 'SERİ TETİK', badge: 'BASKI ATEŞİ' }
+    },
+    en: {
+        FLAWLESS: { title: 'FLAWLESS SET', badge: 'UNTOUCHABLE' },
+        PARRY_MASTER: { title: 'PARRY MASTER', badge: 'CLASH KING' },
+        RICOCHET_ACE: { title: 'ANGLE ENGINEER', badge: 'BANK-SHOT ACE' },
+        SPEED_RELOADER: { title: 'IRON REFLEX', badge: 'FAST RELOAD PRO' },
+        CHAIN_BLASTER: { title: 'DEMOLITIONIST', badge: 'CHAIN BLAST' },
+        SUPPLY_HUNTER: { title: 'CRATE CHASER', badge: 'SUPPLY HUNTER' },
+        TRIGGER_HAPPY: { title: 'HEAVY TRIGGER', badge: 'SUPPRESSOR' }
+    }
 };
 
 const ACHIEVEMENTS_EN = {
@@ -2879,6 +3228,28 @@ function localizeAiButton(val, trText, lang = 'tr') {
 }
 function localizeWeaponButton(val, trText, lang = 'tr') {
     return (lang === 'en' && WEAPON_MODE_LABELS_EN[val]) ? WEAPON_MODE_LABELS_EN[val] : trText;
+}
+function localizeWeaponName(weaponObj, lang = 'tr') {
+    if (!weaponObj || lang !== 'en') return weaponObj?.name || '';
+    return WEAPON_HUD_NAMES_EN[weaponObj.id] || weaponObj.name;
+}
+function localizeArcadeStage(stage, lang = 'tr') {
+    if (!stage || lang !== 'en') return stage;
+    const tr = ARCADE_STAGES_EN[stage.stage];
+    return tr ? { ...stage, ...tr } : stage;
+}
+function localizeAccolade(id, lang = 'tr') {
+    const map = ACCOLADE_LABELS[lang === 'en' ? 'en' : 'tr'];
+    return map[id] || { title: id, badge: id };
+}
+function localizePresetName(id, lang = 'tr') {
+    const names = {
+        DEFAULT: lang === 'en' ? 'CLASSIC (SPACE / ↑)' : 'KLASİK (SPACE / ↑)',
+        WIDE_AL: lang === 'en' ? 'ANTI-GHOST (A / L)' : 'ÇAKIŞMASIZ (A / L)',
+        LAPTOP_EO: lang === 'en' ? 'LAPTOP (E / O)' : 'DİZÜSTÜ (E / O)',
+        WIDE_QP: lang === 'en' ? 'WIDE (Q / P)' : 'GENİŞ (Q / P)'
+    };
+    return names[id] || id;
 }
 
 // --- src/core/geometry.mjs ---
@@ -3152,8 +3523,8 @@ const CUSTOM_PRESETS = [
 ];
 function buildDailyChallengeStages(dateKey = getLocalDateKey()) {
     const rng = createSeededPrng(`PISTOL_WARS_DAILY_${dateKey}`);
-    const arenaPool = ['CYBER', 'FOUNDRY', 'ORBITAL', 'CANYON', 'REACTOR', 'PORTAL_LAB'];
-    const mutatorPool = ['NONE', 'LOW_GRAV', 'ONE_CHAMBER', 'CHAOS_BOUNCE', 'FAST_SUDDEN'];
+    const arenaPool = ['CYBER', 'FOUNDRY', 'ORBITAL', 'CANYON', 'REACTOR', 'PORTAL_LAB', 'SLIPSTREAM'];
+    const mutatorPool = ['NONE', 'LOW_GRAV', 'ONE_CHAMBER', 'CHAOS_BOUNCE', 'FAST_SUDDEN', 'CHAOS_ROULETTE'];
     const cardPool = [
         'RICOCHET_PLUS', 'SPLIT_BARREL', 'TURBO_CHAMBER', 'HEAVY_CALIBER',
         'AEGIS_CORE', 'OPTIC_LOCK', 'HOMING_ARC', 'REVERSAL_ROUND', 'GROWTH_SHOT'
@@ -3326,6 +3697,7 @@ function createDefaultState() {
         reduceMotion: false,
         colorblindMode: false,
         lang: 'tr',
+        controlPreset: 'DEFAULT',
         selectedTheme: 'CLASSIC',
         p2Theme: 'CLASSIC',
         careerStats: {
@@ -3357,7 +3729,7 @@ function sanitizeConfig(rawConfig, fallback) {
     if (['ROOKIE', 'SMART', 'GOD'].includes(rawConfig.aiDifficulty)) out.aiDifficulty = rawConfig.aiDifficulty;
     if (['CARDS', 'CLASSIC'].includes(rawConfig.ruleMode)) out.ruleMode = rawConfig.ruleMode;
     if (MUTATORS[rawConfig.mutator]) out.mutator = rawConfig.mutator;
-    if (rawConfig.weaponMode === 'DYNAMIC' || rawConfig.weaponMode === 'MIRROR' || WEAPONS[rawConfig.weaponMode]) {
+    if (rawConfig.weaponMode === 'DYNAMIC' || rawConfig.weaponMode === 'MIRROR' || rawConfig.weaponMode === 'LADDER' || WEAPONS[rawConfig.weaponMode]) {
         out.weaponMode = rawConfig.weaponMode;
     }
     if (ARENAS[rawConfig.arena]) out.arena = rawConfig.arena;
@@ -3441,6 +3813,9 @@ function loadPersistedState(storage) {
                 if (typeof parsed.reduceMotion === 'boolean') state.reduceMotion = parsed.reduceMotion;
                 if (typeof parsed.colorblindMode === 'boolean') state.colorblindMode = parsed.colorblindMode;
                 if (parsed.lang === 'tr' || parsed.lang === 'en') state.lang = parsed.lang;
+                if (typeof parsed.controlPreset === 'string' && CONTROL_PRESETS[parsed.controlPreset]) {
+                    state.controlPreset = parsed.controlPreset;
+                }
                 state.careerStats = sanitizeCareerStats(parsed.careerStats, state.careerStats);
                 if (Array.isArray(parsed.achievements)) {
                     const validIds = new Set(ACHIEVEMENTS.map(a => a.id));
@@ -3481,6 +3856,7 @@ function savePersistedState(storage, state) {
             reduceMotion: state.reduceMotion,
             colorblindMode: Boolean(state.colorblindMode),
             lang: state.lang === 'en' ? 'en' : 'tr',
+            controlPreset: CONTROL_PRESETS[state.controlPreset] ? state.controlPreset : 'DEFAULT',
             selectedTheme: state.selectedTheme,
             p2Theme: state.p2Theme || 'CLASSIC',
             careerStats: state.careerStats,
@@ -3700,6 +4076,42 @@ function createArenaLayout(arenaId) {
                 color: '#d97706'
             }
         );
+    } else if (arenaId === 'SLIPSTREAM') {
+        obstacles.push(
+            {
+                cxFrac: 0.5,
+                yFrac: 0.42,
+                w: 58,
+                h: 92,
+                type: 'BUMPER',
+                hp: 9999,
+                color: '#38bdf8',
+                moveAxis: 'x',
+                moveAmp: 155,
+                moveSpeed: 0.026,
+                phase: 0
+            },
+            {
+                cxFrac: 0.5,
+                yFrac: 0.16,
+                w: 38,
+                h: 38,
+                type: 'CRATE',
+                hp: 2,
+                maxHp: 2,
+                color: '#d97706'
+            },
+            {
+                cxFrac: 0.5,
+                yFrac: 0.78,
+                w: 38,
+                h: 38,
+                type: 'CRATE',
+                hp: 2,
+                maxHp: 2,
+                color: '#d97706'
+            }
+        );
     }
 
     const arenaSpanY = ARENA_BOTTOM - ARENA_TOP;
@@ -3712,6 +4124,32 @@ function createArenaLayout(arenaId) {
         obs.baseY = obs.y;
     }
     return obstacles;
+}
+function createArenaZones(arenaId) {
+    if (arenaId !== 'SLIPSTREAM') return [];
+    const spanY = ARENA_BOTTOM - ARENA_TOP;
+    return [
+        {
+            id: 'UPDRAFT_LEFT',
+            kind: 'UPDRAFT',
+            x: Math.round(WORLD_W * 0.30 - 44),
+            y: ARENA_TOP + 28,
+            w: 88,
+            h: spanY - 56,
+            liftY: -0.105,
+            color: '#22d3ee'
+        },
+        {
+            id: 'UPDRAFT_RIGHT',
+            kind: 'UPDRAFT',
+            x: Math.round(WORLD_W * 0.70 - 44),
+            y: ARENA_TOP + 28,
+            w: 88,
+            h: spanY - 56,
+            liftY: -0.105,
+            color: '#22d3ee'
+        }
+    ];
 }
 class SupplyCrate {
     constructor(bounds, rng = Math.random) {
@@ -4013,6 +4451,19 @@ class Gun {
 }
 
 // --- src/core/ai.mjs ---
+function inferAiPersonality({ arena = 'CYBER', mutatorId = 'NONE', weaponId = 'PISTOL', blueScore = 0, redScore = 0 } = {}) {
+    if (redScore + 1 < blueScore) return 'AGGRESSOR';
+    if (arena === 'FOUNDRY' || arena === 'PORTAL_LAB' || arena === 'SLIPSTREAM' || weaponId === 'MAGNUM' || mutatorId === 'CHAOS_BOUNCE') {
+        return 'TRICKSHOT';
+    }
+    if (arena === 'ORBITAL' || weaponId === 'RAILGUN' || weaponId === 'SHOCK') {
+        return 'SNIPER';
+    }
+    if (arena === 'REACTOR' || arena === 'CANYON' || weaponId === 'SHOTGUN' || weaponId === 'SMG') {
+        return 'AGGRESSOR';
+    }
+    return 'BALANCED';
+}
 function decideAiAction({
     gun,
     target,
@@ -4025,16 +4476,18 @@ function decideAiAction({
     difficulty,
     mutatorId,
     roundElapsedMs = 9999,
+    personality = 'BALANCED',
     rng = Math.random
 }) {
     if (!gun.alive || gun.isBlue) return false;
 
     if (gun.isReloading) {
         const dangerNearFloor = gun.y > ARENA_BOTTOM - 95;
+        const fastThreshold = personality === 'AGGRESSOR' ? 0.72 : 0.55;
         const allowFastReload =
             difficulty === 'BOSS' ||
             difficulty === 'GOD' ||
-            (difficulty === 'SMART' && dangerNearFloor && rng() < 0.55);
+            (difficulty === 'SMART' && dangerNearFloor && rng() < fastThreshold);
         if (!allowFastReload) return false;
     }
 
@@ -4080,11 +4533,12 @@ function decideAiAction({
 
     // 3. Supply crate interception
     const pose = gun.getBarrelPose();
+    const crateTolerance = personality === 'AGGRESSOR' ? 56 : 42;
     for (let i = 0; i < supplyCrates.length; i++) {
         const crate = supplyCrates[i];
         if (!crate.active) continue;
         const facingCrate = (gun.facing === 1 && crate.x > gun.x) || (gun.facing === -1 && crate.x < gun.x);
-        if (facingCrate && Math.abs(pose.tipY - (crate.y + crate.h / 2)) < 42) {
+        if (facingCrate && Math.abs(pose.tipY - (crate.y + crate.h / 2)) < crateTolerance) {
             return true;
         }
     }
@@ -4134,10 +4588,11 @@ function decideAiAction({
             const vxBullet = Math.max(4, Math.abs(pose.dirX * spd));
             const dx = Math.abs(targetCx - pose.tipX);
             const travelFrames = dx / vxBullet;
-            const leadFactor =
+            const baseLead =
                 difficulty === 'BOSS' ? 0.97 :
                 difficulty === 'GOD' ? 0.94 :
                 difficulty === 'SMART' ? 0.68 : 0.12;
+            const leadFactor = (personality === 'SNIPER' && difficulty === 'SMART') ? Math.max(baseLead, 0.88) : baseLead;
             const targetG = gravity * target.mods.gravityMult;
             const predictedTargetY = targetCy + (target.vy * travelFrames + 0.5 * targetG * travelFrames * travelFrames) * leadFactor;
             const predictedBulletY = pose.tipY + pose.dirY * spd * travelFrames;
@@ -4149,11 +4604,24 @@ function decideAiAction({
             if (Math.abs(predictedBulletY - predictedTargetY) < aimTolerance) {
                 return true;
             }
+        } else if (personality === 'TRICKSHOT' && (difficulty === 'SMART' || difficulty === 'GOD' || difficulty === 'BOSS')) {
+            const totalBounces = (gun.weapon.bounces || 0) + gun.mods.bonusBounces + (mutatorId === 'CHAOS_BOUNCE' ? 2 : 0);
+            if (totalBounces > 0 && Math.abs(pose.dirX) > 0.25 && Math.abs(pose.dirY) > 0.14) {
+                const slope = pose.dirY / Math.abs(pose.dirX);
+                const rawY = pose.tipY + slope * Math.abs(targetCx - pose.tipX);
+                const bouncedY = rawY < bounds.top
+                    ? bounds.top + (bounds.top - rawY)
+                    : (rawY > bounds.bottom ? bounds.bottom - (rawY - bounds.bottom) : rawY);
+                if (bouncedY !== rawY && Math.abs(bouncedY - targetCy) < 52) {
+                    return true;
+                }
+            }
         }
     }
 
     // 5. Climbing & controlled turnaround (avoid wasting final low-ammo rounds while facing away)
-    if (target.y < gun.y - 110 && rng() < (difficulty === 'BOSS' || difficulty === 'GOD' ? 0.22 : 0.1)) {
+    const climbHeight = personality === 'SNIPER' ? 60 : 110;
+    if (target.y < gun.y - climbHeight && rng() < (difficulty === 'BOSS' || difficulty === 'GOD' ? 0.22 : 0.1)) {
         return true;
     }
 
@@ -4200,9 +4668,17 @@ const UNIQUE_CARD_IDS = new Set([
     'REVERSAL_ROUND',
     'HOMING_ARC'
 ]);
-function pickAiCard(cards, existingCards = []) {
+
+const PERSONALITY_WEIGHTS = {
+    TRICKSHOT: { RICOCHET_PLUS: -6, HOMING_ARC: -4, GROWTH_SHOT: -3 },
+    AGGRESSOR: { TURBO_CHAMBER: -5, FAST_HANDS: -5, SPLIT_BARREL: -4, BLAST_CORE: -4 },
+    SNIPER: { OPTIC_LOCK: -6, FEATHER_FRAME: -4, SHIELD_PIERCE: -4 },
+    BALANCED: {}
+};
+function pickAiCard(cards, existingCards = [], personality = 'BALANCED') {
     if (!cards || cards.length === 0) return null;
     const owned = new Set(existingCards);
+    const bonusMap = PERSONALITY_WEIGHTS[personality] || {};
     let best = cards[0];
     let bestRank = 999;
 
@@ -4210,7 +4686,7 @@ function pickAiCard(cards, existingCards = []) {
         const card = cards[i];
         const duplicatePenalty = (owned.has(card.id) && UNIQUE_CARD_IDS.has(card.id)) ? 100 : 0;
         const idx = CARD_PRIORITY.indexOf(card.id);
-        const rank = (idx === -1 ? 50 : idx) + duplicatePenalty;
+        const rank = (idx === -1 ? 50 : idx) + duplicatePenalty + (bonusMap[card.id] || 0);
         if (rank < bestRank) {
             bestRank = rank;
             best = card;
@@ -4306,13 +4782,21 @@ class GameSimulation {
         this.bullets = [];
         this.supplyCrates = [];
         this.arenaObstacles = [];
+        this.arenaZones = [];
         this.events = [];
+
+        this.currentRoundMutator = null;
+        this.draftRerollsLeft = 1;
+        this.sessionSetScore = { blue: 0, red: 0 };
+        this.shotBufferMs = { blue: 0, red: 0 };
+        this.lastDryFireAtMs = { blue: -1e9, red: -1e9 };
 
         this.crateSpawnTimer = 280;
         this.roundEndCountdownMs = 0;
         this.roundElapsedMs = 0;
         this.simTimeMs = 0;
         this.suddenDeathAnnounced = false;
+        this.suddenDeathWarningEmitted = false;
         this.timeScale = 1.0;
         this.slowMoTimer = 0;
         this.hitStopTimer = 0;
@@ -4331,6 +4815,11 @@ class GameSimulation {
             bestParryCombo: 0,
             nearMisses: { blue: 0, red: 0 },
             cratesCollected: { blue: 0, red: 0 },
+            fastReloads: { blue: 0, red: 0 },
+            ricochetKills: { blue: 0, red: 0 },
+            shieldsBroken: { blue: 0, red: 0 },
+            cratesDestroyed: 0,
+            selfHits: { blue: 0, red: 0 },
             ricochetKillByBlue: false,
             heavyArsenalRoundWinByBlue: false,
             barrelKillByBlue: false,
@@ -4382,8 +4871,28 @@ class GameSimulation {
         return BOSS_RUSH_STAGES[this.bossRushIndex] || BOSS_RUSH_STAGES[0];
     }
 
-    getEffectiveMutator() {
+    getBaseMutator() {
         return this.getModeInfo().mutator;
+    }
+
+    getEffectiveMutator() {
+        const base = this.getBaseMutator();
+        if (base === 'CHAOS_ROULETTE') {
+            return this.currentRoundMutator || 'NONE';
+        }
+        return base;
+    }
+
+    rollRoundMutator() {
+        if (this.getBaseMutator() === 'CHAOS_ROULETTE') {
+            const prev = this.currentRoundMutator;
+            const pool = (CHAOS_ROULETTE_POOL.length > 1 && prev)
+                ? CHAOS_ROULETTE_POOL.filter(m => m !== prev)
+                : CHAOS_ROULETTE_POOL;
+            this.currentRoundMutator = pool[Math.floor(this.rng() * pool.length)];
+        } else {
+            this.currentRoundMutator = null;
+        }
     }
 
     getEffectiveArena() {
@@ -4463,6 +4972,12 @@ class GameSimulation {
             const sharedKey = WEAPON_KEYS[Math.floor(this.rng() * WEAPON_KEYS.length)];
             this.blueGun.assignWeapon(sharedKey, mutator);
             this.redGun.assignWeapon(sharedKey, mutator);
+        } else if (weaponMode === 'LADDER') {
+            const bIdx = Math.min(WEAPON_LADDER_ORDER.length - 1, Math.max(0, this.blueScore));
+            const rStep = this.config.mode === 'SURVIVAL' ? Math.max(0, this.survivalWave - 1) : this.redScore;
+            const rIdx = Math.min(WEAPON_LADDER_ORDER.length - 1, Math.max(0, rStep));
+            this.blueGun.assignWeapon(WEAPON_LADDER_ORDER[bIdx], mutator);
+            this.redGun.assignWeapon(WEAPON_LADDER_ORDER[rIdx], mutator);
         } else {
             this.blueGun.assignWeapon(weaponMode, mutator);
             this.redGun.assignWeapon(weaponMode, mutator);
@@ -4519,6 +5034,10 @@ class GameSimulation {
         this.roundEndCountdownMs = 0;
         this.roundElapsedMs = 0;
         this.suddenDeathAnnounced = false;
+        this.suddenDeathWarningEmitted = false;
+        this.draftRerollsLeft = 1;
+        this.shotBufferMs = { blue: 0, red: 0 };
+        this.lastDryFireAtMs = { blue: -1e9, red: -1e9 };
         this.hitStopTimer = 0;
         this.slowMoTimer = 0;
         this.timeScale = 1.0;
@@ -4527,10 +5046,16 @@ class GameSimulation {
         this.matchStats = this.createEmptyMatchStats();
         this.lastMatchSummary = null;
 
+        if (this.config.mode !== 'PVP' && this.config.mode !== 'P2P') {
+            this.sessionSetScore = { blue: 0, red: 0 };
+        }
+
         this.bullets = [];
         this.supplyCrates = [];
         this.crateSpawnTimer = 280;
-        this.arenaObstacles = createArenaLayout(this.getEffectiveArena());
+        const effectiveArena = this.getEffectiveArena();
+        this.arenaObstacles = createArenaLayout(effectiveArena);
+        this.arenaZones = createArenaZones(effectiveArena);
 
         if (!options.keepStageCards && (this.config.mode !== 'TRAINING' || !options.keepTrainingLoadout)) {
             this.blueGun.setCards([]);
@@ -4542,8 +5067,9 @@ class GameSimulation {
         }
         this.blueGun.isBoss = false;
 
+        this.rollRoundMutator();
         const modeInfo = this.getModeInfo();
-        const effectiveMutator = modeInfo.mutator;
+        const effectiveMutator = this.getEffectiveMutator();
         if (this.config.mode === 'SURVIVAL') {
             this.applySurvivalWaveEnemySetup();
         } else if (modeInfo.stageObj && Array.isArray(modeInfo.stageObj.enemyCards)) {
@@ -4561,15 +5087,19 @@ class GameSimulation {
         this.blueGun.resetState(this.simTimeMs, { mutator: effectiveMutator, rng: this.rng });
         this.redGun.resetState(this.simTimeMs, { mutator: effectiveMutator, rng: this.rng });
 
-        this.emit({ type: 'RESET_VISUALS', arena: this.getEffectiveArena() });
+        this.emit({ type: 'RESET_VISUALS', arena: effectiveArena });
         this.emit({ type: 'HUD_DIRTY' });
 
         const roundTitle = this.getRoundStageTitle();
         const trial = this.getCurrentTrial();
         const localizedTrial = trial ? localizeTrial(trial, this.lang) : null;
+        const rouletteTag = this.getBaseMutator() === 'CHAOS_ROULETTE' && MUTATORS[effectiveMutator]
+            ? ` • ${localizeMutator(MUTATORS[effectiveMutator], this.lang).label}`
+            : '';
+        const vsSub = `${localizeWeaponName(this.blueGun.weapon, this.lang)} vs ${localizeWeaponName(this.redGun.weapon, this.lang)}${rouletteTag}`;
         const activeSub = localizedTrial
             ? localizedTrial.desc
-            : `${this.blueGun.weapon.name} vs ${this.redGun.weapon.name}`;
+            : vsSub;
 
         if (startImmediately) {
             this.gameState = 'PLAYING';
@@ -4599,7 +5129,7 @@ class GameSimulation {
 
     getRoundStageTitle(startMode = false) {
         if (this.config.mode === 'ARCADE') {
-            const stage = ARCADE_STAGES[this.arcadeStageIndex] || ARCADE_STAGES[0];
+            const stage = localizeArcadeStage(ARCADE_STAGES[this.arcadeStageIndex] || ARCADE_STAGES[0], this.lang);
             return stage.title;
         }
         if (this.config.mode === 'TRIALS') {
@@ -4633,10 +5163,15 @@ class GameSimulation {
         this.stateBeforeMenu = 'PLAYING';
         const trial = this.getCurrentTrial();
         const localizedTrial = trial ? localizeTrial(trial, this.lang) : null;
+        const effectiveMutator = this.getEffectiveMutator();
+        const rouletteTag = this.getBaseMutator() === 'CHAOS_ROULETTE' && MUTATORS[effectiveMutator]
+            ? ` • ${localizeMutator(MUTATORS[effectiveMutator], this.lang).label}`
+            : '';
+        const vsSub = `${localizeWeaponName(this.blueGun.weapon, this.lang)} vs ${localizeWeaponName(this.redGun.weapon, this.lang)}${rouletteTag}`;
         this.emit({
             type: 'BANNER',
             title: this.getRoundStageTitle(true),
-            subtitle: localizedTrial ? localizedTrial.desc : `${this.blueGun.weapon.name} vs ${this.redGun.weapon.name}`,
+            subtitle: localizedTrial ? localizedTrial.desc : vsSub,
             color: this.isBossEncounter() ? '#f43f5e' : '#38bdf8',
             duration: trial ? 2000 : 1300
         });
@@ -4655,15 +5190,55 @@ class GameSimulation {
         this.slowMoTimer = Math.max(this.slowMoTimer, durationMs);
     }
 
+    queueShotInput(isBlue, windowMs = 115) {
+        if (this.gameState !== 'PLAYING') return false;
+        const side = isBlue ? 'blue' : 'red';
+        const gun = isBlue ? this.blueGun : this.redGun;
+        if (!gun.alive) return false;
+        const safeWindow = Math.max(16, windowMs);
+        this.shotBufferMs[side] = Math.max(this.shotBufferMs[side], safeWindow);
+
+        const mutator = this.getEffectiveMutator();
+        if (!gun.canShoot(this.simTimeMs + safeWindow, mutator)) {
+            if (this.simTimeMs - this.lastDryFireAtMs[side] >= 260) {
+                this.lastDryFireAtMs[side] = this.simTimeMs;
+                this.emit({ type: 'SFX', name: 'DRY_FIRE', side });
+                this.emit({
+                    type: 'DRY_FIRE_RING',
+                    x: gun.x + gun.w / 2,
+                    y: gun.y + gun.h / 2,
+                    color: gun.color
+                });
+            }
+        }
+        return true;
+    }
+
+    drainShotBuffers() {
+        if (this.gameState !== 'PLAYING') return;
+        const order = (this.currentRound % 2 === 1) ? [true, false] : [false, true];
+        for (let i = 0; i < order.length; i++) {
+            const isBlue = order[i];
+            const side = isBlue ? 'blue' : 'red';
+            if (this.shotBufferMs[side] > 0 && this.shootGun(isBlue)) {
+                this.shotBufferMs[side] = 0;
+            }
+        }
+    }
+
     shootGun(isBlue) {
         if (this.gameState !== 'PLAYING') return false;
+        const side = isBlue ? 'blue' : 'red';
         const gun = isBlue ? this.blueGun : this.redGun;
         const mutator = this.getEffectiveMutator();
         if (!gun.canShoot(this.simTimeMs, mutator)) return false;
 
+        this.shotBufferMs[side] = 0;
+
         if (gun.isReloading) {
             gun.isReloading = false;
             gun.ammo = gun.getEffectiveMaxAmmo(mutator);
+            this.matchStats.fastReloads[side]++;
             if (isBlue && this.fastReloadHintsRemaining > 0) {
                 this.fastReloadHintsRemaining--;
             }
@@ -4792,7 +5367,8 @@ class GameSimulation {
                 x: pose.cx,
                 y: gun.y + 4,
                 vx: -shotDir * (2.2 + this.rng() * 2.5),
-                vy: -3.5 - this.rng() * 2.2
+                vy: -3.5 - this.rng() * 2.2,
+                weaponId: gun.weapon.id
             });
         }
 
@@ -4895,6 +5471,19 @@ class GameSimulation {
         }
 
         gun.vy += gravity * gun.mods.gravityMult * dt;
+
+        for (let z = 0; z < this.arenaZones.length; z++) {
+            const zone = this.arenaZones[z];
+            if (
+                zone.kind === 'UPDRAFT' &&
+                gun.x + gun.w > zone.x &&
+                gun.x < zone.x + zone.w &&
+                gun.y + gun.h > zone.y &&
+                gun.y < zone.y + zone.h
+            ) {
+                gun.vy = Math.max(-9.5, gun.vy + (zone.liftY || -0.1) * dt);
+            }
+        }
 
         const speedMult = gun.speedBoostTimer > 0 ? 1.24 : 1.0;
         const targetCruiseVx = gun.facing * gun.weapon.cruiseVx * gun.mods.cruiseMult * speedMult;
@@ -5051,6 +5640,7 @@ class GameSimulation {
                     this.matchStats.barrelDetonations++;
                     triggeredBarrels.push({ x: ocx, y: ocy, radius: obs.blastRadius || 122 });
                 } else {
+                    this.matchStats.cratesDestroyed++;
                     this.emit({ type: 'SPARKS', x: ocx, y: ocy, count: 12, color: '#f59e0b', speed: 6 });
                 }
             }
@@ -5091,7 +5681,9 @@ class GameSimulation {
                 if (selfDist <= radius * 0.4 && self.hasShield) {
                     self.hasShield = false;
                     self.spawnProtectTimer = Math.max(self.spawnProtectTimer, 18);
+                    this.matchStats.selfHits[shooterIsBlue ? 'blue' : 'red']++;
                     this.emit({ type: 'SFX', name: 'SHIELD_BREAK' });
+                    this.emit({ type: 'HIT_SILHOUETTE', side: shooterIsBlue ? 'blue' : 'red', durationMs: 42 });
                     this.emit({ type: 'CALLOUT', x: scx, y: self.y - 18, text: en ? 'SELF SHOCK!' : 'KENDİ ŞOKUN!', color: '#fb923c', scale: 0.9 });
                     this.emit({ type: 'HUD_DIRTY' });
                 }
@@ -5138,7 +5730,9 @@ class GameSimulation {
             target.vx = pushVx;
             target.vy = -5.0;
             target.spawnProtectTimer = Math.max(target.spawnProtectTimer, 22);
+            this.matchStats.shieldsBroken[killerIsBlue ? 'blue' : 'red']++;
             this.emit({ type: 'SFX', name: 'SHIELD_BREAK' });
+            this.emit({ type: 'HIT_SILHOUETTE', side: target.isBlue ? 'blue' : 'red', durationMs: 42 });
             this.triggerHitStop(55);
             this.emit({ type: 'SHAKE', amount: 8 });
             this.emit({ type: 'SHOCKWAVE', x: target.x + target.w / 2, y: target.y + target.h / 2, radius: 75, color: '#38bdf8' });
@@ -5154,6 +5748,7 @@ class GameSimulation {
         }
 
         target.alive = false;
+        this.emit({ type: 'HIT_SILHOUETTE', side: target.isBlue ? 'blue' : 'red', durationMs: 55 });
         this.emit({ type: 'SHATTER_GUN', x: target.x + target.w / 2, y: target.y + target.h / 2, color: target.color });
         this.emit({ type: 'SFX', name: 'KILL_EXPLOSION' });
         this.triggerHitStop(95);
@@ -5161,6 +5756,10 @@ class GameSimulation {
         this.emit({ type: 'SHAKE', amount: 18 });
         this.emit({ type: 'CHROMATIC_FLASH', amount: 1.0 });
         this.emit({ type: 'KILL_FOCUS', x: target.x + target.w / 2, y: target.y + target.h / 2 });
+
+        if (isRicochet) {
+            this.matchStats.ricochetKills[killerIsBlue ? 'blue' : 'red']++;
+        }
 
         if (killerIsBlue) {
             this.blueScore++;
@@ -5281,11 +5880,11 @@ class GameSimulation {
             }
         }
 
-        // 2. Gun vs Supply Crate Touch
+        // 2. Gun vs Supply Crate Touch (alternating priority by round parity)
         for (let i = 0; i < this.supplyCrates.length; i++) {
             const crate = this.supplyCrates[i];
             if (!crate.active) continue;
-            const guns = [this.blueGun, this.redGun];
+            const guns = (this.currentRound % 2 === 1) ? [this.blueGun, this.redGun] : [this.redGun, this.blueGun];
             for (let g = 0; g < guns.length; g++) {
                 const gun = guns[g];
                 if (!gun.alive) continue;
@@ -5451,6 +6050,7 @@ class GameSimulation {
                     if (obs.hp <= 0) {
                         const obsIdx = this.arenaObstacles.indexOf(obs);
                         if (obsIdx !== -1) this.arenaObstacles.splice(obsIdx, 1);
+                        this.matchStats.cratesDestroyed++;
                         this.emit({ type: 'SHAKE', amount: 4 });
                     }
                     if (b.empRadius > 0) {
@@ -5610,7 +6210,8 @@ class GameSimulation {
                     this.pendingCardDraft = {
                         recipientSide: 'blue',
                         recipientLabel: en ? `WAVE ${this.survivalWave} REWARD` : `DALGA ${this.survivalWave} ÖDÜLÜ`,
-                        cards
+                        cards,
+                        rerollsLeft: this.draftRerollsLeft
                     };
                     this.gameState = 'CARD_DRAFT';
                     this.emit({ type: 'CARD_DRAFT_OPEN', draft: this.pendingCardDraft });
@@ -5635,7 +6236,14 @@ class GameSimulation {
             const cards = drawRandomCards(3, recipientGun.cards, this.rng, this.getEffectiveMutator());
 
             if (this.config.mode !== 'PVP' && this.config.mode !== 'P2P' && loserSide === 'red') {
-                const aiChoice = pickAiCard(cards, recipientGun.cards);
+                const personality = inferAiPersonality({
+                    arena: this.getEffectiveArena(),
+                    mutatorId: this.getEffectiveMutator(),
+                    weaponId: recipientGun.weapon.id,
+                    blueScore: this.blueScore,
+                    redScore: this.redScore
+                });
+                const aiChoice = pickAiCard(cards, recipientGun.cards, personality);
                 if (aiChoice) {
                     const prevSynCount = recipientGun.mods.activeSynergies.length;
                     recipientGun.addCard(aiChoice.id);
@@ -5643,7 +6251,8 @@ class GameSimulation {
                         this.emit({ type: 'SFX', name: 'SYNERGY_UNLOCK' });
                     }
                     const locAiCard = localizeCard(aiChoice, this.lang);
-                    this.startNextRound(`${this.lang === 'en' ? 'AI PICKED' : 'AI KART SEÇTİ'}: ${locAiCard.name.toUpperCase()}`);
+                    const locale = this.lang === 'en' ? 'en-US' : 'tr-TR';
+                    this.startNextRound(`${this.lang === 'en' ? 'AI PICKED' : 'AI KART SEÇTİ'}: ${locAiCard.name.toLocaleUpperCase(locale)}`);
                     return;
                 }
             } else {
@@ -5652,7 +6261,8 @@ class GameSimulation {
                     recipientLabel: loserSide === 'blue'
                         ? ((this.config.mode === 'PVP' || this.config.mode === 'P2P') ? uiStr('bluePlayerName', this.lang) : uiStr('draftHeadline', this.lang))
                         : uiStr('redPlayerName', this.lang),
-                    cards
+                    cards,
+                    rerollsLeft: this.draftRerollsLeft
                 };
                 this.gameState = 'CARD_DRAFT';
                 this.emit({ type: 'CARD_DRAFT_OPEN', draft: this.pendingCardDraft });
@@ -5661,6 +6271,27 @@ class GameSimulation {
         }
 
         this.startNextRound();
+    }
+
+    rerollDraftCards() {
+        if (this.gameState !== 'CARD_DRAFT' || !this.pendingCardDraft) return false;
+        if (this.draftRerollsLeft <= 0) return false;
+        this.draftRerollsLeft--;
+        const targetGun = this.pendingCardDraft.recipientSide === 'blue' ? this.blueGun : this.redGun;
+        const excludeIds = new Set(this.pendingCardDraft.cards.map(c => c.id));
+        const mutator = this.getEffectiveMutator();
+        let fresh = drawRandomCards(3, [...targetGun.cards, ...excludeIds], this.rng, mutator);
+        if (fresh.length < 3) {
+            fresh = drawRandomCards(3, targetGun.cards, this.rng, mutator);
+        }
+        this.pendingCardDraft = {
+            ...this.pendingCardDraft,
+            cards: fresh,
+            rerollsLeft: this.draftRerollsLeft
+        };
+        this.emit({ type: 'SFX', name: 'CARD_PICK' });
+        this.emit({ type: 'CARD_DRAFT_OPEN', draft: this.pendingCardDraft });
+        return true;
     }
 
     pickDraftCard(index) {
@@ -5678,7 +6309,9 @@ class GameSimulation {
         this.emit({ type: 'CARD_DRAFT_CLOSE' });
         const synPrefix = this.lang === 'en' ? 'SYNERGY UNLOCKED + ' : 'SİNERJİ AÇILDI + ';
         const activeSuffix = this.lang === 'en' ? ' ACTIVE!' : ' AKTİF!';
-        this.startNextRound(synergyUnlocked ? `${synPrefix}${locCard.name.toUpperCase()}!` : `${locCard.name.toUpperCase()}${activeSuffix}`);
+        const locale = this.lang === 'en' ? 'en-US' : 'tr-TR';
+        const cardTitle = locCard.name.toLocaleUpperCase(locale);
+        this.startNextRound(synergyUnlocked ? `${synPrefix}${cardTitle}!` : `${cardTitle}${activeSuffix}`);
         return true;
     }
 
@@ -5686,6 +6319,8 @@ class GameSimulation {
         this.currentRound++;
         this.roundElapsedMs = 0;
         this.suddenDeathAnnounced = false;
+        this.suddenDeathWarningEmitted = false;
+        this.shotBufferMs = { blue: 0, red: 0 };
         this.parryCombo = 0;
         this.parryComboTimerMs = 0;
         this.crateSpawnTimer = 280;
@@ -5694,7 +6329,10 @@ class GameSimulation {
         this.timeScale = 1.0;
         this.bullets = [];
         this.supplyCrates = [];
-        this.arenaObstacles = createArenaLayout(this.getEffectiveArena());
+        const effectiveArena = this.getEffectiveArena();
+        this.arenaObstacles = createArenaLayout(effectiveArena);
+        this.arenaZones = createArenaZones(effectiveArena);
+        this.rollRoundMutator();
         const mutator = this.getEffectiveMutator();
         this.assignRoundWeapons();
         this.blueGun.resetState(this.simTimeMs, { mutator, rng: this.rng });
@@ -5702,12 +6340,16 @@ class GameSimulation {
         this.gameState = 'PLAYING';
         this.stateBeforeMenu = 'PLAYING';
         this.emit({ type: 'CLEAR_KILL_FOCUS' });
-        this.emit({ type: 'RESET_VISUALS', arena: this.getEffectiveArena() });
+        this.emit({ type: 'RESET_VISUALS', arena: effectiveArena });
         this.emit({ type: 'HUD_DIRTY' });
+        const rouletteTag = this.getBaseMutator() === 'CHAOS_ROULETTE' && MUTATORS[mutator]
+            ? ` • ${localizeMutator(MUTATORS[mutator], this.lang).label}`
+            : '';
+        const defaultSub = `${localizeWeaponName(this.blueGun.weapon, this.lang)} vs ${localizeWeaponName(this.redGun.weapon, this.lang)}${rouletteTag}`;
         this.emit({
             type: 'BANNER',
             title: this.getRoundStageTitle(true),
-            subtitle: extraSubtitle || `${this.blueGun.weapon.name} vs ${this.redGun.weapon.name}`,
+            subtitle: extraSubtitle || defaultSub,
             color: this.isBossEncounter() ? '#f43f5e' : '#f8fafc',
             duration: 1200
         });
@@ -5819,6 +6461,25 @@ class GameSimulation {
         this.achievements = stateForAch.achievements;
         this.onPersist();
 
+        if (this.config.mode === 'PVP' || this.config.mode === 'P2P') {
+            this.sessionSetScore[blueWon ? 'blue' : 'red']++;
+        }
+
+        const statsSnapshot = {
+            shotsFired: { ...this.matchStats.shotsFired },
+            bulletParries: this.matchStats.bulletParries,
+            bestParryCombo: this.matchStats.bestParryCombo,
+            nearMisses: { ...this.matchStats.nearMisses },
+            cratesCollected: { ...this.matchStats.cratesCollected },
+            fastReloads: { ...this.matchStats.fastReloads },
+            ricochetKills: { ...this.matchStats.ricochetKills },
+            shieldsBroken: { ...this.matchStats.shieldsBroken },
+            cratesDestroyed: this.matchStats.cratesDestroyed,
+            selfHits: { ...this.matchStats.selfHits },
+            barrelDetonations: this.matchStats.barrelDetonations
+        };
+        const accolades = this.computeMatchAccolades(blueWon);
+
         this.lastMatchSummary = {
             blueWon,
             blueScore: this.blueScore,
@@ -5839,11 +6500,53 @@ class GameSimulation {
             bossRushIndex: this.bossRushIndex,
             bossRushHasNext,
             bossRushWonTournament,
-            newlyUnlocked
+            newlyUnlocked,
+            matchStats: statsSnapshot,
+            accolades,
+            sessionSetScore: { ...this.sessionSetScore }
         };
 
         this.emit({ type: 'SFX', name: 'MATCH_WIN', blueWon });
         this.emit({ type: 'GAME_OVER', summary: this.lastMatchSummary });
+    }
+
+    computeMatchAccolades(blueWon) {
+        const list = [];
+        const isSurvival = this.config.mode === 'SURVIVAL';
+        if (!isSurvival && ((blueWon && this.redScore === 0 && this.blueScore >= 2) || (!blueWon && this.blueScore === 0 && this.redScore >= 2))) {
+            list.push('FLAWLESS');
+        }
+        if (this.matchStats.bestParryCombo >= 2 || this.matchStats.bulletParries >= 3) {
+            list.push('PARRY_MASTER');
+        }
+        if ((this.matchStats.ricochetKills.blue + this.matchStats.ricochetKills.red) > 0) {
+            list.push('RICOCHET_ACE');
+        }
+        if ((this.matchStats.fastReloads.blue + this.matchStats.fastReloads.red) >= 3) {
+            list.push('SPEED_RELOADER');
+        }
+        if (this.matchStats.barrelDetonations >= 2 || this.matchStats.barrelKillByBlue) {
+            list.push('CHAIN_BLASTER');
+        }
+        if ((this.matchStats.cratesCollected.blue + this.matchStats.cratesCollected.red) >= 2) {
+            list.push('SUPPLY_HUNTER');
+        }
+        if (list.length === 0 && (this.matchStats.shotsFired.blue + this.matchStats.shotsFired.red) >= 8) {
+            list.push('TRIGGER_HAPPY');
+        }
+        return list.slice(0, 3);
+    }
+
+    triggerRematch({ randomArena = false } = {}) {
+        if (randomArena && (this.config.mode === 'AI' || this.config.mode === 'PVP' || this.config.mode === 'P2P')) {
+            const keys = Object.keys(ARENAS);
+            const others = keys.filter(k => k !== this.config.arena);
+            const pool = others.length > 0 ? others : keys;
+            this.config.arena = pool[Math.floor(this.rng() * pool.length)];
+            this.emit({ type: 'CONFIG_SYNC', config: { ...this.config } });
+        }
+        this.restartMatch(true);
+        return true;
     }
 
     advanceArcadeStage() {
@@ -6007,8 +6710,10 @@ class GameSimulation {
             fastReloadHintsRemaining: this.fastReloadHintsRemaining,
             arena: this.getEffectiveArena(),
             mutator: this.getEffectiveMutator(),
+            currentRoundMutator: this.currentRoundMutator,
             winScore: this.getEffectiveWinScore(),
             isBoss: this.isBossEncounter(),
+            sessionSetScore: { ...this.sessionSetScore },
             bounds: this.getArenaBounds(),
             blueGun: serializeGun(this.blueGun),
             redGun: serializeGun(this.redGun),
@@ -6043,6 +6748,7 @@ class GameSimulation {
                 pairIndex: o.pairIndex,
                 moveAxis: o.moveAxis
             })),
+            arenaZones: this.arenaZones.map(z => ({ ...z })),
             supplyCrates: this.supplyCrates.map(c => ({
                 x: c.x,
                 y: c.y,
@@ -6093,6 +6799,11 @@ class GameSimulation {
         this.roundElapsedMs = snap.roundElapsedMs;
         this.simTimeMs = snap.simTimeMs;
         this.parryCombo = snap.parryCombo || 0;
+        if (snap.arena && ARENAS[snap.arena]) this.config.arena = snap.arena;
+        if (snap.mutator && MUTATORS[snap.mutator]) this.config.mutator = snap.mutator;
+        if (typeof snap.winScore === 'number') this.config.winScore = snap.winScore;
+        if (snap.currentRoundMutator !== undefined) this.currentRoundMutator = snap.currentRoundMutator;
+        if (snap.sessionSetScore) this.sessionSetScore = { ...snap.sessionSetScore };
         applyGun(this.blueGun, snap.blueGun);
         applyGun(this.redGun, snap.redGun);
         this.bullets = (snap.bullets || []).map(b => ({
@@ -6101,6 +6812,9 @@ class GameSimulation {
             active: true
         }));
         this.arenaObstacles = (snap.arenaObstacles || []).map(o => ({ ...o }));
+        if (Array.isArray(snap.arenaZones)) {
+            this.arenaZones = snap.arenaZones.map(z => ({ ...z }));
+        }
         this.supplyCrates = (snap.supplyCrates || []).map(c => ({ ...c, active: true }));
     }
 
@@ -6195,6 +6909,10 @@ class GameSimulation {
                 this.dailyTotalElapsedMs += rawDeltaMs * this.timeScale;
             }
             const sdStart = this.getEffectiveMutator() === 'FAST_SUDDEN' ? 10000 : SUDDEN_DEATH_START_MS;
+            if (!this.suddenDeathWarningEmitted && this.roundElapsedMs >= sdStart - 2000 && this.roundElapsedMs < sdStart) {
+                this.suddenDeathWarningEmitted = true;
+                this.emit({ type: 'SD_WARNING', remainingMs: Math.max(0, sdStart - this.roundElapsedMs) });
+            }
             if (!this.suddenDeathAnnounced && this.roundElapsedMs >= sdStart) {
                 const en = this.lang === 'en';
                 this.suddenDeathAnnounced = true;
@@ -6213,6 +6931,10 @@ class GameSimulation {
             return;
         }
 
+        if (this.gameState === 'PLAYING') {
+            this.drainShotBuffers();
+        }
+
         const bounds = this.getArenaBounds();
         const gravity = this.getArenaGravity();
 
@@ -6223,6 +6945,14 @@ class GameSimulation {
         if (this.gameState === 'PLAYING') {
             const aiActive = this.config.mode !== 'PVP' && this.config.mode !== 'P2P' && (this.config.mode !== 'TRAINING' || this.trainingDummyActive);
             if (aiActive) {
+                const effectiveMutator = this.getEffectiveMutator();
+                const personality = inferAiPersonality({
+                    arena: this.getEffectiveArena(),
+                    mutatorId: effectiveMutator,
+                    weaponId: this.redGun.weapon.id,
+                    blueScore: this.blueScore,
+                    redScore: this.redScore
+                });
                 const shouldAiShoot = decideAiAction({
                     gun: this.redGun,
                     target: this.blueGun,
@@ -6233,12 +6963,16 @@ class GameSimulation {
                     gravity,
                     simTimeMs: this.simTimeMs,
                     difficulty: this.getEffectiveDifficulty(),
-                    mutatorId: this.getEffectiveMutator(),
+                    mutatorId: effectiveMutator,
                     roundElapsedMs: this.roundElapsedMs,
+                    personality,
                     rng: this.rng
                 });
                 if (shouldAiShoot) this.shootGun(false);
             }
+
+            this.shotBufferMs.blue = Math.max(0, this.shotBufferMs.blue - rawDeltaMs);
+            this.shotBufferMs.red = Math.max(0, this.shotBufferMs.red - rawDeltaMs);
 
             this.crateSpawnTimer -= dt;
             if (this.crateSpawnTimer <= 0 && this.supplyCrates.length < 1) {
@@ -6499,6 +7233,15 @@ class SoundEngine {
             this.musicGain = this.ctx.createGain();
             this.syncAllGains();
 
+            this.shaper = this.ctx.createWaveShaper();
+            const curve = new Float32Array(256);
+            for (let i = 0; i < 256; i++) {
+                const x = (i * 2) / 255 - 1;
+                curve[i] = Math.tanh(x * 1.45) / Math.tanh(1.45);
+            }
+            this.shaper.curve = curve;
+            this.shaper.oversample = '2x';
+
             this.compressor = this.ctx.createDynamicsCompressor();
             this.compressor.threshold.setValueAtTime(-14, this.ctx.currentTime);
             this.compressor.knee.setValueAtTime(12, this.ctx.currentTime);
@@ -6508,7 +7251,8 @@ class SoundEngine {
 
             this.sfxGain.connect(this.masterGain);
             this.musicGain.connect(this.masterGain);
-            this.masterGain.connect(this.compressor);
+            this.masterGain.connect(this.shaper);
+            this.shaper.connect(this.compressor);
             this.compressor.connect(this.ctx.destination);
         }
 
@@ -6673,36 +7417,44 @@ class SoundEngine {
 
     playShot(weaponId, isCrit = false) {
         if (!this.sfxEnabled || !this.ctx || this.ctx.state !== 'running') return;
+        const jitter = 0.96 + Math.random() * 0.08;
         if (weaponId === 'SHOTGUN') {
-            this.noiseBurst(0.22, 950, 0.34, 0.7, 'lowpass');
-            this.tone('sawtooth', 160, 42, 0.19, 0.24);
+            this.noiseBurst(0.22, 950 * jitter, 0.34, 0.7, 'lowpass');
+            this.tone('sawtooth', 160 * jitter, 42, 0.19, 0.24);
         } else if (weaponId === 'RAILGUN') {
-            this.tone('sine', 1200, 180, 0.24, 0.22);
-            this.tone('sawtooth', 320, 680, 0.16, 0.14);
+            this.tone('sine', 1200 * jitter, 180, 0.24, 0.22);
+            this.tone('sawtooth', 320 * jitter, 680, 0.16, 0.14);
             this.noiseBurst(0.09, 3200, 0.16, 1.5);
         } else if (weaponId === 'SMG') {
-            this.noiseBurst(0.06, 2100, 0.14, 1.2);
-            this.tone('square', 280, 90, 0.055, 0.12);
+            this.noiseBurst(0.06, 2100 * jitter, 0.14, 1.2);
+            this.tone('square', 280 * jitter, 90, 0.055, 0.12);
         } else if (weaponId === 'MAGNUM') {
-            this.noiseBurst(0.16, 1400, 0.28, 0.9);
-            this.tone('triangle', 260, 52, 0.17, 0.26);
+            this.noiseBurst(0.16, 1400 * jitter, 0.28, 0.9);
+            this.tone('triangle', 260 * jitter, 52, 0.17, 0.26);
         } else if (weaponId === 'ROCKET') {
             this.noiseBurst(0.24, 620, 0.24, 0.8, 'lowpass');
-            this.tone('sawtooth', 140, 58, 0.25, 0.22);
+            this.tone('sawtooth', 140 * jitter, 58, 0.25, 0.22);
         } else if (weaponId === 'BURST') {
-            this.noiseBurst(0.05, 2500, 0.16, 1.4);
-            this.tone('triangle', 420, 125, 0.065, 0.16);
+            this.noiseBurst(0.05, 2500 * jitter, 0.16, 1.4);
+            this.tone('triangle', 420 * jitter, 125, 0.065, 0.16);
         } else if (weaponId === 'SHOCK') {
-            this.tone('sawtooth', 780, 290, 0.14, 0.18);
-            this.tone('sine', 1120, 440, 0.16, 0.14, 0.02);
+            this.tone('sawtooth', 780 * jitter, 290, 0.14, 0.18);
+            this.tone('sine', 1120 * jitter, 440, 0.16, 0.14, 0.02);
             this.noiseBurst(0.08, 3600, 0.12, 2.2);
         } else {
-            this.noiseBurst(0.09, 1700, 0.20, 1.1);
-            this.tone('triangle', 320, 75, 0.11, 0.19);
+            this.noiseBurst(0.09, 1700 * jitter, 0.20, 1.1);
+            this.tone('triangle', 320 * jitter, 75, 0.11, 0.19);
         }
+        this.tone('square', 1480 * jitter, 480, 0.025, 0.045);
         if (isCrit) {
             this.tone('sine', 880, 1420, 0.12, 0.12, 0.01);
         }
+    }
+
+    playDryFire() {
+        if (!this.sfxEnabled || !this.ctx || this.ctx.state !== 'running') return;
+        this.tone('triangle', 1450, 420, 0.03, 0.075);
+        this.noiseBurst(0.025, 2800, 0.055, 2.2);
     }
 
     playParry(combo = 1) {
@@ -6711,6 +7463,9 @@ class SoundEngine {
         const baseFreq = pentatonic[Math.min(pentatonic.length - 1, Math.max(0, combo - 1))];
         this.tone('sine', baseFreq, baseFreq * 1.5, 0.14, 0.2);
         this.tone('triangle', baseFreq * 1.5, baseFreq * 2.0, 0.12, 0.14, 0.015);
+        if (combo >= 2) {
+            this.tone('sine', baseFreq * 2.0, baseFreq * 2.5, 0.11, 0.09, 0.03);
+        }
         this.noiseBurst(0.04, 4200, 0.12, 2.0);
     }
 
@@ -6817,6 +7572,7 @@ class SoundEngine {
                 case 'EMP_ZAP': this.playEmpZap(); break;
                 case 'FAST_RELOAD': this.playFastReload(); break;
                 case 'RELOAD_READY': this.playReloadReady(); break;
+                case 'DRY_FIRE': this.playDryFire(); break;
                 case 'RICOCHET': this.playRicochet(); break;
                 case 'CRATE_HIT': this.playCrateHit(); break;
                 case 'POWERUP': this.playPowerup(); break;
@@ -6894,14 +7650,14 @@ class SoundEngine {
         }
 
         const nBuf = this.getNoiseBuffer();
-        if (nBuf && step % 2 === 1) {
+        if (nBuf && (step % 2 === 1 || isSuddenDeath)) {
             const hat = this.ctx.createBufferSource();
             hat.buffer = nBuf;
             const hp = this.ctx.createBiquadFilter();
             hp.type = 'highpass';
-            hp.frequency.setValueAtTime(6200, noteTime);
+            hp.frequency.setValueAtTime(isSuddenDeath && step % 2 === 0 ? 7800 : 6200, noteTime);
             const hGain = this.ctx.createGain();
-            hGain.gain.setValueAtTime(0.03, noteTime);
+            hGain.gain.setValueAtTime(isSuddenDeath ? 0.036 : 0.03, noteTime);
             hGain.gain.exponentialRampToValueAtTime(0.001, noteTime + 0.045);
             hat.connect(hp);
             hp.connect(hGain);
@@ -6968,25 +7724,95 @@ class SoundEngine {
 
 // --- src/input/inputManager.mjs ---
 const P1_FIRE_KEYS = new Set(['Space', 'KeyW', 'KeyA', 'KeyD']);
-const P2_FIRE_KEYS = new Set(['ArrowUp', 'Enter', 'NumpadEnter']);
+const P2_FIRE_KEYS = new Set(['ArrowUp', 'ArrowRight', 'Enter', 'NumpadEnter']);
 const GAMEPAD_PRESS_THRESHOLD = 0.25;
 const GAMEPAD_RELEASE_THRESHOLD = 0.10;
+
+const PRESET_KEY_FALLBACK = {
+    DEFAULT: { ' ': 'P1', ArrowUp: 'P2', Enter: 'P2' },
+    WIDE_AL: { a: 'P1', ' ': 'P1', l: 'P2', ArrowUp: 'P2', Enter: 'P2' },
+    LAPTOP_EO: { e: 'P1', ' ': 'P1', o: 'P2', ArrowUp: 'P2', Enter: 'P2' },
+    WIDE_QP: { q: 'P1', ' ': 'P1', p: 'P2', ArrowUp: 'P2', Enter: 'P2' }
+};
+function resolveKeyFireSide(code, key = '', presetId = 'DEFAULT') {
+    const preset = CONTROL_PRESETS[presetId] || CONTROL_PRESETS.DEFAULT;
+    if (code) {
+        if (preset.p1Keys.includes(code)) return 'P1';
+        if (preset.p2Keys.includes(code)) return 'P2';
+    }
+    if (key) {
+        const normalizedKey = key.length === 1 ? key.toLowerCase() : key;
+        const map = PRESET_KEY_FALLBACK[preset.id] || PRESET_KEY_FALLBACK.DEFAULT;
+        if (map[normalizedKey]) return map[normalizedKey];
+    }
+    return null;
+}
+function isEditableTarget(target) {
+    if (!target) return false;
+    if (target.isContentEditable) return true;
+    const tag = typeof target.tagName === 'string' ? target.tagName.toUpperCase() : '';
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+}
 class InputManager {
-    constructor({ canvas, onAction, onPadChange = null, onUserGesture = null }) {
+    constructor({
+        canvas,
+        presetId = 'DEFAULT',
+        onAction,
+        onPadChange = null,
+        onUserGesture = null,
+        onKeyStateChange = null
+    }) {
         this.canvas = canvas;
+        this.presetId = CONTROL_PRESETS[presetId] ? presetId : 'DEFAULT';
         this.onAction = onAction;
         this.onPadChange = onPadChange;
         this.onUserGesture = onUserGesture;
+        this.onKeyStateChange = onKeyStateChange;
         this.prevPadButtons = new Map();
         this.padSlots = new Map();
         this.connectedPads = 0;
+        this.heldKeys = new Map();
+        this.simultaneousSeen = false;
 
         this.handleMouseDown = this.handleMouseDown.bind(this);
         this.handleContextMenu = this.handleContextMenu.bind(this);
         this.handleTouchStart = this.handleTouchStart.bind(this);
         this.handleTouchEnd = this.handleTouchEnd.bind(this);
         this.handleKeyDown = this.handleKeyDown.bind(this);
+        this.handleKeyUp = this.handleKeyUp.bind(this);
+        this.handleWindowBlur = this.handleWindowBlur.bind(this);
+        this.handleVisibilityChange = this.handleVisibilityChange.bind(this);
         this.handlePadChange = this.handlePadChange.bind(this);
+    }
+
+    setPreset(presetId) {
+        this.presetId = CONTROL_PRESETS[presetId] ? presetId : 'DEFAULT';
+        this.clearHeldKeys();
+    }
+
+    getHeldKeyState() {
+        let p1Down = false;
+        let p2Down = false;
+        for (const side of this.heldKeys.values()) {
+            if (side === 'P1') p1Down = true;
+            else if (side === 'P2') p2Down = true;
+        }
+        return { p1Down, p2Down, simultaneousSeen: this.simultaneousSeen };
+    }
+
+    notifyKeyState() {
+        const state = this.getHeldKeyState();
+        if (state.p1Down && state.p2Down) {
+            this.simultaneousSeen = true;
+            state.simultaneousSeen = true;
+        }
+        if (this.onKeyStateChange) this.onKeyStateChange(state);
+    }
+
+    clearHeldKeys() {
+        if (this.heldKeys.size === 0) return;
+        this.heldKeys.clear();
+        this.notifyKeyState();
     }
 
     attach() {
@@ -6996,7 +7822,12 @@ class InputManager {
             this.canvas.addEventListener('touchstart', this.handleTouchStart, { passive: false });
             this.canvas.addEventListener('touchend', this.handleTouchEnd);
         }
-        window.addEventListener('keydown', this.handleKeyDown);
+        window.addEventListener('keydown', this.handleKeyDown, { capture: true });
+        window.addEventListener('keyup', this.handleKeyUp, { capture: true });
+        window.addEventListener('blur', this.handleWindowBlur);
+        if (typeof document !== 'undefined') {
+            document.addEventListener('visibilitychange', this.handleVisibilityChange);
+        }
         window.addEventListener('gamepadconnected', this.handlePadChange);
         window.addEventListener('gamepaddisconnected', this.handlePadChange);
     }
@@ -7008,9 +7839,24 @@ class InputManager {
             this.canvas.removeEventListener('touchstart', this.handleTouchStart);
             this.canvas.removeEventListener('touchend', this.handleTouchEnd);
         }
-        window.removeEventListener('keydown', this.handleKeyDown);
+        window.removeEventListener('keydown', this.handleKeyDown, { capture: true });
+        window.removeEventListener('keyup', this.handleKeyUp, { capture: true });
+        window.removeEventListener('blur', this.handleWindowBlur);
+        if (typeof document !== 'undefined') {
+            document.removeEventListener('visibilitychange', this.handleVisibilityChange);
+        }
         window.removeEventListener('gamepadconnected', this.handlePadChange);
         window.removeEventListener('gamepaddisconnected', this.handlePadChange);
+    }
+
+    handleWindowBlur() {
+        this.clearHeldKeys();
+    }
+
+    handleVisibilityChange() {
+        if (typeof document !== 'undefined' && document.hidden) {
+            this.clearHeldKeys();
+        }
     }
 
     handlePadChange(e) {
@@ -7055,7 +7901,19 @@ class InputManager {
         return role;
     }
 
+    blurForeignControl() {
+        if (typeof document === 'undefined' || !this.canvas) return;
+        const active = document.activeElement;
+        if (active && active !== this.canvas && typeof active.blur === 'function') {
+            active.blur();
+        }
+        if (typeof this.canvas.focus === 'function') {
+            try { this.canvas.focus({ preventScroll: true }); } catch (_) { /* noop */ }
+        }
+    }
+
     handleMouseDown(e) {
+        this.blurForeignControl();
         e.preventDefault();
         if (this.onUserGesture) this.onUserGesture();
         this.onAction({
@@ -7071,6 +7929,7 @@ class InputManager {
     }
 
     handleTouchStart(e) {
+        this.blurForeignControl();
         e.preventDefault();
         if (this.onUserGesture) this.onUserGesture();
         const viewW = window.innerWidth;
@@ -7089,35 +7948,67 @@ class InputManager {
     }
 
     handleKeyDown(e) {
-        const isP1Key = P1_FIRE_KEYS.has(e.code);
-        const isP2Key = P2_FIRE_KEYS.has(e.code);
-
-        if (e.repeat) {
-            if (isP1Key || isP2Key || e.code === 'Escape') {
-                this.onAction({ type: 'CHECK_REPEAT_PREVENT', prevent: () => e.preventDefault() });
-            }
-            return;
-        }
+        const editable = isEditableTarget(e.target);
 
         if (e.code === 'Escape') {
+            if (e.repeat) {
+                this.onAction({ type: 'KEY_FIRE', side: null, code: e.code, isRepeat: true, isEditableTarget: editable, prevent: () => e.preventDefault() });
+                return;
+            }
             e.preventDefault();
-            this.onAction({ type: 'TOGGLE_MENU' });
+            this.onAction({ type: 'TOGGLE_MENU', isEditableTarget: editable, prevent: () => e.preventDefault() });
             return;
         }
 
-        if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3') {
+        if (!editable && !e.repeat && (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3')) {
             const index = Number(e.code.replace('Digit', '')) - 1;
-            this.onAction({ type: 'SELECT_CARD', index, prevent: () => e.preventDefault() });
+            this.onAction({ type: 'SELECT_CARD', index, isEditableTarget: false, prevent: () => e.preventDefault() });
             return;
         }
 
-        if (isP1Key) {
-            this.onAction({ type: 'KEY_FIRE', side: 'P1', code: e.code, prevent: () => e.preventDefault() });
+        if (!editable && !e.repeat && e.code === 'KeyR') {
+            this.onAction({ type: 'DRAFT_REROLL', isEditableTarget: false, prevent: () => e.preventDefault() });
         }
 
-        if (isP2Key) {
-            this.onAction({ type: 'KEY_FIRE', side: 'P2', code: e.code, prevent: () => e.preventDefault() });
+        const side = resolveKeyFireSide(e.code, e.key, this.presetId);
+        if (!side) return;
+
+        if (!editable) {
+            if (this.onUserGesture && !e.repeat) this.onUserGesture();
+            const keyId = e.code || e.key;
+            if (!e.repeat && this.heldKeys.get(keyId) !== side) {
+                this.heldKeys.set(keyId, side);
+                this.notifyKeyState();
+            }
         }
+
+        this.onAction({
+            type: 'KEY_FIRE',
+            side,
+            code: e.code,
+            isRepeat: Boolean(e.repeat),
+            isEditableTarget: editable,
+            prevent: () => e.preventDefault()
+        });
+    }
+
+    handleKeyUp(e) {
+        const editable = isEditableTarget(e.target);
+        const keyId = e.code || e.key;
+        if (this.heldKeys.has(keyId)) {
+            this.heldKeys.delete(keyId);
+            this.notifyKeyState();
+        }
+        const side = resolveKeyFireSide(e.code, e.key, this.presetId);
+        if (!side) return;
+
+        this.onAction({
+            type: 'KEY_UP',
+            side,
+            code: e.code,
+            isEditableTarget: editable,
+            prevent: () => e.preventDefault()
+        });
     }
 
     pollGamepads() {
@@ -7339,12 +8230,29 @@ class GameRenderer {
 
         this.particles = [];
         this.shellCasings = [];
+        this.smokePuffs = [];
         this.floatingTexts = [];
         this.shockwaves = [];
         this.blastFlashes = [];
         this.muzzleFlashes = [];
+        this.dryFireRings = [];
         this.bgElements = [];
         this.currentArenaBackdrop = null;
+        this.lastObstacles = [];
+
+        this.hitFlashTimer = { blue: 0, red: 0 };
+        this.sdWarningTimerMs = 0;
+
+        this.backdropLayer = null;
+        this.backdropKey = '';
+        this.decalLayer = null;
+        this.decalCtx = null;
+        if (typeof document !== 'undefined') {
+            this.decalLayer = document.createElement('canvas');
+            this.decalLayer.width = WORLD_W;
+            this.decalLayer.height = WORLD_H;
+            this.decalCtx = this.decalLayer.getContext('2d');
+        }
 
         this.cameraShake = 0;
         this.chromaticFlash = 0;
@@ -7413,14 +8321,115 @@ class GameRenderer {
     resetVisuals(arenaId) {
         this.particles = [];
         this.shellCasings = [];
+        this.smokePuffs = [];
         this.floatingTexts = [];
         this.shockwaves = [];
         this.blastFlashes = [];
         this.muzzleFlashes = [];
+        this.dryFireRings = [];
+        this.hitFlashTimer = { blue: 0, red: 0 };
+        this.sdWarningTimerMs = 0;
         this.killFocus = null;
         this.cameraShake = 0;
         this.chromaticFlash = 0;
+        if (this.decalCtx) {
+            this.decalCtx.clearRect(0, 0, WORLD_W, WORLD_H);
+        }
         this.setupBackdrop(arenaId);
+    }
+
+    stampScorchMark(x, y, radius = 34, isDarkBlast = true) {
+        if (!this.decalCtx) return;
+        const dctx = this.decalCtx;
+        dctx.save();
+        const grad = dctx.createRadialGradient(x, y, 2, x, y, radius);
+        grad.addColorStop(0, isDarkBlast ? 'rgba(2, 6, 23, 0.55)' : 'rgba(56, 189, 248, 0.22)');
+        grad.addColorStop(0.55, isDarkBlast ? 'rgba(124, 45, 18, 0.24)' : 'rgba(15, 23, 42, 0.14)');
+        grad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+        dctx.fillStyle = grad;
+        dctx.beginPath();
+        dctx.arc(x, y, radius, 0, Math.PI * 2);
+        dctx.fill();
+        dctx.restore();
+    }
+
+    ensureBackdropLayer(arenaId, isBoss, mode) {
+        if (typeof document === 'undefined') return null;
+        const key = `${arenaId}_${isBoss ? 'B' : 'N'}_${mode}`;
+        if (this.backdropLayer && this.backdropKey === key) return this.backdropLayer;
+        if (!this.backdropLayer) {
+            this.backdropLayer = document.createElement('canvas');
+            this.backdropLayer.width = WORLD_W;
+            this.backdropLayer.height = WORLD_H;
+        }
+        this.backdropKey = key;
+        const bctx = this.backdropLayer.getContext('2d');
+        bctx.clearRect(0, 0, WORLD_W, WORLD_H);
+
+        bctx.save();
+        if (arenaId === 'CYBER') {
+            bctx.fillStyle = 'rgba(15, 23, 42, 0.58)';
+            const towers = [90, 150, 230, 310, 420, 560, 720, 860, 990, 1110, 1190];
+            towers.forEach((tx, idx) => {
+                const h = 120 + ((idx * 57) % 160);
+                bctx.fillRect(tx, WORLD_H - h, 54, h);
+                bctx.fillStyle = idx % 2 === 0 ? 'rgba(56, 189, 248, 0.08)' : 'rgba(244, 63, 94, 0.07)';
+                bctx.fillRect(tx + 8, WORLD_H - h + 14, 10, h - 24);
+                bctx.fillStyle = 'rgba(15, 23, 42, 0.58)';
+            });
+        } else if (arenaId === 'FOUNDRY') {
+            bctx.fillStyle = 'rgba(28, 12, 8, 0.6)';
+            for (let x = 80; x < WORLD_W - 80; x += 220) {
+                bctx.fillRect(x, 0, 26, WORLD_H);
+                bctx.fillRect(x - 16, WORLD_H - 96, 58, 96);
+            }
+        } else if (arenaId === 'ORBITAL') {
+            bctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+            bctx.lineWidth = 2;
+            bctx.beginPath();
+            bctx.arc(WORLD_W * 0.72, WORLD_H * 0.28, 130, 0, Math.PI * 2);
+            bctx.stroke();
+            bctx.beginPath();
+            bctx.ellipse(WORLD_W * 0.72, WORLD_H * 0.28, 195, 34, -0.22, 0, Math.PI * 2);
+            bctx.stroke();
+        } else if (arenaId === 'REACTOR') {
+            bctx.fillStyle = 'rgba(8, 34, 38, 0.55)';
+            bctx.fillRect(140, 100, 110, WORLD_H - 100);
+            bctx.fillRect(WORLD_W - 250, 100, 110, WORLD_H - 100);
+            bctx.strokeStyle = 'rgba(34, 211, 238, 0.1)';
+            bctx.lineWidth = 3;
+            bctx.strokeRect(430, 150, 420, 420);
+        } else if (arenaId === 'PORTAL_LAB') {
+            bctx.strokeStyle = 'rgba(192, 132, 252, 0.12)';
+            bctx.lineWidth = 2.5;
+            [180, 290, 400].forEach(r => {
+                bctx.beginPath();
+                bctx.arc(WORLD_W * 0.5, WORLD_H * 0.5, r, 0, Math.PI * 2);
+                bctx.stroke();
+            });
+        } else if (arenaId === 'SLIPSTREAM') {
+            bctx.fillStyle = 'rgba(8, 47, 73, 0.36)';
+            bctx.fillRect(Math.round(WORLD_W * 0.30 - 52), 0, 104, WORLD_H);
+            bctx.fillRect(Math.round(WORLD_W * 0.70 - 52), 0, 104, WORLD_H);
+            bctx.strokeStyle = 'rgba(34, 211, 238, 0.11)';
+            bctx.lineWidth = 2;
+            bctx.strokeRect(Math.round(WORLD_W * 0.30 - 52), 40, 104, WORLD_H - 80);
+            bctx.strokeRect(Math.round(WORLD_W * 0.70 - 52), 40, 104, WORLD_H - 80);
+        } else {
+            bctx.fillStyle = 'rgba(28, 19, 14, 0.56)';
+            bctx.beginPath();
+            bctx.moveTo(0, WORLD_H);
+            bctx.lineTo(140, WORLD_H - 180);
+            bctx.lineTo(340, WORLD_H - 180);
+            bctx.lineTo(440, WORLD_H);
+            bctx.moveTo(780, WORLD_H);
+            bctx.lineTo(900, WORLD_H - 220);
+            bctx.lineTo(1120, WORLD_H - 220);
+            bctx.lineTo(WORLD_W, WORLD_H);
+            bctx.fill();
+        }
+        bctx.restore();
+        return this.backdropLayer;
     }
 
     setupBackdrop(arenaId) {
@@ -7454,14 +8463,14 @@ class GameRenderer {
                     alpha: 0.3 + Math.random() * 0.7
                 });
             }
-        } else if (arenaId === 'REACTOR') {
-            for (let i = 0; i < 30; i++) {
+        } else if (arenaId === 'REACTOR' || arenaId === 'SLIPSTREAM') {
+            for (let i = 0; i < 32; i++) {
                 this.bgElements.push({
                     x: Math.random() * this.viewW,
                     y: Math.random() * this.viewH,
                     r: 1.4 + Math.random() * 2.2,
-                    vy: -(0.7 + Math.random() * 1.4),
-                    vx: (Math.random() - 0.5) * 0.5
+                    vy: arenaId === 'SLIPSTREAM' ? -(2.4 + Math.random() * 2.2) : -(0.7 + Math.random() * 1.4),
+                    vx: arenaId === 'SLIPSTREAM' ? 0 : (Math.random() - 0.5) * 0.5
                 });
             }
         }
@@ -7487,30 +8496,69 @@ class GameRenderer {
         }
     }
 
-    pushCasing(x, y, vx, vy, isWeaponPart = false, color = '#fbbf24', w = 8, h = 4) {
+    pushCasing(x, y, vx, vy, isWeaponPart = false, color = '#fbbf24', w = 8, h = 4, weaponId = 'PISTOL') {
         if (this.shellCasings.length >= 80) this.shellCasings.shift();
+        let finalColor = color;
+        let finalW = w;
+        let finalH = h;
+        if (!isWeaponPart) {
+            if (weaponId === 'SHOTGUN') { finalColor = '#dc2626'; finalW = 11; finalH = 5; }
+            else if (weaponId === 'RAILGUN') { finalColor = '#c084fc'; finalW = 10; finalH = 4; }
+            else if (weaponId === 'MAGNUM') { finalColor = '#e2e8f0'; finalW = 10; finalH = 4; }
+            else if (weaponId === 'ROCKET') { finalColor = '#94a3b8'; finalW = 12; finalH = 6; }
+            else if (weaponId === 'SMG' || weaponId === 'BURST') { finalColor = '#fcd34d'; finalW = 6; finalH = 3; }
+            else if (weaponId === 'SHOCK') { finalColor = '#22d3ee'; finalW = 9; finalH = 4; }
+        }
         const life = isWeaponPart ? 140 : 85;
         this.shellCasings.push({
             x, y, vx, vy,
             angle: Math.random() * Math.PI * 2,
             vAngle: (Math.random() - 0.5) * 0.45,
-            w, h, color, life, maxLife: life
+            w: finalW, h: finalH, color: finalColor, life, maxLife: life
         });
     }
 
-    pushCallout(x, y, text, color = '#f8fafc', scale = 1) {
-        if (this.floatingTexts.length >= 24) this.floatingTexts.shift();
-        this.floatingTexts.push({
-            x: clampValue(x, ARENA_LEFT + 70, ARENA_RIGHT - 70),
-            y: clampValue(y, ARENA_TOP + 24, ARENA_BOTTOM - 24),
-            text, color, scale, life: 52, maxLife: 52
+    pushSmokePuff(x, y, dir = 1) {
+        if (this.reduceMotion) return;
+        if (this.smokePuffs.length >= 36) this.smokePuffs.shift();
+        this.smokePuffs.push({
+            x,
+            y,
+            vx: dir * (0.4 + Math.random() * 0.9),
+            vy: -(0.35 + Math.random() * 0.55),
+            r: 4 + Math.random() * 4,
+            life: 24,
+            maxLife: 24
         });
     }
 
-    pushShockwave(x, y, maxRadius, color) {
-        if (this.shockwaves.length >= 30) this.shockwaves.shift();
+    pushShockwave(x, y, radius = 64, color = '#ffffff') {
+        if (this.shockwaves.length >= 24) this.shockwaves.shift();
+        const maxRadius = Math.max(16, radius || 64);
+        const life = 18;
         this.shockwaves.push({
-            x, y, radius: 4, maxRadius, color, life: 22, maxLife: 22
+            x,
+            y,
+            radius: Math.min(8, maxRadius * 0.25),
+            maxRadius,
+            color: color || '#ffffff',
+            life,
+            maxLife: life
+        });
+    }
+
+    pushCallout(x, y, text, color = '#ffffff', scale = 1) {
+        if (!text) return;
+        if (this.floatingTexts.length >= 24) this.floatingTexts.shift();
+        const life = 46;
+        this.floatingTexts.push({
+            x,
+            y,
+            text,
+            color: color || '#ffffff',
+            scale: scale || 1,
+            life,
+            maxLife: life
         });
     }
 
@@ -7522,10 +8570,11 @@ class GameRenderer {
             } else if (ev.type === 'SPARKS') {
                 this.spawnSparks(ev.x, ev.y, ev.count, ev.color, ev.speed);
             } else if (ev.type === 'CASING') {
-                this.pushCasing(ev.x, ev.y, ev.vx, ev.vy);
+                this.pushCasing(ev.x, ev.y, ev.vx, ev.vy, false, '#fbbf24', 8, 4, ev.weaponId || 'PISTOL');
             } else if (ev.type === 'MUZZLE_FLASH') {
                 if (this.muzzleFlashes.length >= 16) this.muzzleFlashes.shift();
                 this.muzzleFlashes.push({ x: ev.x, y: ev.y, dir: ev.dir, color: ev.color, life: 5, maxLife: 5 });
+                this.pushSmokePuff(ev.x, ev.y, ev.dir);
             } else if (ev.type === 'CALLOUT') {
                 this.pushCallout(ev.x, ev.y, ev.text, ev.color, ev.scale);
             } else if (ev.type === 'SHOCKWAVE') {
@@ -7533,6 +8582,15 @@ class GameRenderer {
             } else if (ev.type === 'BLAST_DETONATION') {
                 if (this.blastFlashes.length >= 12) this.blastFlashes.shift();
                 this.blastFlashes.push({ x: ev.x, y: ev.y, radius: ev.radius, life: 14, maxLife: 14 });
+                this.stampScorchMark(ev.x, ev.y, Math.min(72, (ev.radius || 80) * 0.48), true);
+            } else if (ev.type === 'HIT_SILHOUETTE') {
+                const side = ev.side === 'red' ? 'red' : 'blue';
+                this.hitFlashTimer[side] = Math.max(this.hitFlashTimer[side], ev.durationMs || 45);
+            } else if (ev.type === 'DRY_FIRE_RING') {
+                if (this.dryFireRings.length >= 10) this.dryFireRings.shift();
+                this.dryFireRings.push({ x: ev.x, y: ev.y, radius: 8, maxRadius: 28, color: ev.color || '#cbd5e1', life: 12, maxLife: 12 });
+            } else if (ev.type === 'SD_WARNING') {
+                this.sdWarningTimerMs = Math.max(this.sdWarningTimerMs, ev.remainingMs || 2000);
             } else if (ev.type === 'SHAKE') {
                 const amt = this.reduceMotion ? ev.amount * 0.12 : ev.amount;
                 this.cameraShake = Math.min(this.cameraShake + amt, 26);
@@ -7545,6 +8603,7 @@ class GameRenderer {
             } else if (ev.type === 'CLEAR_KILL_FOCUS') {
                 this.killFocus = null;
             } else if (ev.type === 'SHATTER_GUN') {
+                this.stampScorchMark(ev.x, ev.y, 44, false);
                 this.spawnSparks(ev.x, ev.y, 34, ev.color, 9.5);
                 this.spawnSparks(ev.x, ev.y, 20, '#fde047', 7.5);
                 this.pushShockwave(ev.x, ev.y, 130, ev.color);
@@ -7566,6 +8625,10 @@ class GameRenderer {
     }
 
     stepFx(rawDeltaMs, timeScale, isHitStopped = false) {
+        if (this.hitFlashTimer.blue > 0) this.hitFlashTimer.blue = Math.max(0, this.hitFlashTimer.blue - rawDeltaMs);
+        if (this.hitFlashTimer.red > 0) this.hitFlashTimer.red = Math.max(0, this.hitFlashTimer.red - rawDeltaMs);
+        if (this.sdWarningTimerMs > 0) this.sdWarningTimerMs = Math.max(0, this.sdWarningTimerMs - rawDeltaMs);
+
         if (this.cameraShake > 0.2) {
             this.cameraShake *= Math.pow(0.86, rawDeltaMs / 16.667);
         } else {
@@ -7581,6 +8644,22 @@ class GameRenderer {
             s.radius += (s.maxRadius - s.radius) * 0.22 * dt;
             s.life -= dt;
             if (s.life <= 0) this.shockwaves.splice(i, 1);
+        }
+
+        for (let i = this.dryFireRings.length - 1; i >= 0; i--) {
+            const r = this.dryFireRings[i];
+            r.radius += (r.maxRadius - r.radius) * 0.28 * dt;
+            r.life -= dt;
+            if (r.life <= 0) this.dryFireRings.splice(i, 1);
+        }
+
+        for (let i = this.smokePuffs.length - 1; i >= 0; i--) {
+            const sp = this.smokePuffs[i];
+            sp.x += sp.vx * dt;
+            sp.y += sp.vy * dt;
+            sp.r += 0.24 * dt;
+            sp.life -= dt;
+            if (sp.life <= 0) this.smokePuffs.splice(i, 1);
         }
 
         for (let i = this.blastFlashes.length - 1; i >= 0; i--) {
@@ -7601,6 +8680,20 @@ class GameRenderer {
                 sc.vy = -Math.abs(sc.vy) * 0.45;
                 sc.vx *= 0.78;
                 sc.vAngle *= 0.7;
+            }
+            for (let o = 0; o < this.lastObstacles.length; o++) {
+                const obs = this.lastObstacles[o];
+                if (obs.type === 'PORTAL') continue;
+                if (sc.x > obs.x && sc.x < obs.x + obs.w && sc.y > obs.y && sc.y < obs.y + obs.h) {
+                    if (sc.vy > 0 && sc.y - obs.y < 14) {
+                        sc.y = obs.y - 2;
+                        sc.vy = -Math.abs(sc.vy) * 0.42;
+                        sc.vx *= 0.8;
+                    } else {
+                        sc.vx = -sc.vx * 0.5;
+                    }
+                    break;
+                }
             }
             sc.life -= dt;
             if (sc.life <= 0) this.shellCasings.splice(i, 1);
@@ -7667,12 +8760,24 @@ class GameRenderer {
         } else if (arenaId === 'PORTAL_LAB') {
             grad.addColorStop(0, '#0a071a');
             grad.addColorStop(1, '#1a1033');
+        } else if (arenaId === 'SLIPSTREAM') {
+            grad.addColorStop(0, '#07141c');
+            grad.addColorStop(1, '#0f2735');
         } else {
             grad.addColorStop(0, '#181115');
             grad.addColorStop(1, '#2b1914');
         }
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, this.viewW, this.viewH);
+
+        const bgLayer = this.ensureBackdropLayer(arenaId, isBoss, mode);
+        if (bgLayer) {
+            ctx.save();
+            ctx.translate(this.worldOffsetX, this.worldOffsetY);
+            ctx.scale(this.worldScale, this.worldScale);
+            ctx.drawImage(bgLayer, 0, 0);
+            ctx.restore();
+        }
 
         const animMult = this.reduceMotion ? 0 : timeScale;
         if (arenaId === 'CYBER') {
@@ -7689,14 +8794,14 @@ class GameRenderer {
                 ctx.lineTo(drop.x - 2, drop.y + drop.len);
                 ctx.stroke();
             }
-        } else if (arenaId === 'FOUNDRY' || arenaId === 'REACTOR') {
-            ctx.fillStyle = isBoss ? '#f43f5e' : (arenaId === 'REACTOR' ? '#22d3ee' : '#fb923c');
+        } else if (arenaId === 'FOUNDRY' || arenaId === 'REACTOR' || arenaId === 'SLIPSTREAM') {
+            ctx.fillStyle = isBoss ? '#f43f5e' : (arenaId === 'REACTOR' || arenaId === 'SLIPSTREAM' ? '#22d3ee' : '#fb923c');
             for (let i = 0; i < this.bgElements.length; i++) {
                 const ember = this.bgElements[i];
                 ember.y += ember.vy * animMult;
                 ember.x += ember.vx * animMult;
                 if (ember.y < 0) { ember.y = this.viewH + 10; ember.x = Math.random() * this.viewW; }
-                ctx.globalAlpha = 0.35;
+                ctx.globalAlpha = arenaId === 'SLIPSTREAM' ? 0.28 : 0.35;
                 ctx.beginPath();
                 ctx.arc(ember.x, ember.y, ember.r, 0, Math.PI * 2);
                 ctx.fill();
@@ -7754,6 +8859,7 @@ class GameRenderer {
                arenaId === 'FOUNDRY' ? 'rgba(249, 115, 22, 0.28)' :
                arenaId === 'ORBITAL' ? 'rgba(56, 189, 248, 0.32)' :
                arenaId === 'REACTOR' ? 'rgba(6, 182, 212, 0.34)' :
+               arenaId === 'SLIPSTREAM' ? 'rgba(34, 211, 238, 0.38)' :
                arenaId === 'PORTAL_LAB' ? 'rgba(192, 132, 252, 0.34)' : 'rgba(245, 158, 11, 0.28)');
         ctx.save();
         ctx.strokeStyle = frameColor;
@@ -7791,6 +8897,15 @@ class GameRenderer {
                     ctx.beginPath();
                     ctx.moveTo(obs.x + obs.w / 2, bounds.top + 12);
                     ctx.lineTo(obs.x + obs.w / 2, bounds.bottom - 12);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                } else if (obs.moveAxis === 'x') {
+                    ctx.strokeStyle = 'rgba(56, 189, 248, 0.24)';
+                    ctx.lineWidth = 3;
+                    ctx.setLineDash([6, 6]);
+                    ctx.beginPath();
+                    ctx.moveTo(bounds.left + 80, obs.y + obs.h / 2);
+                    ctx.lineTo(bounds.right - 80, obs.y + obs.h / 2);
                     ctx.stroke();
                     ctx.setLineDash([]);
                 }
@@ -7868,16 +8983,52 @@ class GameRenderer {
         }
     }
 
+    drawArenaZones(zones, simTimeMs = 0) {
+        if (!Array.isArray(zones) || zones.length === 0) return;
+        const ctx = this.ctx;
+        for (let i = 0; i < zones.length; i++) {
+            const z = zones[i];
+            if (z.kind !== 'UPDRAFT') continue;
+            ctx.save();
+            const grad = ctx.createLinearGradient(0, z.y + z.h, 0, z.y);
+            grad.addColorStop(0, 'rgba(34, 211, 238, 0.20)');
+            grad.addColorStop(0.55, 'rgba(34, 211, 238, 0.08)');
+            grad.addColorStop(1, 'rgba(34, 211, 238, 0.01)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(z.x, z.y, z.w, z.h);
+
+            ctx.fillStyle = '#0f172a';
+            ctx.strokeStyle = '#22d3ee';
+            ctx.lineWidth = 2;
+            ctx.fillRect(z.x + 6, z.y + z.h - 10, z.w - 12, 10);
+            ctx.strokeRect(z.x + 6, z.y + z.h - 10, z.w - 12, 10);
+
+            const phase = this.reduceMotion ? 0 : ((simTimeMs * 0.09) % 48);
+            ctx.strokeStyle = 'rgba(103, 232, 249, 0.42)';
+            ctx.lineWidth = 2;
+            for (let y = z.y + z.h - 28 - phase; y > z.y + 18; y -= 48) {
+                const cx = z.x + z.w / 2;
+                ctx.beginPath();
+                ctx.moveTo(cx - 16, y + 6);
+                ctx.lineTo(cx, y - 5);
+                ctx.lineTo(cx + 16, y + 6);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+    }
+
     drawSupplyCrate(crate) {
         const ctx = this.ctx;
+        const en = this.lang === 'en';
         const meta = {
-            WEAPON: { color: '#f59e0b', label: 'SİLAH' },
-            SHIELD: { color: '#38bdf8', label: 'KALKAN' },
-            LASER: { color: '#10b981', label: 'LAZER' },
-            OVERCHARGE: { color: '#f43f5e', label: 'SERİ' },
-            GIANT_AMMO: { color: '#fbbf24', label: 'DEV' },
+            WEAPON: { color: '#f59e0b', label: en ? 'WEAPON' : 'SİLAH' },
+            SHIELD: { color: '#38bdf8', label: en ? 'SHIELD' : 'KALKAN' },
+            LASER: { color: '#10b981', label: en ? 'LASER' : 'LAZER' },
+            OVERCHARGE: { color: '#f43f5e', label: en ? 'RAPID' : 'SERİ' },
+            GIANT_AMMO: { color: '#fbbf24', label: en ? 'GIANT' : 'DEV' },
             SPEED_BOOST: { color: '#22d3ee', label: 'TURBO' }
-        }[crate.type] || { color: '#f59e0b', label: 'İKMAL' };
+        }[crate.type] || { color: '#f59e0b', label: en ? 'SUPPLY' : 'İKMAL' };
 
         const pulse = this.reduceMotion ? 0 : Math.sin(crate.bobPhase * 3) * 0.22;
 
@@ -7894,9 +9045,9 @@ class GameRenderer {
             ctx.stroke();
             ctx.setLineDash([]);
             ctx.fillStyle = meta.color;
-            ctx.font = '800 10px ui-monospace, monospace';
+            ctx.font = '800 10px "JetBrains Mono", ui-monospace, monospace';
             ctx.textAlign = 'center';
-            ctx.fillText('▼ İKMAL', bx, ARENA_TOP + 16);
+            ctx.fillText(en ? '▼ SUPPLY' : '▼ İKMAL', bx, ARENA_TOP + 16);
             ctx.restore();
         }
 
@@ -7972,6 +9123,35 @@ class GameRenderer {
             ctx.restore();
         }
 
+        if (gun.overchargeTimer > 0) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(0, 0, 34, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        const speedMag = Math.hypot(gun.vx || 0, gun.vy || 0);
+        if (!this.reduceMotion && speedMag > 9.5) {
+            ctx.save();
+            ctx.strokeStyle = bodyColor;
+            ctx.globalAlpha = Math.min(0.45, (speedMag - 9.5) * 0.06);
+            ctx.lineWidth = 2;
+            const nx = (gun.vx || 0) / speedMag;
+            const ny = (gun.vy || 0) / speedMag;
+            for (let k = -1; k <= 1; k += 2) {
+                const ox = -ny * (11 * k);
+                const oy = nx * (11 * k);
+                ctx.beginPath();
+                ctx.moveTo(ox - nx * 16, oy - ny * 16);
+                ctx.lineTo(ox - nx * 36, oy - ny * 36);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
         if (gun.spawnProtectTimer > 0 && Math.floor(gun.spawnProtectTimer) % 4 < 2) {
             ctx.globalAlpha = 0.65;
         }
@@ -7993,6 +9173,14 @@ class GameRenderer {
             ctx.fillRect(-gun.w / 2 + recoilOffset, -gun.h / 2, gun.w, gun.h * 0.65);
             ctx.fillStyle = bodyColor;
             ctx.fillRect(-gun.w / 2 + 6 + recoilOffset, -gun.h / 2 + 4, gun.w - 14, 5);
+        }
+
+        const hitTimer = gun.isBlue ? this.hitFlashTimer.blue : this.hitFlashTimer.red;
+        if (hitTimer > 0) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.beginPath();
+            ctx.roundRect(-gun.w / 2 - 2 + recoilOffset, -gun.h / 2 - 2, gun.w + 16, gun.h + 6, 6);
+            ctx.fill();
         }
         ctx.restore();
 
@@ -8269,10 +9457,63 @@ class GameRenderer {
             ctx.translate(-fx, -fy);
         }
 
+        this.lastObstacles = sim.arenaObstacles || [];
+        if (this.decalLayer) {
+            ctx.drawImage(this.decalLayer, 0, 0);
+        }
+        this.drawArenaZones(sim.arenaZones, sim.simTimeMs || 0);
         this.drawArena(arenaId, bounds, sim.arenaObstacles, sim.simTimeMs || 0);
+
+        if (sim.gameState === 'PLAYING' && !bounds.isSuddenDeath && sim.config?.mode !== 'TRAINING') {
+            const mut = typeof sim.getEffectiveMutator === 'function' ? sim.getEffectiveMutator() : 'NONE';
+            const sdStart = mut === 'FAST_SUDDEN' ? 10000 : SUDDEN_DEATH_START_MS;
+            const remMs = sdStart - (sim.roundElapsedMs || 0);
+            if (remMs > 0 && remMs <= 2500) {
+                const secStr = (remMs / 1000).toFixed(1);
+                const pulseAlpha = this.reduceMotion ? 0.55 : (0.35 + Math.abs(Math.sin(sim.simTimeMs * 0.015)) * 0.45);
+                ctx.save();
+                ctx.strokeStyle = `rgba(244, 63, 94, ${pulseAlpha.toFixed(2)})`;
+                ctx.lineWidth = 3;
+                ctx.setLineDash([10, 8]);
+                ctx.strokeRect(bounds.left + 3, bounds.top + 3, (bounds.right - bounds.left) - 6, (bounds.bottom - bounds.top) - 6);
+                ctx.setLineDash([]);
+                ctx.font = '800 12px "JetBrains Mono", ui-monospace, monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#fda4af';
+                const label = this.lang === 'en' ? `SUDDEN DEATH IN ${secStr}s` : `DARALMAYA ${secStr}sn`;
+                ctx.fillText(label, WORLD_W * 0.5, bounds.top + 24);
+                ctx.restore();
+            }
+        }
 
         for (let i = 0; i < sim.supplyCrates.length; i++) {
             this.drawSupplyCrate(sim.supplyCrates[i]);
+        }
+
+        for (let i = 0; i < this.smokePuffs.length; i++) {
+            const sp = this.smokePuffs[i];
+            const alpha = Math.max(0, (sp.life / sp.maxLife) * 0.24);
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = '#cbd5e1';
+            ctx.beginPath();
+            ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        for (let i = 0; i < this.dryFireRings.length; i++) {
+            const r = this.dryFireRings[i];
+            const alpha = Math.max(0, (r.life / r.maxLife) * 0.65);
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.strokeStyle = r.color;
+            ctx.lineWidth = 2;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
         }
 
         for (let i = 0; i < this.blastFlashes.length; i++) {
@@ -8338,20 +9579,28 @@ class GameRenderer {
         for (let i = 0; i < this.muzzleFlashes.length; i++) {
             const mf = this.muzzleFlashes[i];
             if (mf.life <= 0) continue;
-            const scale = Math.max(0.2, mf.life / mf.maxLife);
+            const scale = Math.max(0.25, mf.life / mf.maxLife);
             ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
             ctx.translate(mf.x, mf.y);
             ctx.scale(mf.dir * scale, scale);
+            ctx.globalAlpha = 0.72;
             ctx.fillStyle = mf.color;
             ctx.beginPath();
-            ctx.moveTo(0, -13);
-            ctx.lineTo(26, 0);
-            ctx.lineTo(0, 13);
+            ctx.moveTo(0, -15);
+            ctx.lineTo(29, 0);
+            ctx.lineTo(0, 15);
+            ctx.lineTo(7, 4);
+            ctx.lineTo(-4, 9);
+            ctx.lineTo(-2, 0);
+            ctx.lineTo(-4, -9);
+            ctx.lineTo(7, -4);
             ctx.closePath();
             ctx.fill();
-            ctx.fillStyle = '#fef08a';
+            ctx.globalAlpha = 0.92;
+            ctx.fillStyle = '#ffffff';
             ctx.beginPath();
-            ctx.arc(2, 0, 9, 0, Math.PI * 2);
+            ctx.arc(3, 0, 8, 0, Math.PI * 2);
             ctx.fill();
             ctx.restore();
         }
@@ -8368,7 +9617,7 @@ class GameRenderer {
             ctx.translate(ft.x, ft.y);
             ctx.scale(ft.scale, ft.scale);
             ctx.globalAlpha = alpha;
-            ctx.font = '800 15px system-ui, sans-serif';
+            ctx.font = '800 15px "Space Grotesk", system-ui, sans-serif';
             ctx.textAlign = 'center';
             ctx.strokeStyle = 'rgba(9, 13, 22, 0.9)';
             ctx.lineWidth = 4;
@@ -8519,7 +9768,16 @@ class P2PSession {
 
         this.onMessage = options.onMessage || (() => {});
         this.onStatus = options.onStatus || (() => {});
+        this.lang = options.lang === 'en' ? 'en' : 'tr';
         this.senderId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    setLanguage(lang) {
+        this.lang = lang === 'en' ? 'en' : 'tr';
+    }
+
+    txt(tr, en) {
+        return this.lang === 'en' ? en : tr;
     }
 
     emitStatus(state, detail = '') {
@@ -8559,7 +9817,7 @@ class P2PSession {
         this.transport = 'NONE';
         this.role = null;
         this.pingMs = null;
-        this.emitStatus('CLOSED', 'Oda kapatıldı.');
+        this.emitStatus('CLOSED', this.txt('Oda kapatıldı.', 'Room closed.'));
     }
 
     startPingLoop() {
@@ -8577,7 +9835,7 @@ class P2PSession {
                 this.connected = true;
                 this.sendRaw({ t: 'WELCOME' });
                 this.startPingLoop();
-                this.emitStatus('CONNECTED', `Misafir bağlandı (${this.roomCode})`);
+                this.emitStatus('CONNECTED', this.txt(`Misafir bağlandı (${this.roomCode})`, `Guest connected (${this.roomCode})`));
                 this.onMessage(envelope);
             }
             return;
@@ -8585,7 +9843,7 @@ class P2PSession {
         if (envelope.t === 'WELCOME') {
             this.connected = true;
             this.startPingLoop();
-            this.emitStatus('CONNECTED', `Ev sahibine bağlandı (${this.roomCode})`);
+            this.emitStatus('CONNECTED', this.txt(`Ev sahibine bağlandı (${this.roomCode})`, `Connected to host (${this.roomCode})`));
             this.onMessage(envelope);
             return;
         }
@@ -8595,12 +9853,12 @@ class P2PSession {
         }
         if (envelope.t === 'PONG' && typeof envelope.ts === 'number') {
             this.pingMs = Math.max(1, Date.now() - envelope.ts);
-            this.emitStatus('CONNECTED', `Bağlı (${this.pingMs} ms)`);
+            this.emitStatus('CONNECTED', this.txt(`Bağlı (${this.pingMs} ms)`, `Connected (${this.pingMs} ms)`));
             return;
         }
         if (envelope.t === 'LEAVE') {
             this.connected = false;
-            this.emitStatus('DISCONNECTED', 'Karşı oyuncu odadan ayrıldı.');
+            this.emitStatus('DISCONNECTED', this.txt('Karşı oyuncu odadan ayrıldı.', 'Opponent left the room.'));
             this.onMessage(envelope);
             return;
         }
@@ -8632,7 +9890,7 @@ class P2PSession {
     openBroadcastRoom(roomCode, role = 'HOST') {
         this.close();
         if (!this.BroadcastChannelCtor) {
-            this.emitStatus('ERROR', 'Tarayıcı BroadcastChannel desteklemiyor.');
+            this.emitStatus('ERROR', this.txt('Tarayıcı BroadcastChannel desteklemiyor.', 'Browser does not support BroadcastChannel.'));
             return false;
         }
         const cleanCode = String(roomCode || generateRoomCode()).trim().toUpperCase();
@@ -8643,10 +9901,13 @@ class P2PSession {
         this.channel.onmessage = (ev) => this.handleIncoming(ev.data);
 
         if (role === 'GUEST') {
-            this.emitStatus('CONNECTING', `${cleanCode} odası aranıyor...`);
+            this.emitStatus('CONNECTING', this.txt(`${cleanCode} odası aranıyor...`, `Searching for room ${cleanCode}...`));
             this.sendRaw({ t: 'HELLO' });
         } else {
-            this.emitStatus('WAITING', `Oda ${cleanCode} açık. Aynı tarayıcıda ikinci sekmeden bağlanabilir.`);
+            this.emitStatus('WAITING', this.txt(
+                `Oda ${cleanCode} açık. Aynı tarayıcıda ikinci sekmeden bağlanabilir.`,
+                `Room ${cleanCode} open. Join from a second tab in the same browser.`
+            ));
         }
         return cleanCode;
     }
@@ -8671,12 +9932,12 @@ class P2PSession {
         dc.onopen = () => {
             this.connected = true;
             this.startPingLoop();
-            this.emitStatus('CONNECTED', 'WebRTC P2P bağlantısı kuruldu!');
+            this.emitStatus('CONNECTED', this.txt('WebRTC P2P bağlantısı kuruldu!', 'WebRTC P2P link established!'));
             this.sendRaw({ t: 'HELLO' });
         };
         dc.onclose = () => {
             this.connected = false;
-            this.emitStatus('DISCONNECTED', 'WebRTC kanalı kapandı.');
+            this.emitStatus('DISCONNECTED', this.txt('WebRTC kanalı kapandı.', 'WebRTC channel closed.'));
         };
         dc.onmessage = (ev) => {
             try {
@@ -8688,7 +9949,7 @@ class P2PSession {
     async createWebRtcOffer() {
         this.close();
         if (!this.RTCPeerConnectionCtor) {
-            throw new Error('Bu tarayıcı WebRTC desteklemiyor.');
+            throw new Error(this.txt('Bu tarayıcı WebRTC desteklemiyor.', 'Browser does not support WebRTC.'));
         }
         this.transport = 'WEBRTC';
         this.role = 'HOST';
@@ -8700,14 +9961,14 @@ class P2PSession {
         const offer = await this.pc.createOffer();
         await this.pc.setLocalDescription(offer);
         await this.waitForIceComplete(this.pc);
-        this.emitStatus('WAITING', 'Teklif kodu hazır! Rakibe gönderip Yanıt kodunu yapıştır.');
+        this.emitStatus('WAITING', this.txt('Teklif kodu hazır! Rakibe gönderip Yanıt kodunu yapıştır.', 'Offer ready! Send it to your rival and paste the Answer.'));
         return encodeSignalPayload(this.pc.localDescription);
     }
 
     async acceptWebRtcOfferAndCreateAnswer(offerCode) {
         this.close();
         if (!this.RTCPeerConnectionCtor) {
-            throw new Error('Bu tarayıcı WebRTC desteklemiyor.');
+            throw new Error(this.txt('Bu tarayıcı WebRTC desteklemiyor.', 'Browser does not support WebRTC.'));
         }
         const remoteDesc = decodeSignalPayload(offerCode);
         this.transport = 'WEBRTC';
@@ -8720,13 +9981,13 @@ class P2PSession {
         const answer = await this.pc.createAnswer();
         await this.pc.setLocalDescription(answer);
         await this.waitForIceComplete(this.pc);
-        this.emitStatus('WAITING', 'Yanıt kodu hazır! Ev sahibine geri gönder.');
+        this.emitStatus('WAITING', this.txt('Yanıt kodu hazır! Ev sahibine geri gönder.', 'Answer ready! Send it back to the host.'));
         return encodeSignalPayload(this.pc.localDescription);
     }
 
     async completeWebRtcAnswer(answerCode) {
         if (!this.pc || this.transport !== 'WEBRTC') {
-            throw new Error('Aktif WebRTC teklifi bulunamadı.');
+            throw new Error(this.txt('Aktif WebRTC teklifi bulunamadı.', 'No active WebRTC offer found.'));
         }
         const remoteDesc = decodeSignalPayload(answerCode);
         await this.pc.setRemoteDescription(remoteDesc);
@@ -8736,19 +9997,19 @@ class P2PSession {
     connectWebSocket({ url, roomCode, role = 'HOST' }) {
         this.close();
         if (!this.WebSocketCtor) {
-            this.emitStatus('ERROR', 'Tarayıcı WebSocket desteklemiyor.');
+            this.emitStatus('ERROR', this.txt('Tarayıcı WebSocket desteklemiyor.', 'Browser does not support WebSocket.'));
             return false;
         }
         const cleanUrl = String(url || '').trim();
         const cleanCode = String(roomCode || generateRoomCode()).trim().toUpperCase();
         if (!/^wss?:\/\//i.test(cleanUrl)) {
-            this.emitStatus('ERROR', 'Geçerli ws:// veya wss:// adresi girin.');
+            this.emitStatus('ERROR', this.txt('Geçerli ws:// veya wss:// adresi girin.', 'Enter a valid ws:// or wss:// URL.'));
             return false;
         }
         this.transport = 'WS';
         this.role = role;
         this.roomCode = cleanCode;
-        this.emitStatus('CONNECTING', `${cleanUrl} bağlantısı açılıyor...`);
+        this.emitStatus('CONNECTING', this.txt(`${cleanUrl} bağlantısı açılıyor...`, `Connecting to ${cleanUrl}...`));
 
         const ws = new this.WebSocketCtor(cleanUrl);
         this.ws = ws;
@@ -8756,9 +10017,9 @@ class P2PSession {
             ws.send(JSON.stringify({ type: 'JOIN', room: cleanCode, role }));
             if (role === 'GUEST') {
                 this.sendRaw({ t: 'HELLO' });
-                this.emitStatus('CONNECTING', `Relay odası ${cleanCode} bekleniyor...`);
+                this.emitStatus('CONNECTING', this.txt(`Relay odası ${cleanCode} bekleniyor...`, `Waiting on relay room ${cleanCode}...`));
             } else {
-                this.emitStatus('WAITING', `Relay odası ${cleanCode} hazır.`);
+                this.emitStatus('WAITING', this.txt(`Relay odası ${cleanCode} hazır.`, `Relay room ${cleanCode} ready.`));
             }
         };
         ws.onmessage = (ev) => {
@@ -8768,11 +10029,11 @@ class P2PSession {
             } catch (_) { /* noop */ }
         };
         ws.onerror = () => {
-            this.emitStatus('ERROR', 'WebSocket sunucusuna ulaşılamadı.');
+            this.emitStatus('ERROR', this.txt('WebSocket sunucusuna ulaşılamadı.', 'Could not reach WebSocket server.'));
         };
         ws.onclose = () => {
             this.connected = false;
-            this.emitStatus('DISCONNECTED', 'WebSocket bağlantısı kapandı.');
+            this.emitStatus('DISCONNECTED', this.txt('WebSocket bağlantısı kapandı.', 'WebSocket connection closed.'));
         };
         return true;
     }
@@ -8802,7 +10063,8 @@ class DomController {
         onPlayKillcam = null,
         onCommercialBreak = null,
         onStartP2pHost = null,
-        onJoinP2pGuest = null
+        onJoinP2pGuest = null,
+        onRequestP2pRematch = null
     }) {
         this.sim = sim;
         this.audio = audio;
@@ -8817,6 +10079,7 @@ class DomController {
         this.onCommercialBreak = onCommercialBreak;
         this.onStartP2pHost = onStartP2pHost;
         this.onJoinP2pGuest = onJoinP2pGuest;
+        this.onRequestP2pRematch = onRequestP2pRematch;
 
         this.menuDraft = { ...sim.config };
         this.lang = this.persistentState.lang === 'en' ? 'en' : 'tr';
@@ -8824,8 +10087,15 @@ class DomController {
         this.bannerTimer = null;
         this.splitGuideTimer = null;
         this.lastGameOverAtMs = 0;
+        this.p2pWasConnected = false;
+        this.lastP2pStatus = null;
+        this.p2pRematchState = { localVoted: false, remoteVoted: false };
+        this.lastKeyTestState = { p1Down: false, p2Down: false, simultaneousSeen: false };
 
         this.inputManager.onPadChange = () => this.updateGamepadStatusNote();
+        if (this.persistentState.controlPreset) {
+            this.inputManager.setPreset(this.persistentState.controlPreset);
+        }
 
         this.bindAllEvents();
         this.syncMenuControls();
@@ -8833,9 +10103,42 @@ class DomController {
         this.syncReduceMotionButton();
         this.syncColorblindButton();
         this.renderPresetsRow();
+        this.renderControlPresets();
+        this.syncControlPresetHints();
         this.renderTrainingToolbar();
         this.renderWorkshop();
         this.applyLanguage(this.lang, false);
+    }
+
+    clearFocusedControl() {
+        if (typeof document === 'undefined') return;
+        const active = document.activeElement;
+        if (active && active !== document.body && active.id !== 'gameCanvas' && typeof active.blur === 'function') {
+            active.blur();
+        }
+    }
+
+    focusCanvas() {
+        if (typeof document === 'undefined') return;
+        const canvas = document.getElementById('gameCanvas');
+        if (canvas && typeof canvas.focus === 'function') {
+            try {
+                canvas.focus({ preventScroll: true });
+            } catch {
+                canvas.focus();
+            }
+        }
+    }
+
+    formatWeaponRuleLabel(weaponMode) {
+        const w = WEAPONS[weaponMode];
+        if (w) return localizeWeaponName(w, this.lang);
+        const trFallback = {
+            DYNAMIC: 'DİNAMİK',
+            MIRROR: 'EŞİT',
+            LADDER: 'SİLAH MERDİVENİ'
+        }[weaponMode] || weaponMode;
+        return localizeWeaponButton(weaponMode, trFallback, this.lang);
     }
 
     isMatchInProgress() {
@@ -8958,7 +10261,8 @@ class DomController {
             s.className = 'daily-stage-sub';
             const arenaLoc = localizeArena({ id: st.arena, label: st.arena }, this.lang).label;
             const mutLoc = localizeMutator({ id: st.mutator, label: st.mutator }, this.lang).label;
-            s.textContent = `${arenaLoc} • ${mutLoc} • ${st.weaponMode}`;
+            const wpnLoc = this.formatWeaponRuleLabel(st.weaponMode);
+            s.textContent = `${arenaLoc} • ${mutLoc} • ${wpnLoc}`;
             box.append(t, s);
             return box;
         });
@@ -8977,11 +10281,62 @@ class DomController {
             const s = document.createElement('div');
             s.className = 'boss-rush-sub';
             const arenaLoc = localizeArena({ id: st.arena, label: st.arena }, this.lang).label;
-            s.textContent = `${arenaLoc} • ${st.weaponMode} • ${uiStr('targetWord', this.lang)}: ${st.winScore}`;
+            const wpnLoc = this.formatWeaponRuleLabel(st.weaponMode);
+            s.textContent = `${arenaLoc} • ${wpnLoc} • ${uiStr('targetWord', this.lang)}: ${st.winScore}`;
             box.append(t, s);
             return box;
         });
         grid.replaceChildren(...nodes);
+    }
+
+    renderControlPresets() {
+        const container = document.getElementById('keyPresetSelect');
+        if (!container) return;
+        const activeId = this.persistentState.controlPreset || 'DEFAULT';
+        container.querySelectorAll('.seg-btn').forEach(btn => {
+            const id = btn.dataset.val;
+            btn.classList.toggle('selected', id === activeId);
+            btn.textContent = localizePresetName(id, this.lang);
+        });
+    }
+
+    syncControlPresetHints() {
+        const presetId = this.persistentState.controlPreset || 'DEFAULT';
+        const preset = CONTROL_PRESETS[presetId] || CONTROL_PRESETS.DEFAULT;
+        const p1Pill = document.getElementById('p1KeyPill');
+        const p2Pill = document.getElementById('p2KeyPill');
+        const guideL = document.getElementById('p2GuideLeftSub');
+        const guideR = document.getElementById('p2GuideRightSub');
+        if (p1Pill) p1Pill.textContent = preset.p1Hint;
+        if (p2Pill) p2Pill.textContent = preset.p2Hint;
+        if (guideL) {
+            guideL.textContent = this.lang === 'en'
+                ? `Tap left half / ${preset.p1Hint}`
+                : `Sol ekrana dokun / ${preset.p1Hint}`;
+        }
+        if (guideR) {
+            guideR.textContent = this.lang === 'en'
+                ? `Tap right half / ${preset.p2Hint}`
+                : `Sağ ekrana dokun / ${preset.p2Hint}`;
+        }
+    }
+
+    updateKeyTestStatus(keyState) {
+        this.lastKeyTestState = keyState || { p1Down: false, p2Down: false, simultaneousSeen: false };
+        const badge = document.getElementById('keyTestBadge');
+        if (!badge) return;
+        const { p1Down, p2Down, simultaneousSeen } = this.lastKeyTestState;
+        const bothOk = Boolean(simultaneousSeen || (p1Down && p2Down));
+        const oneOk = !bothOk && Boolean(p1Down || p2Down);
+        badge.classList.toggle('both-ok', bothOk);
+        badge.classList.toggle('one-ok', oneOk);
+        if (bothOk) {
+            badge.textContent = uiStr('keyTestBothOk', this.lang);
+        } else if (oneOk) {
+            badge.textContent = uiStr('keyTestOne', this.lang);
+        } else {
+            badge.textContent = uiStr('keyTestIdle', this.lang);
+        }
     }
 
     triggerSplitGuide() {
@@ -9025,14 +10380,62 @@ class DomController {
         }
     }
 
+    syncP2pDisconnectBanner(statusObj = this.lastP2pStatus) {
+        const banner = document.getElementById('p2pDisconnectBanner');
+        if (!banner) return;
+        const modeIsP2p = this.sim.config.mode === 'P2P';
+        if (statusObj?.connected) {
+            this.p2pWasConnected = true;
+            banner.classList.add('hidden');
+            return;
+        }
+        const lostStates = statusObj?.state === 'DISCONNECTED' || statusObj?.state === 'CLOSED' || statusObj?.state === 'ERROR';
+        if (modeIsP2p && this.p2pWasConnected && lostStates && this.sim.gameState !== 'MENU') {
+            const suffix = statusObj.detail ? ` • ${statusObj.detail}` : '';
+            banner.textContent = `${uiStr('p2pDisconnectedBanner', this.lang)}${suffix}`;
+            banner.classList.remove('hidden');
+            return;
+        }
+        if (!modeIsP2p || !statusObj || statusObj.state === 'IDLE') {
+            this.p2pWasConnected = false;
+        }
+        banner.classList.add('hidden');
+    }
+
     updateP2pStatus(statusObj) {
+        if (!statusObj) return;
+        this.lastP2pStatus = statusObj;
         const el = document.getElementById('p2pStatusLine');
-        if (!el || !statusObj) return;
-        const pingText = statusObj.pingMs ? ` • ${statusObj.pingMs} ms` : '';
-        const prefix = this.lang === 'en' ? 'Status' : 'Durum';
-        el.textContent = `${prefix} (${statusObj.role || 'NONE'}): ${statusObj.detail || statusObj.state}${pingText}`;
-        el.classList.toggle('connected', Boolean(statusObj.connected));
+        if (el) {
+            const pingText = statusObj.pingMs ? ` • ${statusObj.pingMs} ms` : '';
+            const prefix = this.lang === 'en' ? 'Status' : 'Durum';
+            el.textContent = `${prefix} (${statusObj.role || 'NONE'}): ${statusObj.detail || statusObj.state}${pingText}`;
+            el.classList.toggle('connected', Boolean(statusObj.connected));
+        }
+        this.syncP2pDisconnectBanner(statusObj);
         this.updateHudLabels();
+    }
+
+    updateP2pRematchStatus({ localVoted = false, remoteVoted = false } = {}) {
+        this.p2pRematchState = { localVoted: Boolean(localVoted), remoteVoted: Boolean(remoteVoted) };
+        const note = document.getElementById('p2pRematchNote');
+        const playBtn = document.getElementById('btnPlayAgain');
+        const randBtn = document.getElementById('btnRandomRematch');
+        const activeP2p = this.sim.config.mode === 'P2P' && Boolean(this.p2p?.connected);
+        if (!activeP2p || (!localVoted && !remoteVoted)) {
+            if (note) note.classList.add('hidden');
+            if (playBtn) playBtn.disabled = false;
+            if (randBtn) randBtn.disabled = false;
+            return;
+        }
+        if (note) {
+            note.classList.remove('hidden');
+            note.textContent = localVoted && !remoteVoted
+                ? uiStr('p2pRematchWaiting', this.lang)
+                : uiStr('p2pRematchReady', this.lang);
+        }
+        if (playBtn) playBtn.disabled = Boolean(localVoted && !remoteVoted);
+        if (randBtn) randBtn.disabled = Boolean(localVoted && !remoteVoted);
     }
 
     updateGamepadStatusNote() {
@@ -9079,6 +10482,7 @@ class DomController {
     }
 
     openPauseMenu() {
+        this.clearFocusedControl();
         this.hideRoundBanner();
         if (this.sim.gameState === 'GAMEOVER') {
             document.getElementById('gameOverModal').classList.add('hidden');
@@ -9093,28 +10497,37 @@ class DomController {
         this.menuDraft = { ...this.sim.config };
         this.selectedTrialIndex = this.sim.trialIndex || 0;
         this.syncMenuControls();
+        this.renderControlPresets();
         this.renderTrainingToolbar();
         this.renderWorkshop();
+        this.syncP2pDisconnectBanner();
         document.getElementById('menuModal').classList.remove('hidden');
     }
 
     closePauseMenu() {
         document.getElementById('menuModal').classList.add('hidden');
+        this.clearFocusedControl();
         if (this.isMatchInProgress()) {
             this.sim.gameState = this.sim.stateBeforeMenu;
             this.renderTrainingToolbar();
             if (this.sim.gameState === 'CARD_DRAFT' && this.sim.pendingCardDraft) {
                 this.openCardDraftModal(this.sim.pendingCardDraft);
+            } else {
+                this.focusCanvas();
             }
+            this.syncP2pDisconnectBanner();
             return;
         }
         if (this.sim.stateBeforeMenu === 'READY' && !this.isMenuDraftDirty()) {
             this.sim.gameState = 'READY';
             this.renderTrainingToolbar();
+            this.focusCanvas();
+            this.syncP2pDisconnectBanner();
             return;
         }
         if (this.menuDraft.mode !== 'P2P' && this.p2p && this.p2p.transport !== 'NONE') {
             this.p2p.close();
+            this.p2pWasConnected = false;
         }
         this.commitMenuDraft();
         this.sim.restartMatch(false, {
@@ -9122,6 +10535,8 @@ class DomController {
             trialIndex: this.selectedTrialIndex
         });
         this.processEvents(this.sim.consumeEvents());
+        this.focusCanvas();
+        this.syncP2pDisconnectBanner();
     }
 
     switchMenuTab(tab) {
@@ -9149,8 +10564,9 @@ class DomController {
         const musVal = document.getElementById('musicVolumeVal');
         if (sfxSlider) sfxSlider.value = String(sfxPct);
         if (musSlider) musSlider.value = String(musPct);
-        if (sfxVal) sfxVal.textContent = `%${sfxPct}`;
-        if (musVal) musVal.textContent = `%${musPct}`;
+        const pctFmt = (pct) => (this.lang === 'en' ? `${pct}%` : `%${pct}`);
+        if (sfxVal) sfxVal.textContent = pctFmt(sfxPct);
+        if (musVal) musVal.textContent = pctFmt(musPct);
     }
 
     syncReduceMotionButton() {
@@ -9182,6 +10598,9 @@ class DomController {
         this.persistentState.lang = this.lang;
         this.sim.setLanguage(this.lang);
         this.renderer.setLanguage(this.lang);
+        if (this.p2p && typeof this.p2p.setLanguage === 'function') {
+            this.p2p.setLanguage(this.lang);
+        }
         if (typeof document !== 'undefined' && document.documentElement) {
             document.documentElement.lang = this.lang;
         }
@@ -9235,17 +10654,18 @@ class DomController {
         setText('draftHeaderBadge', 'draftBadge');
         setText('draftSubhint', 'draftSubhint');
         setText('btnPlayAgain', 'btnPlayAgain');
+        setText('btnRandomRematch', 'btnRandomRematch');
         setText('btnOpenConfigFromEnd', 'btnOpenConfigFromEnd');
         setText('btnKillcamReplay', 'btnKillcamReplay');
         setText('btnPortalRevive', 'btnPortalRevive');
+        setText('keyPresetSectionLabel', 'sectionKeyPreset');
+        setText('accoladesTitle', 'accoladesTitle');
         setText('p1CtrlAction', 'p1FireLabel');
         setText('p2CtrlAction', 'p2FireLabel');
         setText('escCtrlLabel', 'menuKeyLabel');
         setText('p2PointerHint', 'p2TouchSide');
         setText('p2GuideLeftTitle', 'p2GuideLeftTitle');
         setText('p2GuideRightTitle', 'p2GuideRightTitle');
-        setText('p2GuideLeftSub', 'p1SplitTouchSub');
-        setText('p2GuideRightSub', 'p2SplitTouchSub');
         setText('btnTrainingAddCard', 'trainingAddCard');
         setText('btnTrainingClearCards', 'trainingClear');
 
@@ -9275,6 +10695,9 @@ class DomController {
         localizeSegGroup('scoreSelect', (v, tr, l) => l === 'en' ? `${v} PTS` : tr);
 
         this.renderPresetsRow();
+        this.renderControlPresets();
+        this.syncControlPresetHints();
+        this.updateKeyTestStatus(this.lastKeyTestState);
         this.renderTrialsPicker();
         this.renderDailyPreview();
         this.renderBossRushPreview();
@@ -9285,6 +10708,7 @@ class DomController {
         this.renderWorkshop();
         this.renderTrainingToolbar(true);
         this.updateHudLabels();
+        this.syncP2pDisconnectBanner();
         if (this.sim.gameState === 'CARD_DRAFT' && this.sim.pendingCardDraft) {
             this.openCardDraftModal(this.sim.pendingCardDraft);
         }
@@ -9362,9 +10786,10 @@ class DomController {
                 head.className = 'codex-head';
 
                 const titleWrap = document.createElement('div');
+                const wName = localizeWeaponName(w, this.lang);
                 const nameEl = document.createElement('div');
                 nameEl.className = 'codex-name';
-                nameEl.textContent = w.name;
+                nameEl.textContent = wName;
                 const statsEl = document.createElement('div');
                 statsEl.className = 'codex-stats';
                 const sp = w.bulletSpeed;
@@ -9379,7 +10804,7 @@ class DomController {
 
                 const img = document.createElement('img');
                 img.className = 'codex-svg';
-                img.alt = w.name;
+                img.alt = wName;
                 img.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(WEAPON_SVGS[key] || '');
 
                 head.append(titleWrap, img);
@@ -9462,6 +10887,14 @@ class DomController {
         redEl.textContent = this.sim.config.mode === 'SURVIVAL'
             ? String(this.sim.survivalLives)
             : String(this.sim.redScore);
+        const pill = document.querySelector('.score-pill');
+        if (pill) {
+            const mode = this.sim.config.mode;
+            const winTarget = this.sim.getEffectiveWinScore();
+            const isMatchPoint = mode !== 'SURVIVAL' && mode !== 'TRAINING' && winTarget > 1 &&
+                (this.sim.blueScore === winTarget - 1 || this.sim.redScore === winTarget - 1);
+            pill.classList.toggle('match-point', isMatchPoint);
+        }
         blueEl.style.transform = 'scale(1.28)';
         redEl.style.transform = 'scale(1.28)';
         setTimeout(() => {
@@ -9476,7 +10909,8 @@ class DomController {
         const maxVisible = 3;
         const visibleIds = cardIds.slice(0, maxVisible);
         const nodes = visibleIds.map(id => {
-            const card = OVERDRIVE_CARDS.find(c => c.id === id);
+            const rawCard = OVERDRIVE_CARDS.find(c => c.id === id);
+            const card = rawCard ? localizeCard(rawCard, this.lang) : null;
             const chip = document.createElement('span');
             chip.className = 'card-chip';
             chip.textContent = card ? card.badge : id;
@@ -9495,7 +10929,8 @@ class DomController {
         const el = document.getElementById(containerId);
         if (!el) return;
         const nodes = (synergyIds || []).map(sid => {
-            const syn = CARD_SYNERGIES.find(s => s.id === sid);
+            const rawSyn = CARD_SYNERGIES.find(s => s.id === sid);
+            const syn = rawSyn ? localizeSynergy(rawSyn, this.lang) : null;
             const chip = document.createElement('span');
             chip.className = 'synergy-chip';
             chip.textContent = syn ? syn.badge : sid;
@@ -9534,12 +10969,14 @@ class DomController {
                 btn.type = 'button';
                 btn.className = 'training-wpn-btn' + (this.sim.blueGun.weapon.id === key ? ' active' : '');
                 btn.dataset.weaponKey = key;
-                btn.textContent = WEAPONS[key].name;
-                btn.addEventListener('click', () => {
+                btn.textContent = localizeWeaponName(WEAPONS[key], this.lang);
+                btn.addEventListener('click', (e) => {
                     this.audio.init();
                     this.sim.setTrainingWeapon(key);
                     this.processEvents(this.sim.consumeEvents());
                     this.renderTrainingToolbar();
+                    e.currentTarget.blur();
+                    this.focusCanvas();
                 });
                 return btn;
             });
@@ -9557,8 +10994,8 @@ class DomController {
         const l = this.lang;
         const isEn = l === 'en';
         document.getElementById('blueNameLabel').textContent = uiStr('bluePlayerName', l);
-        document.getElementById('blueWeaponBadge').textContent = blueGun.weapon.name;
-        document.getElementById('redWeaponBadge').textContent = redGun.weapon.name;
+        document.getElementById('blueWeaponBadge').textContent = localizeWeaponName(blueGun.weapon, l);
+        document.getElementById('redWeaponBadge').textContent = localizeWeaponName(redGun.weapon, l);
 
         const stagePill = document.getElementById('arcadeStageBanner');
         const roundPrefix = uiStr('roundWord', l);
@@ -9576,7 +11013,7 @@ class DomController {
         } else if (config.mode === 'ARCADE') {
             document.getElementById('roundLabel').textContent = `${roundPrefix} ${this.sim.currentRound}`;
             document.getElementById('winTargetLabel').textContent = `${goalPrefix}: ${this.sim.getEffectiveWinScore()}`;
-            const stage = ARCADE_STAGES[this.sim.arcadeStageIndex] || ARCADE_STAGES[0];
+            const stage = localizeArcadeStage(ARCADE_STAGES[this.sim.arcadeStageIndex] || ARCADE_STAGES[0], l);
             stagePill.style.display = 'inline-block';
             stagePill.textContent = stage.title;
             document.getElementById('redNameLabel').textContent = stage.enemyName;
@@ -9642,10 +11079,10 @@ class DomController {
             if (gun.laserTimer > 0 || gun.mods.permanentLaser) list.push(uiStr('buffLaser', l));
             if (gun.giantAmmoTimer > 0) list.push(uiStr('buffGiant', l));
             if (gun.speedBoostTimer > 0) list.push(uiStr('buffSpeed', l));
-            if (gun.isReloading) list.push(uiStr('reloadingLabel', l));
-            return list.length > 0
-                ? list.join(' • ')
+            const ammoText = gun.isReloading
+                ? uiStr('reloadingLabel', l)
                 : `${uiStr('ammoPrefix', l)} ${gun.ammo}/${gun.getEffectiveMaxAmmo(activeMut)}`;
+            return list.length > 0 ? `${ammoText} • ${list.join(' • ')}` : ammoText;
         };
 
         document.getElementById('blueBuffText').textContent = formatBuffs(blueGun);
@@ -9659,13 +11096,24 @@ class DomController {
     }
 
     openCardDraftModal(draft) {
+        this.clearFocusedControl();
         this.hideRoundBanner();
         const modal = document.getElementById('cardDraftModal');
         const label = document.getElementById('draftRecipientLabel');
+        const subhint = document.getElementById('draftSubhint');
         const grid = document.getElementById('draftCardsGrid');
+        const rerollBtn = document.getElementById('btnDraftReroll');
+
+        const isP2p = this.sim.config.mode === 'P2P';
+        const isMyTurn = !isP2p ||
+            (this.p2p?.role === 'HOST' && draft.recipientSide === 'blue') ||
+            (this.p2p?.role === 'GUEST' && draft.recipientSide === 'red');
 
         label.textContent = draft.recipientLabel;
         label.style.color = draft.recipientSide === 'blue' ? '#38bdf8' : '#f43f5e';
+        if (subhint) {
+            subhint.textContent = uiStr(isMyTurn ? 'draftSubhint' : 'draftWaitingOpponent', this.lang);
+        }
 
         const tierLabelMap = this.lang === 'en'
             ? { common: 'BOOST', rare: 'RARE', overdrive: 'OVERDRIVE' }
@@ -9677,6 +11125,7 @@ class DomController {
             btn.type = 'button';
             btn.className = 'draft-card';
             btn.dataset.cardIndex = String(idx);
+            btn.disabled = !isMyTurn;
 
             const top = document.createElement('div');
             top.className = 'draft-card-top';
@@ -9703,24 +11152,39 @@ class DomController {
             desc.textContent = card.desc;
 
             btn.append(top, title, badge, desc);
-            btn.addEventListener('click', () => {
+            btn.addEventListener('click', (e) => {
+                if (!isMyTurn) return;
                 this.audio.init();
+                e.currentTarget.blur();
                 if (this.sim.config.mode === 'P2P' && this.p2p?.role === 'GUEST') {
                     this.p2p.send({ t: 'DRAFT_PICK', index: idx });
                     return;
                 }
                 this.sim.pickDraftCard(idx);
                 this.processEvents(this.sim.consumeEvents());
+                if (this.sim.config.mode === 'P2P' && this.p2p?.role === 'HOST' && this.p2p.connected) {
+                    this.p2p.send({ t: 'STATE', snap: this.sim.getSnapshot() });
+                }
             });
             return btn;
         });
 
         grid.replaceChildren(...cards);
+
+        if (rerollBtn) {
+            const rerolls = draft.rerollsLeft ?? this.sim.draftRerollsLeft ?? 0;
+            rerollBtn.style.display = this.sim.config.mode === 'TRAINING' ? 'none' : 'inline-flex';
+            rerollBtn.disabled = !isMyTurn || rerolls <= 0;
+            rerollBtn.textContent = `${uiStr('draftRerollBtn', this.lang)} (${rerolls})`;
+        }
+
         modal.classList.remove('hidden');
     }
 
     closeCardDraftModal() {
         document.getElementById('cardDraftModal').classList.add('hidden');
+        this.clearFocusedControl();
+        this.focusCanvas();
     }
 
     setSplitStat(elementId, pair) {
@@ -9768,10 +11232,13 @@ class DomController {
             bossRushIndex,
             bossRushHasNext,
             bossRushWonTournament,
-            newlyUnlocked
+            newlyUnlocked,
+            accolades = [],
+            sessionSetScore = null
         } = summary;
         const { careerStats, matchStats } = this.sim;
         const isEn = this.lang === 'en';
+        this.clearFocusedControl();
 
         if (mode === 'SURVIVAL') {
             badge.textContent = (survivalWave || 1) >= 5
@@ -9796,12 +11263,13 @@ class DomController {
             subline.textContent = isEn ? `SCORE: ${blueScore} - ${redScore} • NEXT TRIAL READY` : `SKOR: ${blueScore} - ${redScore} • SIRADAKİ GÖREV AÇILDI`;
         } else if (mode === 'DAILY' && completedDaily) {
             const sec = ((dailyTotalElapsedMs || 1) / 1000).toFixed(1);
+            const days = careerStats.dailyStreak || 1;
             badge.textContent = isEn ? 'DAILY CONQUERED • 3/3' : 'GÜNLÜK ZAFER • 3/3';
             headline.textContent = isEn ? 'DAILY RUN COMPLETE!' : 'GÜNLÜK MÜCADELE TAMAMLANDI!';
             headline.style.color = '#34d399';
             subline.textContent = isEn
-                ? `TIME: ${sec}s • STREAK: ${careerStats.dailyStreak || 1} DAYS`
-                : `SÜRE: ${sec}s • SERİ: ${careerStats.dailyStreak || 1} GÜN`;
+                ? `TIME: ${sec}s • STREAK: ${days} ${days === 1 ? 'DAY' : 'DAYS'}`
+                : `SÜRE: ${sec}s • SERİ: ${days} GÜN`;
         } else if (mode === 'DAILY' && blueWon) {
             badge.textContent = isEn ? `DAILY ${(dailyStageIndex || 0) + 1}/3 CLEARED` : `GÜNLÜK ${(dailyStageIndex || 0) + 1}/3 TAMAMLANDI`;
             headline.textContent = isEn ? 'DAILY STAGE CLEARED!' : 'GÜNLÜK AŞAMA GEÇİLDİ!';
@@ -9893,6 +11361,43 @@ class DomController {
             reviveBtn.style.display = showRevive ? 'inline-flex' : 'none';
         }
 
+        const setLine = document.getElementById('sessionSetLine');
+        if (setLine) {
+            const set = sessionSetScore || this.sim.sessionSetScore || { blue: 0, red: 0 };
+            const showSet = (mode === 'AI' || mode === 'PVP' || mode === 'P2P') && (set.blue + set.red > 0);
+            setLine.classList.toggle('hidden', !showSet);
+            if (showSet) {
+                setLine.textContent = `${uiStr('sessionSetPrefix', this.lang)}: ${set.blue} - ${set.red}`;
+            }
+        }
+
+        const accWrap = document.getElementById('accoladesWrap');
+        const accRow = document.getElementById('accoladesRow');
+        if (accWrap && accRow) {
+            const list = Array.isArray(accolades) ? accolades : [];
+            accWrap.classList.toggle('hidden', list.length === 0);
+            if (list.length > 0) {
+                const nodes = list.map(id => {
+                    const loc = localizeAccolade(id, this.lang);
+                    const chip = document.createElement('span');
+                    chip.className = 'accolade-chip';
+                    chip.textContent = loc.badge;
+                    chip.title = loc.title;
+                    return chip;
+                });
+                accRow.replaceChildren(...nodes);
+            } else {
+                accRow.replaceChildren();
+            }
+        }
+
+        const randRematchBtn = document.getElementById('btnRandomRematch');
+        if (randRematchBtn) {
+            const allowRandom = mode === 'AI' || mode === 'PVP' || mode === 'P2P';
+            randRematchBtn.style.display = allowRandom ? 'inline-flex' : 'none';
+        }
+        this.updateP2pRematchStatus(this.p2pRematchState);
+
         this.renderWorkshop();
         modal.classList.remove('hidden');
     }
@@ -9915,14 +11420,54 @@ class DomController {
                 this.closeCardDraftModal();
             } else if (ev.type === 'GAME_OVER') {
                 this.showGameOverModal(ev.summary);
+            } else if (ev.type === 'CONFIG_SYNC' && ev.config) {
+                this.menuDraft = { ...ev.config };
+                this.persistentState.config = { ...this.sim.config };
+                this.syncMenuControls();
+                this.onSaveState();
             } else if (ev.type === 'RESET_VISUALS') {
                 this.closeCardDraftModal();
                 document.getElementById('gameOverModal').classList.add('hidden');
                 document.getElementById('menuModal').classList.add('hidden');
+                this.updateP2pRematchStatus({ localVoted: false, remoteVoted: false });
                 this.updateScoreBoard();
                 this.updateHudLabels();
+                this.clearFocusedControl();
+                this.focusCanvas();
             }
         }
+    }
+
+    async handleRematchRequest(randomArena = false) {
+        this.audio.init();
+        this.clearFocusedControl();
+        if (this.sim.config.mode === 'P2P' && this.p2p?.connected && this.onRequestP2pRematch) {
+            this.onRequestP2pRematch(randomArena);
+            return;
+        }
+        if (this.onCommercialBreak) await this.onCommercialBreak();
+        if (randomArena) {
+            this.sim.triggerRematch({ randomArena: true });
+        } else {
+            const sum = this.sim.lastMatchSummary;
+            const keepStage = this.sim.config.mode === 'ARCADE' && !sum?.arcadeWonTournament;
+            const keepTrial = this.sim.config.mode === 'TRIALS';
+            const keepDaily = this.sim.config.mode === 'DAILY' && !sum?.completedDaily;
+            const keepBossRush = this.sim.config.mode === 'BOSS_RUSH' && !sum?.bossRushWonTournament;
+            this.sim.restartMatch(true, {
+                keepArcadeStage: keepStage,
+                arcadeStageIndex: this.sim.arcadeStageIndex,
+                keepTrialStage: keepTrial,
+                trialIndex: this.sim.trialIndex,
+                keepDailyStage: keepDaily,
+                dailyStageIndex: keepDaily ? this.sim.dailyStageIndex : 0,
+                keepBossRushStage: keepBossRush,
+                bossRushIndex: keepBossRush ? this.sim.bossRushIndex : 0
+            });
+        }
+        this.processEvents(this.sim.consumeEvents());
+        this.triggerSplitGuide();
+        this.focusCanvas();
     }
 
     bindSegmentedControl(containerId, configKey, parseValue = (val) => val) {
@@ -9949,23 +11494,45 @@ class DomController {
         this.bindSegmentedControl('arenaSelect', 'arena');
         this.bindSegmentedControl('scoreSelect', 'winScore', (val) => parseInt(val, 10));
 
+        const keyPresetSelect = document.getElementById('keyPresetSelect');
+        if (keyPresetSelect) {
+            keyPresetSelect.querySelectorAll('.seg-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const presetId = btn.dataset.val || 'DEFAULT';
+                    this.persistentState.controlPreset = presetId;
+                    this.inputManager.setPreset(presetId);
+                    this.inputManager.simultaneousSeen = false;
+                    this.onSaveState();
+                    this.renderControlPresets();
+                    this.syncControlPresetHints();
+                    this.updateKeyTestStatus(this.inputManager.getHeldKeyState());
+                    e.currentTarget.blur();
+                });
+            });
+        }
+
         document.getElementById('tabBtnMatch').addEventListener('click', () => this.switchMenuTab('MATCH'));
         document.getElementById('tabBtnWorkshop').addEventListener('click', () => this.switchMenuTab('WORKSHOP'));
 
         document.getElementById('btnMenu').addEventListener('click', (e) => {
             if (this.sim.gameState === 'MENU') this.closePauseMenu();
             else this.openPauseMenu();
-            if (e.detail > 0) e.currentTarget.blur();
+            e.currentTarget.blur();
+            if (this.sim.gameState !== 'MENU') this.focusCanvas();
         });
 
-        document.getElementById('btnResumeMatch').addEventListener('click', () => {
+        document.getElementById('btnResumeMatch').addEventListener('click', (e) => {
+            e.currentTarget.blur();
             this.closePauseMenu();
         });
 
-        document.getElementById('btnStartMatch').addEventListener('click', async () => {
+        document.getElementById('btnStartMatch').addEventListener('click', async (e) => {
             this.audio.init();
+            e.currentTarget.blur();
+            this.clearFocusedControl();
             if (this.menuDraft.mode !== 'P2P' && this.p2p && this.p2p.transport !== 'NONE') {
                 this.p2p.close();
+                this.p2pWasConnected = false;
             }
             if (this.onCommercialBreak) await this.onCommercialBreak();
             this.commitMenuDraft();
@@ -9982,34 +11549,54 @@ class DomController {
                 });
                 this.processEvents(this.sim.consumeEvents());
                 this.triggerSplitGuide();
+                this.focusCanvas();
             }
             this.renderTrainingToolbar();
         });
 
-        document.getElementById('btnPlayAgain').addEventListener('click', async () => {
-            this.audio.init();
-            if (this.onCommercialBreak) await this.onCommercialBreak();
-            const sum = this.sim.lastMatchSummary;
-            const keepStage = this.sim.config.mode === 'ARCADE' && !sum?.arcadeWonTournament;
-            const keepTrial = this.sim.config.mode === 'TRIALS';
-            const keepDaily = this.sim.config.mode === 'DAILY' && !sum?.completedDaily;
-            const keepBossRush = this.sim.config.mode === 'BOSS_RUSH' && !sum?.bossRushWonTournament;
-            this.sim.restartMatch(true, {
-                keepArcadeStage: keepStage,
-                arcadeStageIndex: this.sim.arcadeStageIndex,
-                keepTrialStage: keepTrial,
-                trialIndex: this.sim.trialIndex,
-                keepDailyStage: keepDaily,
-                dailyStageIndex: keepDaily ? this.sim.dailyStageIndex : 0,
-                keepBossRushStage: keepBossRush,
-                bossRushIndex: keepBossRush ? this.sim.bossRushIndex : 0
-            });
-            this.processEvents(this.sim.consumeEvents());
-            this.triggerSplitGuide();
+        document.getElementById('btnPlayAgain').addEventListener('click', (e) => {
+            e.currentTarget.blur();
+            this.handleRematchRequest(false);
         });
 
-        document.getElementById('btnNextStage').addEventListener('click', () => {
+        const randRematchBtn = document.getElementById('btnRandomRematch');
+        if (randRematchBtn) {
+            randRematchBtn.addEventListener('click', (e) => {
+                e.currentTarget.blur();
+                this.handleRematchRequest(true);
+            });
+        }
+
+        const draftRerollBtn = document.getElementById('btnDraftReroll');
+        if (draftRerollBtn) {
+            draftRerollBtn.addEventListener('click', (e) => {
+                this.audio.init();
+                e.currentTarget.blur();
+                if (this.sim.gameState !== 'CARD_DRAFT' || !this.sim.pendingCardDraft) return;
+                if (this.sim.config.mode === 'P2P') {
+                    if (this.p2p?.role === 'GUEST') {
+                        if (this.sim.pendingCardDraft.recipientSide === 'red') {
+                            this.p2p.send({ t: 'DRAFT_REROLL' });
+                        }
+                        return;
+                    }
+                    if (this.p2p?.role === 'HOST' && this.sim.pendingCardDraft.recipientSide !== 'blue') {
+                        return;
+                    }
+                }
+                if (this.sim.rerollDraftCards()) {
+                    this.processEvents(this.sim.consumeEvents());
+                    if (this.sim.config.mode === 'P2P' && this.p2p?.role === 'HOST' && this.p2p.connected) {
+                        this.p2p.send({ t: 'STATE', snap: this.sim.getSnapshot() });
+                    }
+                }
+            });
+        }
+
+        document.getElementById('btnNextStage').addEventListener('click', (e) => {
             this.audio.init();
+            e.currentTarget.blur();
+            this.clearFocusedControl();
             if (this.sim.config.mode === 'TRIALS') {
                 this.sim.advanceTrialStage();
             } else if (this.sim.config.mode === 'DAILY') {
@@ -10020,6 +11607,7 @@ class DomController {
                 this.sim.advanceArcadeStage();
             }
             this.processEvents(this.sim.consumeEvents());
+            this.focusCanvas();
         });
 
         const replayBtn = document.getElementById('btnKillcamReplay');
@@ -10047,31 +11635,48 @@ class DomController {
         }
 
         const addCardBtn = document.getElementById('btnTrainingAddCard');
+        const trainingCardSel = document.getElementById('trainingCardSelect');
+        if (trainingCardSel) {
+            trainingCardSel.addEventListener('change', (e) => {
+                e.currentTarget.blur();
+                this.clearFocusedControl();
+                this.focusCanvas();
+            });
+        }
         if (addCardBtn) {
-            addCardBtn.addEventListener('click', () => {
+            addCardBtn.addEventListener('click', (e) => {
                 this.audio.init();
                 const sel = document.getElementById('trainingCardSelect');
                 if (sel && sel.value) {
                     this.sim.addTrainingCard(sel.value);
                     this.processEvents(this.sim.consumeEvents());
                 }
+                e.currentTarget.blur();
+                this.clearFocusedControl();
+                this.focusCanvas();
             });
         }
 
         const clearCardsBtn = document.getElementById('btnTrainingClearCards');
         if (clearCardsBtn) {
-            clearCardsBtn.addEventListener('click', () => {
+            clearCardsBtn.addEventListener('click', (e) => {
                 this.sim.clearTrainingCards();
                 this.processEvents(this.sim.consumeEvents());
+                e.currentTarget.blur();
+                this.clearFocusedControl();
+                this.focusCanvas();
             });
         }
 
         const dummyBtn = document.getElementById('btnTrainingDummy');
         if (dummyBtn) {
-            dummyBtn.addEventListener('click', () => {
+            dummyBtn.addEventListener('click', (e) => {
                 this.sim.toggleTrainingDummyAi();
                 this.processEvents(this.sim.consumeEvents());
                 this.renderTrainingToolbar();
+                e.currentTarget.blur();
+                this.clearFocusedControl();
+                this.focusCanvas();
             });
         }
 
@@ -10196,7 +11801,9 @@ class DomController {
             this.persistentState.sfxEnabled = this.audio.sfxEnabled;
             this.syncAudioButtons();
             this.onSaveState();
-            if (e.detail > 0) e.currentTarget.blur();
+            e.currentTarget.blur();
+            this.clearFocusedControl();
+            if (this.sim.gameState !== 'MENU') this.focusCanvas();
         });
 
         document.getElementById('btnMusic').addEventListener('click', (e) => {
@@ -10204,7 +11811,9 @@ class DomController {
             this.persistentState.musicEnabled = this.audio.musicEnabled;
             this.syncAudioButtons();
             this.onSaveState();
-            if (e.detail > 0) e.currentTarget.blur();
+            e.currentTarget.blur();
+            this.clearFocusedControl();
+            if (this.sim.gameState !== 'MENU') this.focusCanvas();
         });
 
         document.getElementById('btnReduceMotion').addEventListener('click', () => {
@@ -10318,8 +11927,11 @@ function bootGame() {
 
     let ui = null;
     let lastPortalPlaying = false;
+    let localRematchVoted = false;
+    let remoteRematchVoted = false;
 
     const p2p = new P2PSession({
+        lang: persistentState.lang,
         onStatus: (statusObj) => {
             ui?.updateP2pStatus(statusObj);
         },
@@ -10327,28 +11939,59 @@ function bootGame() {
             if (!msg) return;
             if (p2p.role === 'HOST') {
                 if (msg.t === 'HELLO') {
+                    localRematchVoted = false;
+                    remoteRematchVoted = false;
                     sim.config.mode = 'P2P';
                     replay.clear();
                     sim.restartMatch(true);
                     flushEvents();
                     p2p.send({ t: 'STATE', snap: sim.getSnapshot() });
                 } else if (msg.t === 'INPUT_FIRE') {
-                    sim.shootGun(false);
+                    sim.queueShotInput(false);
                     flushEvents();
                 } else if (msg.t === 'DRAFT_PICK' && sim.gameState === 'CARD_DRAFT' && sim.pendingCardDraft?.recipientSide === 'red') {
                     sim.pickDraftCard(msg.index);
                     flushEvents();
+                    p2p.send({ t: 'STATE', snap: sim.getSnapshot() });
+                } else if (msg.t === 'DRAFT_REROLL' && sim.gameState === 'CARD_DRAFT' && sim.pendingCardDraft?.recipientSide === 'red') {
+                    if (sim.rerollDraftCards()) {
+                        flushEvents();
+                        p2p.send({ t: 'STATE', snap: sim.getSnapshot() });
+                    }
+                } else if (msg.t === 'REMATCH_VOTE' && sim.gameState === 'GAMEOVER') {
+                    remoteRematchVoted = true;
+                    ui?.updateP2pRematchStatus({ localVoted: localRematchVoted, remoteVoted: remoteRematchVoted });
+                    if (localRematchVoted && remoteRematchVoted) {
+                        localRematchVoted = false;
+                        remoteRematchVoted = false;
+                        sim.triggerRematch({ randomArena: Boolean(msg.randomArena) });
+                        ui?.triggerSplitGuide();
+                        flushEvents();
+                        p2p.send({ t: 'STATE', snap: sim.getSnapshot() });
+                    }
                 }
             } else if (p2p.role === 'GUEST') {
                 if (msg.t === 'STATE' && msg.snap) {
+                    const prevState = sim.gameState;
                     sim.config.mode = 'P2P';
                     document.getElementById('menuModal')?.classList.add('hidden');
+                    if (prevState === 'GAMEOVER' && msg.snap.gameState !== 'GAMEOVER') {
+                        localRematchVoted = false;
+                        remoteRematchVoted = false;
+                        document.getElementById('gameOverModal')?.classList.add('hidden');
+                    }
+                    if (prevState === 'CARD_DRAFT' && msg.snap.gameState !== 'CARD_DRAFT') {
+                        document.getElementById('cardDraftModal')?.classList.add('hidden');
+                    }
                     sim.queueNetworkSnapshot(msg.snap);
                     ui?.updateHudLabels();
                     ui?.updateScoreBoard();
                 } else if (msg.t === 'EVENTS' && Array.isArray(msg.events)) {
                     syncPortalState(msg.events);
                     ui?.processEvents(msg.events);
+                } else if (msg.t === 'REMATCH_STATE') {
+                    remoteRematchVoted = Boolean(msg.hostVoted);
+                    ui?.updateP2pRematchStatus({ localVoted: localRematchVoted, remoteVoted: remoteRematchVoted });
                 }
             }
         }
@@ -10422,24 +12065,56 @@ function bootGame() {
         }
     };
 
+    const requestP2pRematch = (randomArena = false) => {
+        if (sim.config.mode !== 'P2P' || !p2p.connected) return false;
+        if (p2p.role === 'HOST') {
+            localRematchVoted = true;
+            if (remoteRematchVoted) {
+                localRematchVoted = false;
+                remoteRematchVoted = false;
+                sim.triggerRematch({ randomArena });
+                ui?.triggerSplitGuide();
+                flushEvents();
+                p2p.send({ t: 'STATE', snap: sim.getSnapshot() });
+            } else {
+                p2p.send({ t: 'REMATCH_STATE', hostVoted: true });
+                ui?.updateP2pRematchStatus({ localVoted: localRematchVoted, remoteVoted: remoteRematchVoted });
+            }
+            return true;
+        }
+        if (p2p.role === 'GUEST') {
+            localRematchVoted = true;
+            p2p.send({ t: 'REMATCH_VOTE', randomArena });
+            ui?.updateP2pRematchStatus({ localVoted: localRematchVoted, remoteVoted: remoteRematchVoted });
+            return true;
+        }
+        return false;
+    };
+
     const inputManager = new InputManager({
         canvas,
+        presetId: persistentState.controlPreset || 'DEFAULT',
         onUserGesture: () => audio.init(),
+        onKeyStateChange: (keyState) => ui?.updateKeyTestStatus(keyState),
         onAction: (action) => {
             if (isAdBreakActive) return;
 
             if (isKillcamPlaying) {
-                if (action.type === 'POINTER_FIRE' || action.type === 'KEY_FIRE' || action.type === 'TOGGLE_MENU' || action.type === 'MENU_BACK' || action.type === 'GAMEPAD_FIRE') {
+                if (!action.isRepeat && (action.type === 'POINTER_FIRE' || action.type === 'KEY_FIRE' || action.type === 'TOGGLE_MENU' || action.type === 'MENU_BACK' || action.type === 'GAMEPAD_FIRE')) {
                     if (action.prevent) action.prevent();
                     stopKillcam();
                 }
                 return;
             }
 
-            if (action.type === 'CHECK_REPEAT_PREVENT') {
-                if (sim.gameState !== 'MENU' && action.prevent) action.prevent();
+            if ((action.type === 'KEY_FIRE' || action.type === 'KEY_UP' || action.type === 'DRAFT_REROLL') && !action.isEditableTarget && sim.gameState !== 'MENU') {
+                if (action.prevent) action.prevent();
+            }
+
+            if (action.type === 'KEY_UP' || action.isRepeat) {
                 return;
             }
+
             if (action.type === 'TOGGLE_MENU') {
                 if (sim.gameState === 'MENU') ui.closePauseMenu();
                 else ui.openPauseMenu();
@@ -10457,12 +12132,45 @@ function bootGame() {
                 if (sim.gameState === 'CARD_DRAFT') {
                     if (action.prevent) action.prevent();
                     audio.init();
-                    if (sim.config.mode === 'P2P' && p2p.role === 'GUEST') {
-                        p2p.send({ t: 'DRAFT_PICK', index: action.index });
-                        return;
+                    if (sim.config.mode === 'P2P') {
+                        if (p2p.role === 'GUEST') {
+                            if (sim.pendingCardDraft?.recipientSide === 'red') {
+                                p2p.send({ t: 'DRAFT_PICK', index: action.index });
+                            }
+                            return;
+                        }
+                        if (p2p.role === 'HOST' && sim.pendingCardDraft?.recipientSide !== 'blue') {
+                            return;
+                        }
                     }
                     sim.pickDraftCard(action.index);
                     flushEvents();
+                    if (sim.config.mode === 'P2P' && p2p.role === 'HOST' && p2p.connected) {
+                        p2p.send({ t: 'STATE', snap: sim.getSnapshot() });
+                    }
+                }
+                return;
+            }
+            if (action.type === 'DRAFT_REROLL') {
+                if (sim.gameState === 'CARD_DRAFT') {
+                    audio.init();
+                    if (sim.config.mode === 'P2P') {
+                        if (p2p.role === 'GUEST') {
+                            if (sim.pendingCardDraft?.recipientSide === 'red') {
+                                p2p.send({ t: 'DRAFT_REROLL' });
+                            }
+                            return;
+                        }
+                        if (p2p.role === 'HOST' && sim.pendingCardDraft?.recipientSide !== 'blue') {
+                            return;
+                        }
+                    }
+                    if (sim.rerollDraftCards()) {
+                        flushEvents();
+                        if (sim.config.mode === 'P2P' && p2p.role === 'HOST' && p2p.connected) {
+                            p2p.send({ t: 'STATE', snap: sim.getSnapshot() });
+                        }
+                    }
                 }
                 return;
             }
@@ -10477,6 +12185,7 @@ function bootGame() {
                 if (sim.gameState === 'READY') {
                     audio.init();
                     sim.startFromReady();
+                    ui?.triggerSplitGuide();
                     flushEvents();
                     return;
                 }
@@ -10484,12 +12193,12 @@ function bootGame() {
                 audio.init();
                 if (sim.config.mode === 'PVP') {
                     if (action.isRightClick || action.clientX > action.viewW / 2) {
-                        sim.shootGun(false);
+                        sim.queueShotInput(false);
                     } else {
-                        sim.shootGun(true);
+                        sim.queueShotInput(true);
                     }
                 } else {
-                    sim.shootGun(true);
+                    sim.queueShotInput(true);
                 }
                 flushEvents();
                 return;
@@ -10497,17 +12206,26 @@ function bootGame() {
             if (action.type === 'KEY_FIRE' || action.type === 'GAMEPAD_FIRE') {
                 if (sim.config.mode === 'P2P' && p2p.role === 'GUEST') {
                     if (sim.gameState === 'PLAYING') {
-                        if (action.prevent) action.prevent();
                         audio.init();
                         p2p.send({ t: 'INPUT_FIRE' });
+                    } else if (sim.gameState === 'GAMEOVER' && (action.code === 'Space' || action.code === 'Enter' || action.code === 'NumpadEnter' || action.type === 'GAMEPAD_FIRE')) {
+                        const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+                        if (nowMs - (ui?.lastGameOverAtMs || 0) >= 650 && !document.activeElement?.closest?.('#gameOverModal button')) {
+                            audio.init();
+                            requestP2pRematch(false);
+                        }
                     }
                     return;
                 }
-                if (sim.gameState === 'GAMEOVER' && (action.code === 'Space' || action.code === 'Enter' || action.type === 'GAMEPAD_FIRE')) {
+                if (sim.gameState === 'GAMEOVER' && (action.code === 'Space' || action.code === 'Enter' || action.code === 'NumpadEnter' || action.type === 'GAMEPAD_FIRE')) {
                     const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
                     if (nowMs - (ui?.lastGameOverAtMs || 0) < 650) return;
-                    if (action.prevent) action.prevent();
+                    if (document.activeElement?.closest?.('#gameOverModal button')) return;
                     audio.init();
+                    if (sim.config.mode === 'P2P' && p2p.connected) {
+                        requestP2pRematch(false);
+                        return;
+                    }
                     const keepStage = sim.config.mode === 'ARCADE';
                     const keepTrial = sim.config.mode === 'TRIALS';
                     const keepDaily = sim.config.mode === 'DAILY';
@@ -10522,23 +12240,27 @@ function bootGame() {
                         keepBossRushStage: keepBossRush,
                         bossRushIndex: sim.bossRushIndex
                     });
+                    ui?.triggerSplitGuide();
                     flushEvents();
                     return;
                 }
                 if (sim.gameState === 'READY') {
-                    if (action.prevent) action.prevent();
                     audio.init();
                     sim.startFromReady();
+                    ui?.triggerSplitGuide();
+                    const isP2Key = action.side === 'P2' && sim.config.mode === 'PVP';
+                    if (!(sim.config.mode === 'P2P' && action.side === 'P2')) {
+                        sim.queueShotInput(!isP2Key);
+                    }
                     flushEvents();
                     return;
                 }
                 if (sim.gameState !== 'PLAYING') return;
-                if (action.prevent) action.prevent();
                 audio.init();
                 if (action.side === 'P2' && sim.config.mode === 'PVP') {
-                    sim.shootGun(false);
-                } else {
-                    sim.shootGun(true);
+                    sim.queueShotInput(false);
+                } else if (!(sim.config.mode === 'P2P' && action.side === 'P2')) {
+                    sim.queueShotInput(true);
                 }
                 flushEvents();
             }
@@ -10557,7 +12279,10 @@ function bootGame() {
         p2p,
         onPlayKillcam: startKillcam,
         onCommercialBreak: runCommercialBreakIfHosted,
+        onRequestP2pRematch: requestP2pRematch,
         onStartP2pHost: ({ transport, roomCode, url }) => {
+            localRematchVoted = false;
+            remoteRematchVoted = false;
             sim.config.mode = 'P2P';
             replay.clear();
             if (transport === 'WS') {
@@ -10569,6 +12294,8 @@ function bootGame() {
             flushEvents();
         },
         onJoinP2pGuest: ({ transport, roomCode, url }) => {
+            localRematchVoted = false;
+            remoteRematchVoted = false;
             sim.config.mode = 'P2P';
             if (transport === 'WS') {
                 p2p.connectWebSocket({ url, roomCode, role: 'GUEST' });
