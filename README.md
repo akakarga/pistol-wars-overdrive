@@ -1,71 +1,181 @@
-# PISTOL WARS: RECOIL OVERDRIVE
+<div align="center">
 
-**Tek tuşla ustalaşılan, fizik tabanlı 2D taktik arena düellosu.** Her atış seni geri teper, namlunu çevirir ve havada tutar; nişan almak, ikmal yakalamak, havada mermi çarpıştırmak (Parry), odaklanıp hava freni çekmek ve doğru anda tetik çekmek tamamen geri tepme fiziğine bağlıdır.
+<a href="https://akakarga.github.io/pistol-wars-overdrive/">
+  <img src="./docs/media/banner.svg" alt="PISTOL WARS: RECOIL OVERDRIVE" width="100%" />
+</a>
 
-Sıfır harici bağımlılıkla `src/` altındaki 21 modülden tek dosya [index.html](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/index.html) (`874.6 KB / 960 KB`, `file://` CORS-free) ve `dist/web/` çevrimdışı PWA/portal paketine derlenir.
+<br />
+
+### *Silahın geri tepmesi senin kanatların: tek tuşla havada süzül, mermiyi havada parçala, düelloyu çevir.*
+<sub>One-button Newtonian physics 2D duel arena — zero dependencies, offline single-file HTML &amp; installable PWA.</sub>
+
+<br />
+
+<a href="https://akakarga.github.io/pistol-wars-overdrive/">
+  <img src="https://img.shields.io/badge/%E2%96%B6%20HEMEN%20OYNA%20%E2%80%A2%20PLAY%20LIVE-38bdf8?style=for-the-badge&logo=googlechrome&logoColor=090d16" alt="Play Live on GitHub Pages" height="36" />
+</a>
+
+<br />
+<br />
+
+[![Deploy to GitHub Pages](https://github.com/akakarga/pistol-wars-overdrive/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/akakarga/pistol-wars-overdrive/actions/workflows/deploy-pages.yml)
+![Single-File Bundle](https://img.shields.io/badge/Single--File_Bundle-874.6_KB-0ea5e9?style=flat-square)
+![Dependencies](https://img.shields.io/badge/Runtime_Deps-0_(Zero)-10b981?style=flat-square)
+![Verified Tests](https://img.shields.io/badge/Tests-135_Unit_%2B_25_E2E-6366f1?style=flat-square)
+![Balance Sim](https://img.shields.io/badge/10k--Match_Sim-45.9%25--52.8%25_WR-f59e0b?style=flat-square)
+![Languages](https://img.shields.io/badge/UI-TR_%7C_EN-f43f5e?style=flat-square)
+
+</div>
 
 ---
 
-## Öne Çıkan Özellikler (Faz 52)
+## Canlı Oynanış Vitrini
 
-### 10 Oyun Modu & 8 Hızlı Parti Önayar (`4×2`)
-- **VS AI:** `ÇAYLAK`, `USTA` ve `EFSANE` seviyelerinde (geçit, ayna, prizma ve yerçekimi bölgesi farkındalıklı) taktik yapay zekaya karşı düello.
-- **2P EKRAN:** Aynı klavye (4 anti-ghosting tuş düzeni), fare, çift gamepad veya mobilde otomatik bölünmüş dokunmatik rehber ile 2 kişilik yerel düello.
-- **ARCADE KUPA:** 5 aşamalı turnuva merdiveni — finalde **OMEGA AEGIS** Boss'u.
-- **HAYATTA KALMA (`SURVIVAL`):** 3 canla başlanan sonsuz dalga maratonu; her dalgada Overdrive Kart seçimi, dönen arenalar/mutatorlar ve her 5. dalgada 5-Boss rotasyonu (`+1 Can` ödülü ve portal reklamlı canlandırma desteği).
-- **GÜNLÜK MÜCADELE (`DAILY`):** Yerel tarih tohumlu 3 aşamalı (3 farklı arena) sabit günlük seri, 7 günlük takvim şeridi, **Altın / Gümüş / Bronz** hız madalyaları ve günlük seri (`dailyStreak`) takibi.
-- **BOSS RUSH (`BOSS_RUSH`):** 5 özel Boss (*IRON TURTLE*, *VOLT PHANTOM*, *OMEGA AEGIS*, *PRISM WEAVER*, *CHRONO WARDEN*) + 4 seçilebilir **Aşırı Yük Isısı (`Overclock Heat`)** zorluk değiştiricisi (`HYPER_BOSS`, `NO_SHIELD`, `FAST_SURGE`, `IRON_DRAFT`).
-- **GÖREVLER (`TRIALS`):** Hızlı dolum, yalnızca sektirme, zincirleme varil, prizma, zaman bükme ve ayna bilardosu öğreten 12 aşamalı beceri parkuru.
-- **TURNUVA (`TOURNAMENT`):** 4 veya 8 oyunculu eleme ağacı; **Solo Kupa (1P + Botlar)**, **Yerel 2P** ve **Karma (İnsan + Bot)** formatlarıyla tam otomatik bot maçı simülasyonu.
-- **POLİGON (`TRAINING`):** 12 silah, 10 arena, 11 mutatör, 18 kart, kesintisiz antrenman, hızlı dolum/soğuma ve `KAPALI / ATEŞ / KAÇIN` hedef botuyla serbest test alanı.
-- **ONLINE 1v1 (`P2P`):** Aynı tarayıcıda 2 sekme arası `BroadcastChannel`, sunucusuz WebRTC davet kodu (`PW1:...`), sıfır bağımlılıklı **QR Davet** (`qrSvg.mjs`) veya opsiyonel yerel WebSocket relay ([scripts/relay-server.mjs](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/scripts/relay-server.mjs)).
+<div align="center">
+  <a href="https://akakarga.github.io/pistol-wars-overdrive/">
+    <img src="./docs/media/hero-mirror-vault.png" alt="MIRROR_VAULT live 45-degree crystal ricochet duel" width="100%" />
+  </a>
+  <p><sub><b>AYNA (MIRROR_VAULT)</b> — 45° kristal periskop aynalarıyla 90° bilardo sekmeleri, kırılan merkez sandıkları ve 12. saniye Arena Dalgası (<code>DALGA</code>).</sub></p>
+</div>
 
-### 12 İmza Silah, 18 Kart, 21 Sinerji (`39/39` Canlı Önizleme) & 10 Arena (`5×2`)
-- **12 Silah + Asimetrik P1/P2 Seçimi + Silah Merdiveni (`LADDER`):** **VIPER .45** • **ÇİFTE** • **VOLT-X RAILGUN** • **SMG** • **SEKMELİ MAGNUM** • **HYDRA ROKET** • **APEX ÜÇLÜ** • **TESLA ŞOK** • **DİSK ATAR (`SAW`)** • **BOMBA ATAR (`MORTAR`)** • **VULKAN (`MINIGUN`)** • **KASET TOPU (`FLAK`)**. Silah başına Bronz (`3+`), Gümüş (`10+`) ve Altın (`25+`, altın kovanlı) silah ustalığı prestiji.
-- **18 Overdrive Kartı & 21 Sinerji:** `PHASE_DODGE` (*Faz Kayması*) ve `RICOCHET_SPLIT` (*Prizma Çatalı*) dahil her kart en az 2 sinerjiye katılır; tüm 39 özellik Atölye, Kart Taslağı ve HUD'da canlı mini-arena animasyonuyla önizlenir ([synergyPreview.mjs](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/src/render/synergyPreview.mjs)).
-- **10 Etkileşimli Arena & 12. Saniye Arena Dalgası (`Arena Surge`):** `SİBER` (EMP Kapasitör), `DÖKÜM` (Termal Hava + Tampon), `UZAY` (Yerçekimi Kuyusu), `KANYON` (Yenilenen Sandıklar), `ASANSÖR` (Hareketli Piston + TNT Varilleri), `GEÇİT` (Çift Yönlü Işınlanma), `TÜRBİN` (Yükselten Hava Akımı), `PRİZMA` (2'ye Bölen Kristal + Hız Kapıları), `KRONO` (`0.42x` Zaman Kubbesi) ve `AYNA` (45° Kristal Periskop Aynaları).
-- **11 Arena Mutatörü & Özel Kural Laboratuvarı:** `NORMAL`, `DÜŞÜK G`, `TEK MERMİ`, `KAOS SEKME`, `HIZLI ALAN`, `TURBO ŞARJÖR`, `ŞOK ÇARPMA`, `PARRY ÇILGINLIĞI`, `SADECE SEKME`, `KARTLI BAŞLANGIÇ`, `KURAL RULETİ` + yerçekimi/mermi hızı/ekstra sekme/başlangıç kalkanı kaydırıcıları ve paylaşılabilir tohumlu meydan okuma linki (`#mode=...&seed=...`).
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="./docs/media/arena-chrono.png" alt="CHRONO time dilation arena" width="100%" />
+      <sub><b>KRONO (CHRONO)</b> — Merkez <code>0.42x</code> zaman bükme kubbesi &amp; hızlandırılmış şarjör dolumu</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="./docs/media/arena-prism.png" alt="PRISM crystal split arena" width="100%" />
+      <sub><b>PRİZMA (PRISM)</b> — Mermiyi 2'ye bölen kristal, ikiz <code>+35%</code> hız kapıları &amp; Verlet parçalama</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="./docs/media/command-center-menu.png" alt="Split-Deck Command Center Menu" width="100%" />
+      <sub><b>Komuta Merkezi Menüsü</b> — Canlı AI maçı üzerinde 10 Mod, 8 Parti Önayar (<code>4×2</code>), 10 Arena (<code>5×2</code>) &amp; Asimetrik Silah</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="./docs/media/workshop-codex.png" alt="Workshop Codex and Live Synergy Preview" width="100%" />
+      <sub><b>Atölye &amp; 39/39 Canlı Önizleme</b> — 18 Kart &amp; 21 Sinerji için canlı mini-arena animasyon penceresi</sub>
+    </td>
+  </tr>
+</table>
 
-### Görsel, Ses, Tekrar, Analitik & Portal Dağıtımı
-- **Canvas 2D + Zero-Copy WebGL2 Shader Katmanı:** Dinamik GPU nokta ışıklandırma, şok dalgaları, `ULTRA / CRT / CLEAN` görsel modları ve Verlet kırma fiziği.
-- **10 Arena Motifli Web Audio Synth Engine:** Master `DynamicsCompressorNode`, stereo panlama, bağımsız SFX/Müzik ses kaydırıcıları ve iOS/portal sessize alma uyumu.
-- **Çift Klipli Killcam (`SON` + `★ EN İYİ`):** `0.25x / 0.45x / 1x` hız, zaman çubuğu, sesli `.webm` video (veya JSON) indirme ve `1200×630` **PNG Zafer Kartı** (`shareCard.mjs`).
-- **Atölye, Kariyer, 2×2 SVG Analitik & Erişilebilirlik:** `TR | EN` dil geçişi, 7 kademeli Kariyer Rütbesi, 8 Pilot Ünvanı, 6 bağımsız P1/P2 teması, 4 nişangah stili, 20 Başarım, 4 kartlı saf SVG Savaş Analitiği, Renk Körlüğü Yüksek Kontrast Modu ve `prefers-reduced-motion` desteği.
-- **Portal & PWA Hazırlığı:** PokiSDK v2 + CrazyGames SDK v3 adaptörü ve [scripts/package-portal.mjs](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/scripts/package-portal.mjs) ile `dist/web/` çevrimdışı PWA çıktısı (`pistol-wars-overdrive-v52`).
+---
+
+## Neden Farklı? (Tek Tuş, Tam Fizik)
+
+Yürüme veya zıplama tuşu yok. Her tetik çekişi Newton'un 3. yasasıyla hem namlu doğrultusunda mermi çıkarır hem de silahını geri teper, döndürür ve havada tutar:
+
+- **Odak & Hava Freni (`Hold >= 90ms / 420ms`):** Ateş tuşunu basılı tutarak havada yavaşla, açını kilitle ve bırakırken altın **Focus Snap-Shot** ile nişanı noktala.
+- **Aktif Hızlı Dolum (`%62+` Yeşil Bölge):** Şarjör dolum çubuğu yeşile döndüğünde tek dokunuşla anında dolu şarjöre geç.
+- **Sürekli (Swept) Mermi Çarpışması (Parry):** Karşıdan gelen mermiyi mermiyle havada vur, kıvılcım + hit-stop üret ve seri Parry kombosuyla ekstra mermi kazan.
+- **12. Saniye Arena Dalgası (`Arena Surge`):** Her arenanın 12. saniyede tetiklenen kendi imza mekanik yükseltmesi maç temposunu zirveye taşır.
+- **Sıfır Kurulum, Sıfır Sunucu Zorunluluğu:** Tarayıcıda anında oyna, PWA olarak kur veya kök dizindeki tek [`index.html`](./index.html) dosyasını çift tıklayarak (`file://`) internet olmadan aç.
+
+---
+
+## İçerik Özeti (Faz 52)
+
+| Kategori | Kapsam | Öne Çıkanlar |
+| :--- | :---: | :--- |
+| **Oyun Modları** | **10 Mod** | `VS AI`, `2P Ekran`, `Arcade Kupa (5)`, `Hayatta Kalma`, `Günlük (7 Gün Takvim + Madalya)`, `Boss Rush (5 Boss + 4 Isı)`, `Görevler (12)`, `Turnuva (Solo Kupa / 2P / Karma)`, `Poligon`, `Online 1v1 P2P` |
+| **Etkileşimli Arenalar** | **10 Arena (`5×2`)** | `SİBER`, `DÖKÜM`, `UZAY`, `KANYON`, `ASANSÖR`, `GEÇİT`, `TÜRBİN`, `PRİZMA`, `KRONO`, `AYNA` |
+| **İmza Silahlar** | **12 Silah** | Asimetrik P1/P2 seçimi, `LADDER` merdiveni, Bronz/Gümüş/Altın silah ustalığı prestiji |
+| **Overdrive Kartları** | **18 Kart • 21 Sinerji** | Her kart en az 2 sinerjiye katılır; **39/39 canlı mini-arena önizlemesi** |
+| **Boss Kadrosu** | **5 Özel Boss** | `IRON TURTLE`, `VOLT PHANTOM`, `OMEGA AEGIS`, `PRISM WEAVER`, `CHRONO WARDEN` (`TIME_STOP_PULSE`) |
+| **Kurallar & Önayarlar** | **11 Mutatör • 8 Önayar** | Özel Kural Laboratuvarı (yerçekimi, hız, sekme, kalkan) + paylaşılabilir tohumlu meydan okuma URL'si |
+| **Görsel & Ses Motoru** | **Canvas 2D + WebGL2 + WebAudio** | Zero-copy WebGL2 ışık/şok dalgası (`ULTRA / CRT / CLEAN`), 10 arena müzik motifi, stereo panlama |
+| **Tekrar & Analitik** | **Dual-Clip Killcam + `2×2` SVG** | `SON` + `★ EN İYİ` Killcam (`.webm`/`.json`), `1200×630` PNG Zafer Kartı, QR Davet, 20 Başarım, 8 Pilot Ünvanı |
+
+<details>
+<summary><b>10 Etkileşimli Arena & 12. Saniye Arena Dalgası (Tıkla / Aç)</b></summary>
+
+| Arena | Temel Mekanik | 12. Saniye Arena Dalgası (`Surge`) |
+| :--- | :--- | :--- |
+| **SİBER (`CYBER`)** | Çift EMP Kapasitör kulesi (`265px` şok + mermi temizleme) | Kapasitörler anında şarj olup aşırı yüklenir |
+| **DÖKÜM (`FOUNDRY`)** | Termal yükseltici hava + alevli hızlandırma (`+25%`, `+1` sekme) | Alev bacası güçlenip ekstra termal dalga yayar |
+| **UZAY (`ORBITAL`)** | Merkez yerçekimi kuyusu (mermi bükme + düşük yerçekimi süzülme) | Çekim alanı yoğunlaşıp mermileri daha sert saptırır |
+| **KANYON (`CANYON`)** | Yenilenen ahşap siper sandıkları | Merkez siperler yenilenip ikmal bırakır |
+| **ASANSÖR (`REACTOR`)** | Hareketli piston bariyer + zincirleme patlayan TNT varilleri | Piston hızlanır & TNT varilleri tazelenir |
+| **GEÇİT (`PORTAL_LAB`)** | Çift yönlü ışınlanma geçitleri (hem silah hem mermi, `+20%` çıkış hızı) | Geçit çıkış ivmesi aşırı yüklenir |
+| **TÜRBİN (`SLIPSTREAM`)** | Çift dikey hava akımı + kayar kinetik tampon | Rüzgâr akımı ve tampon hızı yükselir |
+| **PRİZMA (`PRISM`)** | Mermiyi `±15.5°` 2 ışına bölen merkez kristal + ikiz `+35%` hız kapısı | Hız kapıları aşırı yüklenir |
+| **KRONO (`CHRONO`)** | Merkez `0.42x` zaman bükme kubbesi + `1.5x` hızlı dolum alanı | **Zaman Aşımı (`Overclock`):** Kubbe `1.45x` mermi hızlandırıcıya döner |
+| **AYNA (`MIRROR_VAULT`)** | 4 adet 45° kristal periskop aynası (`90°` sekme, `+15%` hız, `+1` sekme) | **Ayna Rezonansı:** Tüm aynalar aşırı yüklenir (`1.28x` çıkış hızı) |
+
+</details>
+
+<details>
+<summary><b>12 Silah & 10.000 Maçlık Headless Denge Sonuçları (Tıkla / Aç)</b></summary>
+
+`node scripts/balance-sim.mjs --matches=10000` (`SEED=20261115`, 144 sıralı çift × 10 arena + FT3 Kart Düelloları):
+- **Taraf Simetrisi:** `Blue %48.96` / `Red %51.04` (`%0.00` berabere)
+- **Tüm 12 Silah (`N = 1078` / silah, tamamı `%45.92–%52.78` bandında):**
+  `RAILGUN %52.78` • `FLAK %52.78` • `MORTAR %52.41` • `MAGNUM %50.93` • `BURST %50.09` • `SAW %50.09` • `SHOCK %50.00` • `SHOTGUN %49.91` • `MINIGUN %49.26` • `ROCKET %48.70` • `SMG %47.12` • `PISTOL %45.92`
+- **Tüm 18 Overdrive Kartı (FT3 yakalama tabanı `%42.93`):**
+  Tamamı `-6.0pp` ile `+7.7pp` arasında dengeli (`PHASE_DODGE -1.1pp`, `RICOCHET_SPLIT +7.3pp`, `HEAVY_CALIBER -4.3pp`).
+
+</details>
 
 ---
 
 ## Kontroller
 
-| Eylem | Klavye / Fare | Dokunmatik | Gamepad |
+| Eylem | Klavye / Fare | Dokunmatik (Mobil / Tablet) | Gamepad |
 | :--- | :--- | :--- | :--- |
-| **P1 Ateş / Odak (Basılı Tut)** | `Space`, `W`, `A`, `D` *(veya önayar)*, Sol Tık | Tek kişide tüm arena / 2P'de sol ekran | `A` / `X` / `RB` / `RT` |
-| **P2 Ateş / Odak (2P Mod)** | `↑`, `Enter`, `L`, `O`, `P` *(anti-ghosting önayarı)*, Sağ Tık | 2P'de sağ ekran | 2. Bağlı Gamepad |
+| **P1 Ateş / Odak (Basılı Tut)** | `Space`, `W`, `A`, `D` *(veya 4 anti-ghosting düzeni)*, Sol Tık | Tek kişide tüm ekran / 2P'de sol yarı | `A` / `X` / `RB` / `RT` |
+| **P2 Ateş / Odak (2P Mod)** | `↑`, `Enter`, `L`, `O`, `P`, Sağ Tık | 2P'de sağ yarı | 2. Bağlı Gamepad |
 | **Kart Seçimi / Yenile** | `1`, `2`, `3` / `R` | Kart / Yenile butonuna dokunma | D-Pad + `A` / `Y` |
 | **Menü / Duraklat** | `Esc` | Üst HUD `AYARLAR` | `Start` (`Menu`) / `B` |
 
 ---
 
-## Geliştirme, Derleme & Doğrulama Komutları
+## Mimari & Derleme Hattı
 
-Proje `src/` altında modüler ES modülleriyle geliştirilir ve [scripts/build.mjs](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/scripts/build.mjs) ile tek [index.html](file:///c:/Users/gokha/OneDrive/Desktop/Oyun/index.html) (`< 960 KB`) dosyasına derlenir:
+Tüm fizik, çarpışma, AI, kart sinerjisi ve kalıcılık mantığı `src/core/*` altında **DOM/Canvas/Audio bağımlılığı olmadan** çalışır; bu sayede hem Node birim testleri hem de 10.000 maçlık headless denge simülasyonu doğrudan gerçek oyun motoru üzerinde koşar.
+
+```mermaid
+flowchart LR
+    Core["src/core/*<br/>Pure 60Hz Simulation, Physics, AI, Modes"] -->|Events + Snapshots| Audio["src/audio/soundEngine.mjs<br/>10-Motif WebAudio Synth"]
+    Core -->|Render State| Render["src/render/*<br/>Canvas 2D + WebGL2 + Verlet + Replay"]
+    Core <-->|Local / WebRTC / WS| Net["src/network/*<br/>P2PSession + ISO-18004 QR SVG"]
+    Core <--> UI["src/ui/domController.mjs<br/>HUD, Menu, 2x2 SVG Analytics"]
+    Audio & Render & Net & UI --> Build["scripts/build.mjs<br/>Zero-Dep Bundler (21 Modules)"]
+    Build --> Single["index.html (874.6 KB)<br/>Double-Click file:// Standalone"]
+    Build --> Portal["scripts/package-portal.mjs<br/>dist/web/ Offline PWA"]
+    Portal --> Pages["GitHub Actions → GitHub Pages<br/>akakarga.github.io/pistol-wars-overdrive"]
+```
+
+---
+
+## Geliştirme, Test & Paketleme
+
+Gereksinimler: **Node.js 20+** (derleme, birim testleri, denge simülasyonu, PWA paketleme) ve isteğe bağlı **Python 3 + Playwright** (tarayıcı E2E testleri).
 
 ```powershell
-# 1. Tek dosya standalone build (21 modül, sıfır harici bağımlılık)
+# 1. Tek dosya standalone derleme (21 modül -> index.html, < 960 KB)
 node scripts/build.mjs
 
-# 2. Portal / PWA dağıtım paketi (dist/web/ -> 5 dosya)
+# 2. Çevrimdışı PWA / web portal paketi (dist/web/ -> 5 dosya)
 node scripts/package-portal.mjs
 
-# 3. Birim testleri (135 test: simülasyon, fizik, AI, kart, replay, P2P, kalıcılık)
+# 3. Birim testleri (135 test — simülasyon, fizik, AI, kartlar, replay, P2P, kalıcılık)
 node --test tests/unit/*.test.mjs
 
 # 4. 10.000 maçlık headless silah & kart denge simülasyonu
 node scripts/balance-sim.mjs --matches=10000
 
-# 5. Tarayıcı E2E testleri (25 Playwright testi: file://, masaüstü + mobil, P2P, Killcam, Analitik)
+# 5. Tam tarayıcı E2E testi (25 Playwright testi — masaüstü, mobil dikey/yatay, P2P, PWA)
 python -m pytest tests/e2e -v
 
 # 6. Opsiyonel yerel/LAN P2P WebSocket relay sunucusu (varsayılan ws://0.0.0.0:8787)
 node scripts/relay-server.mjs
 ```
+
+### Önemli Dosyalar
+- [`index.html`](./index.html) — Sıfır bağımlılıklı, çift tıkla açılan tam oyun derlemesi (`874.6 KB`)
+- [`scripts/build.mjs`](./scripts/build.mjs) & [`scripts/package-portal.mjs`](./scripts/package-portal.mjs) — Tek dosya & PWA dağıtım araçları
+- [`scripts/balance-sim.mjs`](./scripts/balance-sim.mjs) — Deterministik headless denge test aracı
+- [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml) — Otomatik test kapılı GitHub Pages dağıtımı
+- [`PRODUCT.md`](./PRODUCT.md) • [`DESIGN.md`](./DESIGN.md) • [`AGENTS.md`](./AGENTS.md) — Ürün vizyonu, görsel tasarım ilkeleri ve mühendislik kuralları
