@@ -80,8 +80,8 @@ export function segmentDistSq(ax1, ay1, ax2, ay2, bx1, by1, bx2, by2) {
     return { distSq: cx * cx + cy * cy, t };
 }
 
-// Raycasts from (ox, oy) along unit vector (dx, dy) against arena bounds & obstacles.
-export function raycastArena(ox, oy, dx, dy, maxDist, bounds, arenaObstacles) {
+// Raycasts from (ox, oy) along unit vector (dx, dy) against arena bounds, obstacles, and optional dynamic targets.
+export function raycastArena(ox, oy, dx, dy, maxDist, bounds, arenaObstacles = [], extraTargets = []) {
     const ex = ox + dx * maxDist;
     const ey = oy + dy * maxDist;
     let best = { t: 1, x: ex, y: ey, hitType: 'NONE', nx: 0, ny: 0, obs: null };
@@ -106,6 +106,7 @@ export function raycastArena(ox, oy, dx, dy, maxDist, bounds, arenaObstacles) {
 
     for (let i = 0; i < arenaObstacles.length; i++) {
         const obs = arenaObstacles[i];
+        if (obs.type === 'CAPACITOR' && (obs.hp ?? 1) <= 0) continue;
         const hit = segmentHitsRect(ox, oy, ex, ey, obs.x, obs.y, obs.w, obs.h);
         if (hit && hit.t < best.t) {
             best = {
@@ -119,5 +120,163 @@ export function raycastArena(ox, oy, dx, dy, maxDist, bounds, arenaObstacles) {
             };
         }
     }
+
+    for (let i = 0; i < extraTargets.length; i++) {
+        const tgt = extraTargets[i];
+        if (!tgt) continue;
+        const hit = segmentHitsRect(ox, oy, ex, ey, tgt.x, tgt.y, tgt.w, tgt.h);
+        if (hit && hit.t < best.t) {
+            best = {
+                t: hit.t,
+                x: ox + (ex - ox) * hit.t,
+                y: oy + (ey - oy) * hit.t,
+                hitType: tgt.type || tgt.kind || 'ENEMY',
+                nx: hit.nx,
+                ny: hit.ny,
+                obs: tgt.obj || tgt
+            };
+        }
+    }
     return best;
+}
+
+export function traceMultiBounceRay(ox, oy, dx, dy, maxDist, maxBounces, bounds, arenaObstacles = [], extraTargets = [], zones = []) {
+    const segments = [];
+    let curX = ox;
+    let curY = oy;
+    let curDx = dx;
+    let curDy = dy;
+    let remDist = maxDist;
+    let bouncesLeft = Math.max(0, maxBounces | 0);
+    let wallBounceCount = 0;
+    const maxWallBounceSteps = Math.max(1, (maxBounces | 0) + 8);
+    let portalUsed = false;
+    const hasZones = Array.isArray(zones) && zones.length > 0;
+
+    for (let iter = 0; iter < 64 && remDist > 20; iter++) {
+        const stepCap = hasZones ? Math.min(remDist, 54) : remDist;
+        const hit = raycastArena(curX, curY, curDx, curDy, stepCap, bounds, arenaObstacles, extraTargets);
+        const segLen = Math.hypot(hit.x - curX, hit.y - curY);
+        const prevSeg = segments.length > 0 ? segments[segments.length - 1] : null;
+        const canMergeStraightNone = Boolean(
+            prevSeg &&
+            prevSeg.hitType === 'NONE' &&
+            prevSeg.bounceIdx === wallBounceCount &&
+            prevSeg._dx === curDx &&
+            prevSeg._dy === curDy
+        );
+        if (canMergeStraightNone) {
+            prevSeg.x2 = hit.x;
+            prevSeg.y2 = hit.y;
+            prevSeg.hitType = hit.hitType;
+            prevSeg.nx = hit.nx;
+            prevSeg.ny = hit.ny;
+            prevSeg.obs = hit.obs;
+        } else {
+            segments.push({
+                x1: curX,
+                y1: curY,
+                x2: hit.x,
+                y2: hit.y,
+                hitType: hit.hitType,
+                nx: hit.nx,
+                ny: hit.ny,
+                obs: hit.obs,
+                bounceIdx: wallBounceCount,
+                _dx: curDx,
+                _dy: curDy
+            });
+        }
+        remDist -= segLen;
+        if (remDist <= 20) break;
+
+        if (hit.hitType === 'NONE' && hasZones) {
+            const mx = (curX + hit.x) * 0.5;
+            const my = (curY + hit.y) * 0.5;
+            let deflected = false;
+            for (let z = 0; z < zones.length; z++) {
+                const zone = zones[z];
+                if (zone.kind === 'GRAV_WELL') {
+                    const gdx = zone.cx - mx;
+                    const gdy = zone.cy - my;
+                    const gd = Math.hypot(gdx, gdy);
+                    if (gd > 8 && gd <= zone.radius * 1.1) {
+                        const pull = 0.18 * (1 - gd / (zone.radius * 1.18));
+                        curDx += (gdx / gd) * pull;
+                        curDy += (gdy / gd) * pull;
+                        deflected = true;
+                    }
+                } else if (zone.kind === 'UPDRAFT' &&
+                    mx >= zone.x && mx <= zone.x + zone.w && my >= zone.y && my <= zone.y + zone.h) {
+                    curDy += (zone.liftY || -0.36) * 0.38;
+                    deflected = true;
+                }
+            }
+            if (deflected) {
+                const n = Math.hypot(curDx, curDy) || 1;
+                curDx /= n;
+                curDy /= n;
+            }
+            curX = hit.x;
+            curY = hit.y;
+            continue;
+        }
+
+        if (hit.hitType === 'MIRROR' && hit.obs) {
+            if (wallBounceCount >= maxWallBounceSteps) break;
+            wallBounceCount++;
+            const slope = hit.obs.mirrorSlope >= 0 ? 1 : -1;
+            const prevDx = curDx;
+            const prevDy = curDy;
+            if (slope >= 0) {
+                curDx = prevDy;
+                curDy = prevDx;
+            } else {
+                curDx = -prevDy;
+                curDy = -prevDx;
+            }
+            const mcx = hit.obs.x + hit.obs.w * 0.5;
+            const mcy = hit.obs.y + hit.obs.h * 0.5;
+            curX = mcx + curDx * (hit.obs.w * 0.55 + 6);
+            curY = mcy + curDy * (hit.obs.h * 0.55 + 6);
+            continue;
+        }
+
+        if (hit.hitType === 'BUMPER' || (hit.hitType === 'WALL' && bouncesLeft > 0)) {
+            if (wallBounceCount >= maxWallBounceSteps) break;
+            wallBounceCount++;
+            if (hit.hitType === 'WALL') bouncesLeft--;
+            if (hit.nx !== 0) curDx = -curDx;
+            if (hit.ny !== 0) curDy = -curDy;
+            curX = hit.x + curDx * 2.5;
+            curY = hit.y + curDy * 2.5;
+            continue;
+        }
+
+        if (hit.hitType === 'PORTAL' && hit.obs && !portalUsed) {
+            const entry = hit.obs;
+            const twin = (typeof entry.pairIndex === 'number' && arenaObstacles[entry.pairIndex]?.type === 'PORTAL')
+                ? arenaObstacles[entry.pairIndex]
+                : arenaObstacles.find(o => o.type === 'PORTAL' && o !== entry);
+            if (twin) {
+                portalUsed = true;
+                const exitCx = twin.x + twin.w / 2;
+                const exitCy = twin.y + twin.h / 2;
+                const lastSeg = segments[segments.length - 1];
+                lastSeg.portalExitX = exitCx;
+                lastSeg.portalExitY = exitCy;
+                lastSeg.portalColor = entry.color || twin.color || '#22d3ee';
+                curX = exitCx + curDx * (twin.w * 0.55 + 6);
+                curY = exitCy + curDy * (twin.h * 0.55 + 6);
+                continue;
+            }
+        }
+        if (hit.hitType === 'PRISM' && hit.obs) {
+            const lastSeg = segments[segments.length - 1];
+            lastSeg.prismHit = true;
+            break;
+        }
+        break;
+    }
+    return segments;
 }

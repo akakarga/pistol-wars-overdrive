@@ -216,7 +216,7 @@ test('persistence preserves audio sliders, p2Theme, TRIALS/TRAINING modes, compl
     assert.equal(loaded.musicVolume, 0.15);
     assert.deepEqual(loaded.careerStats.completedTrials, [1, 2, 8]);
 
-    loaded.careerStats.completedTrials = [1, 2, 3, 4, 5, 6, 7, 8];
+    loaded.careerStats.completedTrials = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
     loaded.achievements = ['FIRST_WIN'];
     const unlocked = evaluateMatchAchievements(loaded, {
         mode: 'TRIALS',

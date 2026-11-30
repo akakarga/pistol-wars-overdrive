@@ -87,9 +87,9 @@ test('modes.mjs produces deterministic seeded Daily stages, Boss Rush stages, an
         runOtherDay.map(s => `${s.arena}:${s.mutator}:${s.weaponMode}`)
     );
 
-    assert.equal(BOSS_RUSH_STAGES.length, 3);
+    assert.equal(BOSS_RUSH_STAGES.length, 5);
     assert.ok(BOSS_RUSH_STAGES.every(st => st.isBoss === true && st.difficulty === 'BOSS'));
-    assert.equal(CUSTOM_PRESETS.length, 4);
+    assert.equal(CUSTOM_PRESETS.length, 8);
 
     assert.equal(computeNextDailyStreak('', 0, '2026-11-14'), 1);
     assert.equal(computeNextDailyStreak('2026-11-14', 1, '2026-11-14'), 1);
@@ -136,10 +136,10 @@ test('DAILY and BOSS_RUSH advance through 3 stages, record career stats, and unl
 
     sim.config.mode = 'BOSS_RUSH';
     sim.restartMatch(true, { bossRushIndex: 0 });
-    for (let b = 0; b < 3; b++) {
+    for (let b = 0; b < BOSS_RUSH_STAGES.length; b++) {
         sim.blueScore = sim.getEffectiveWinScore();
         sim.finishMatch();
-        if (b < 2) {
+        if (b < BOSS_RUSH_STAGES.length - 1) {
             assert.equal(sim.lastMatchSummary.bossRushHasNext, true);
             assert.equal(sim.advanceBossRushStage(), true);
         }
@@ -226,7 +226,7 @@ test('queueNetworkSnapshot blends small deltas smoothly and snaps jumps > 160px'
     // Position held for interpolation rather than teleporting
     assert.equal(guest.blueGun.x, s1.blueGun.x);
     guest.interpolateNetworkState(0.5);
-    assert.equal(guest.blueGun.x, s1.blueGun.x + 20);
+    assert.ok(Math.abs(guest.blueGun.x - (s1.blueGun.x + 20)) < 1e-9);
 
     // Distance > 160px forces immediate snap (e.g. respawn/desync reset)
     const s3 = structuredClone(s2);

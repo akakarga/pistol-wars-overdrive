@@ -33,7 +33,7 @@ function buildManifestJson() {
     return JSON.stringify({
         name: 'Pistol Wars: Recoil Overdrive',
         short_name: 'Pistol Wars',
-        description: 'Geri tepme fizikli taktik 2D düello arenası — Arcade, Hayatta Kalma, Mücadeleler ve Poligon.',
+        description: 'Geri tepme fizikli taktik 2D düello arenası — 10 Arena, 12 Silah, 18 Kart, 21 Sinerji, 5 Boss, Solo Kupa ve Online 1v1 P2P.',
         start_url: './index.html',
         scope: './',
         display: 'fullscreen',
@@ -48,7 +48,7 @@ function buildManifestJson() {
 }
 
 function buildServiceWorkerJs() {
-    return `const CACHE_NAME = 'pistol-wars-overdrive-v1';
+    return `const CACHE_NAME = 'pistol-wars-overdrive-v52';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.svg', './icon-512.svg'];
 
 self.addEventListener('install', (event) => {

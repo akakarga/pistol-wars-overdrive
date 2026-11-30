@@ -1,8 +1,8 @@
 # PRODUCT.md — PISTOL WARS: RECOIL OVERDRIVE
 
 - **register:** product (tactical web arcade game + HUD/overlay UI)
-- **runtime-invariant:** Zero-install browser arcade duel; standalone single-file output (`index.html`, `<500 KB`) that runs immediately via double-click `file://`, static HTTP, and web portals without external APIs or build friction for end players.
-- **primary-language:** Turkish UI (`tr`), pure deterministic Canvas 2D + Web Audio API simulation.
+- **runtime-invariant:** Zero-install browser arcade duel; standalone single-file output (`index.html`, `<960 KB` cap, `874.6 KB` current build) that runs immediately via double-click `file://`, static HTTP, and web portals without external APIs or build friction for end players.
+- **primary-language:** Bilingual Turkish & English UI (`tr` / `en`), pure deterministic Canvas 2D + optional zero-copy WebGL2 shader overlay + Web Audio API simulation.
 
 ---
 

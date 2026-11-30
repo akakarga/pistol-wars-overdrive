@@ -13,8 +13,8 @@ function makeSeededRng(seed = 12345) {
     };
 }
 
-test('all 8 weapons can equip, shoot cleanly, flip recoil, and handle specials', () => {
-    assert.equal(WEAPON_KEYS.length, 8);
+test('all 12 weapons can equip, shoot cleanly, flip recoil, and handle specials', () => {
+    assert.equal(WEAPON_KEYS.length, 12);
     for (const weaponKey of WEAPON_KEYS) {
         const sim = new GameSimulation({
             rng: makeSeededRng(42),
@@ -339,7 +339,7 @@ test('SURVIVAL mode advances waves, spawns boss at wave 5, and tracks lives to G
         sim.blueGun.hasShield = false;
         sim.blueGun.spawnProtectTimer = 0;
         sim.damageOrKillGun(sim.blueGun, false, 'TAM İSABET!', -5, false, 'PISTOL');
-        for (let i = 0; i < 80; i++) sim.stepFixed(FIXED_DT_MS);
+        for (let i = 0; i < 110; i++) sim.stepFixed(FIXED_DT_MS);
     }
     assert.equal(sim.survivalLives, 0);
     assert.equal(sim.gameState, 'GAMEOVER');
@@ -381,7 +381,7 @@ test('REACTOR moving piston animates and BARREL blast unlocks BARREL_CHAIN achie
     assert.equal(sim.redGun.alive, false, 'Barrel blast kills nearby target');
     assert.equal(sim.matchStats.barrelKillByBlue, true);
 
-    for (let i = 0; i < 80; i++) sim.stepFixed(FIXED_DT_MS);
+    for (let i = 0; i < 110; i++) sim.stepFixed(FIXED_DT_MS);
     assert.equal(sim.gameState, 'GAMEOVER');
     assert.equal(sim.achievements.includes('BARREL_CHAIN'), true);
 });
@@ -414,11 +414,26 @@ test('PORTAL_LAB teleports bullets between linked portals without infinite loop'
     assert.equal(b.y, warpedY, 'Immediate next checkCollisions must not warp back');
 });
 
-test('new Overdrive cards and CARD_SYNERGIES apply Growth, Reversal, Homing, and Vampiric Shield', () => {
+test('new Overdrive cards and CARD_SYNERGIES apply Growth, Reversal, Homing, Vampiric Shield, and 21 Synergies', () => {
     const syns = getActiveSynergies(['RICOCHET_PLUS', 'GROWTH_SHOT', 'TURBO_CHAMBER', 'VAMPIRIC_SHIELD']);
     assert.equal(syns.some(s => s.id === 'SYN_PINBALL'), true);
     assert.equal(syns.some(s => s.id === 'SYN_IMMORTAL_DUELIST'), true);
-    assert.equal(CARD_SYNERGIES.length, 4);
+    assert.equal(CARD_SYNERGIES.length, 21);
+
+    const allCardMods = applyCardsToMods([
+        'RICOCHET_PLUS', 'GROWTH_SHOT', 'VAMPIRIC_SHIELD', 'REVERSAL_ROUND', 'HOMING_ARC',
+        'FEATHER_FRAME', 'THRUST_RECOIL', 'FAST_HANDS', 'DRUM_MAG', 'HEAVY_CALIBER', 'BLAST_CORE', 'AEGIS_CORE', 'SPLIT_BARREL'
+    ]);
+    assert.equal(allCardMods.activeSynergies.includes('SYN_SKY_DANCER'), true);
+    assert.equal(allCardMods.activeSynergies.includes('SYN_ZERO_WAIT'), true);
+    assert.equal(allCardMods.activeSynergies.includes('SYN_RAIL_CRUSHER'), true);
+    assert.equal(allCardMods.activeSynergies.includes('SYN_AEGIS_NOVA'), true);
+    assert.equal(allCardMods.activeSynergies.includes('SYN_SWARM_ARC'), true);
+    assert.equal(allCardMods.activeSynergies.includes('SYN_TIMELOOP'), true);
+    assert.equal(allCardMods.activeSynergies.includes('SYN_VAMP_DRUM'), true);
+    assert.equal(allCardMods.activeSynergies.includes('SYN_GIANT_BOOMERANG'), true);
+    assert.equal(allCardMods.activeSynergies.includes('SYN_GRAV_NOVA'), true);
+    assert.equal(allCardMods.shieldBreakPulse, true);
 
     const mods = applyCardsToMods(['RICOCHET_PLUS', 'GROWTH_SHOT', 'VAMPIRIC_SHIELD', 'REVERSAL_ROUND', 'HOMING_ARC']);
     assert.equal(mods.pinballBounceShockwave, true);
@@ -426,6 +441,32 @@ test('new Overdrive cards and CARD_SYNERGIES apply Growth, Reversal, Homing, and
     assert.equal(mods.reversalRound, true);
     assert.ok(mods.homingStrength > 0);
     assert.ok(mods.growthPerFrame > 0);
+
+    // Verify SYN_AEGIS_NOVA breaks opponent bullets in 115px EMP radius when shield breaks
+    const novaSim = new GameSimulation({
+        rng: makeSeededRng(404),
+        config: { mode: 'PVP', weaponMode: 'PISTOL', arena: 'CYBER', ruleMode: 'CLASSIC' }
+    });
+    novaSim.startFromReady();
+    novaSim.blueGun.addCard('AEGIS_CORE');
+    novaSim.blueGun.addCard('VAMPIRIC_SHIELD');
+    novaSim.blueGun.hasShield = true;
+    novaSim.blueGun.spawnProtectTimer = 0;
+    const nearbyEnemyBullet = new Bullet(novaSim.blueGun.x + 65, novaSim.blueGun.y + 8, -10, 0, false, WEAPONS.PISTOL);
+    novaSim.bullets.push(nearbyEnemyBullet);
+    novaSim.damageOrKillGun(novaSim.blueGun, false, 'HIT', -4, false, 'PISTOL');
+    assert.equal(novaSim.blueGun.hasShield, false);
+    assert.equal(nearbyEnemyBullet.active, false, 'SYN_AEGIS_NOVA clears incoming projectiles on shield break');
+
+    // Verify FAST_HANDS grants speedBoostTimer on Fast Reload trigger
+    novaSim.redGun.addCard('FAST_HANDS');
+    novaSim.redGun.isReloading = true;
+    novaSim.redGun.reloadStart = novaSim.simTimeMs - 900;
+    novaSim.redGun.ammo = 0;
+    novaSim.redGun.lastShotTime = -9999;
+    novaSim.redGun.speedBoostTimer = 0;
+    assert.equal(novaSim.shootGun(false), true);
+    assert.ok(novaSim.redGun.speedBoostTimer >= 45, 'FAST_HANDS Fast Reload grants reflex speed burst');
 
     // Growth Shot & Reversal Round bullet update
     const b = new Bullet(500, 300, 14, 0, true, WEAPONS.PISTOL, {
@@ -476,12 +517,12 @@ test('TRIALS enforces Stage 2 ricochet kill rule and unlocks TRIALS_MASTER after
     assert.equal(sim.redGun.alive, false);
     assert.equal(sim.blueScore, 1);
 
-    // Verify all 8 completed trials unlock TRIALS_MASTER
-    sim.careerStats.completedTrials = [1, 2, 3, 4, 5, 6, 7];
-    sim.restartMatch(true, { keepTrialStage: true, trialIndex: 7 });
+    // Verify all 12 completed trials unlock TRIALS_MASTER
+    sim.careerStats.completedTrials = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+    sim.restartMatch(true, { keepTrialStage: true, trialIndex: 11 });
     sim.blueScore = sim.getEffectiveWinScore();
     sim.finishMatch();
-    assert.equal(sim.careerStats.completedTrials.length, 8);
+    assert.equal(sim.careerStats.completedTrials.length, 12);
     assert.equal(sim.lastMatchSummary.completedAllTrials, true);
     assert.equal(sim.achievements.includes('TRIALS_MASTER'), true);
 });

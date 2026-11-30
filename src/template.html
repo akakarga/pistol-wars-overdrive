@@ -36,14 +36,23 @@
 
         <div class="center-hud">
             <div class="score-pill">
-                <div class="score-num blue" id="scoreBlue">0</div>
+                <div class="score-side">
+                    <div class="score-num blue" id="scoreBlue">0</div>
+                    <div class="round-pips blue" id="blueRoundPips" aria-hidden="true"></div>
+                </div>
                 <div class="round-center">
                     <div class="round-tag" id="roundLabel">RAUND 1</div>
                     <div class="win-target" id="winTargetLabel">HEDEF: 5</div>
                 </div>
-                <div class="score-num red" id="scoreRed">0</div>
+                <div class="score-side">
+                    <div class="score-num red" id="scoreRed">0</div>
+                    <div class="round-pips red" id="redRoundPips" aria-hidden="true"></div>
+                </div>
             </div>
             <div class="arcade-stage-pill" id="arcadeStageBanner">ARCADE AŞAMA 1/5</div>
+            <div class="mutator-hud-pill hidden" id="mutatorHudPill"></div>
+            <div class="parry-combo-pill hidden" id="parryComboPill">PARRY 2x</div>
+            <div class="host-paused-pill hidden" id="p2pHostPausePill"></div>
             <div class="toolbar">
                 <button class="tool-btn" id="btnMenu" type="button">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -57,6 +66,7 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
                     <span id="musicLabel">RİTİM: KAPALI</span>
                 </button>
+                <div class="surge-hud-pill hidden" id="surgeHudPill" aria-live="off"></div>
             </div>
         </div>
 
@@ -73,30 +83,59 @@
     </div>
 
     <div id="trainingBar" class="training-bar hidden">
+        <div class="training-header-row">
+            <button type="button" class="tool-btn training-mobile-toggle" id="btnTrainingToggle" aria-expanded="true">POLİGON ARACI ▲</button>
+        </div>
         <div class="training-weapons" id="trainingWeaponsRow"></div>
         <div class="training-controls">
+            <select id="trainingArenaSelect" class="training-select" aria-label="Poligon Arenası"></select>
+            <select id="trainingMutatorSelect" class="training-select" aria-label="Poligon Mutatörü"></select>
+            <button class="tool-btn" id="btnTrainingSpawnCrate" type="button">+ KUTU</button>
             <select id="trainingCardSelect" class="training-select" aria-label="Test Kartı Seç"></select>
             <button class="tool-btn" id="btnTrainingAddCard" type="button">+ KART</button>
             <button class="tool-btn" id="btnTrainingClearCards" type="button">TEMİZLE</button>
+            <button class="tool-btn" id="btnTrainingFastCd" type="button">SERİ MOD: KAPALI</button>
+            <button class="tool-btn" id="btnTrainingContinuous" type="button">SERİ: KAPALI</button>
+            <select id="trainingDummyWeaponSelect" class="training-select" aria-label="Bot Silahı"></select>
+            <button class="tool-btn" id="btnTrainingDummyShield" type="button">KALKAN: KAPALI</button>
             <button class="tool-btn" id="btnTrainingDummy" type="button">BOT ATIŞ: KAPALI</button>
+            <button class="tool-btn" id="btnTrainingResetStats" type="button">SIFIRLA</button>
+            <div class="training-telemetry" id="trainingTelemetry">ATIŞ: 0 • İSABET: %0 • SEKME: 0 • HIZ: 0 px/s</div>
         </div>
     </div>
 
-    <div id="roundBanner">
+    <div id="replayControls" class="replay-controls hidden" role="region" aria-label="Killcam Controls">
+        <button class="tool-btn replay-clip-btn hidden active" id="btnReplayClipLast" type="button">SON</button>
+        <button class="tool-btn replay-clip-btn hidden" id="btnReplayClipBest" type="button">★ EN İYİ</button>
+        <button class="tool-btn replay-spd-btn" data-spd="0.25" type="button">0.25x</button>
+        <button class="tool-btn replay-spd-btn active" data-spd="0.45" type="button">0.45x</button>
+        <button class="tool-btn replay-spd-btn" data-spd="1" type="button">1x</button>
+        <button class="tool-btn" id="btnReplayPause" type="button">⏸</button>
+        <input id="replayScrub" class="replay-scrub" type="range" min="0" max="100" value="0" aria-label="Replay Timeline">
+        <span id="replayTimecode" class="replay-timecode">0.0s / 0.0s</span>
+        <button class="tool-btn" id="btnReplayClose" type="button">×</button>
+    </div>
+
+    <div id="roundBanner" role="status" aria-live="polite">
         <div class="banner-title" id="bannerTitle">RAUND 1</div>
         <div class="banner-sub" id="bannerSub">HAZIRLAN</div>
     </div>
 
+    <div id="onboardingStrip" class="onboarding-strip hidden" role="status" aria-live="polite">
+        <span class="onboard-step" id="onboardStepText">1/2 ATEŞ ET: Dokun / Tıkla veya SPACE</span>
+        <button type="button" class="onboard-dismiss" id="btnDismissOnboarding" aria-label="Kapat">×</button>
+    </div>
+
     <div id="controlsHint">
-        <span><span class="key-pill" id="p1KeyPill">SPACE / W</span> / <span class="key-pill" id="p1PointerHint">TIK / DOKUN</span> <span id="p1CtrlAction">P1 Ateş</span></span>
-        <span id="p2ControlHint" style="display:none;"><span class="key-pill" id="p2KeyPill">↑ / ENTER</span> / <span class="key-pill" id="p2PointerHint">SAĞ EKRAN</span> <span id="p2CtrlAction">P2 Ateş</span></span>
+        <span><span class="key-pill" id="p1KeyPill">SPACE / W</span> / <span class="key-pill" id="p1PointerHint">TIK / DOKUN</span> <span id="p1CtrlAction">P1 Ateş / Odak</span></span>
+        <span id="p2ControlHint" style="display:none;"><span class="key-pill" id="p2KeyPill">↑ / ENTER</span> / <span class="key-pill" id="p2PointerHint">SAĞ EKRAN</span> <span id="p2CtrlAction">P2 Ateş / Odak</span></span>
         <span><span class="key-pill">ESC</span> <span id="escCtrlLabel">Menü</span></span>
     </div>
 
     <div id="p2pDisconnectBanner" class="p2p-disconnect-banner hidden" role="status" aria-live="polite"></div>
 
     <!-- Pause & Setup Menu Modal -->
-    <div id="menuModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div id="menuModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="menuModalTitle">
         <div class="menu-card">
             <div class="menu-header-band">
                 <div class="lang-switch" id="langToggleGroup" role="group" aria-label="Language">
@@ -105,18 +144,32 @@
                 </div>
                 <div class="title-row">
                     <svg class="title-emblem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
-                    <div class="game-title">PISTOL WARS</div>
+                    <div class="game-title" id="menuModalTitle">PISTOL WARS</div>
+                    <span class="live-stage-pill" id="liveStageBadge">● CANLI ARENA ÖNİZLEME</span>
+                    <span class="menu-rank-pill" id="menuRankPill"></span>
                 </div>
                 <div class="game-subtitle" id="menuSubtitle">RECOIL OVERDRIVE • TAKTİK DÜELLO</div>
             </div>
 
-            <div class="menu-tabs">
-                <button class="tab-btn active" id="tabBtnMatch" type="button">MAÇ &amp; SİLAHLAR</button>
-                <button class="tab-btn" id="tabBtnWorkshop" type="button">ATÖLYE &amp; BAŞARIM</button>
+            <div class="menu-tabs" role="tablist">
+                <button class="tab-btn active" id="tabBtnMatch" type="button" role="tab" aria-selected="true" aria-controls="tabPanelMatch">MAÇ &amp; SİLAHLAR</button>
+                <button class="tab-btn" id="tabBtnWorkshop" type="button" role="tab" aria-selected="false" aria-controls="tabPanelWorkshop">ATÖLYE &amp; BAŞARIM</button>
             </div>
 
-            <div id="tabPanelMatch" class="tab-panel">
-                <div class="dual-row">
+            <div id="tabPanelMatch" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnMatch">
+                <div class="menu-split-deck">
+                <div class="menu-deck-left">
+                <div class="menu-zone quick-zone">
+                    <div class="section-label" id="quickSectionLabel">Tek Tıkla Başlat</div>
+                    <div class="quick-start-bar" id="quickStartBar">
+                        <button class="quick-btn" id="btnQuickDuel" type="button">⚡ HIZLI DÜELLO</button>
+                        <button class="quick-btn" id="btnQuick2P" type="button">⚔ 2P AYNI EKRAN</button>
+                        <button class="quick-btn" id="btnQuickArcade" type="button">🏆 ARCADE KUPA</button>
+                        <button class="quick-btn" id="btnQuickTraining" type="button">🎯 POLİGON</button>
+                    </div>
+                </div>
+
+                <div class="menu-zone mode-zone">
                     <div class="section-block">
                         <div class="section-label" id="modeSectionLabel">Oyun Modu</div>
                         <div class="segmented-grid" id="modeSelect">
@@ -127,27 +180,33 @@
                             <button class="seg-btn" data-val="TRIALS" type="button">GÖREVLER</button>
                             <button class="seg-btn" data-val="DAILY" type="button">GÜNLÜK</button>
                             <button class="seg-btn" data-val="BOSS_RUSH" type="button">BOSS RUSH</button>
+                            <button class="seg-btn" data-val="TOURNAMENT" type="button">TURNUVA</button>
                             <button class="seg-btn" data-val="TRAINING" type="button">POLİGON</button>
                             <button class="seg-btn" data-val="P2P" type="button">ONLINE 1v1</button>
                         </div>
                     </div>
 
-                    <div class="section-block" id="ruleBlock">
-                        <div class="section-label" id="ruleSectionLabel">Raund Kuralı</div>
-                        <div class="segmented-grid" id="ruleSelect">
-                            <button class="seg-btn selected" data-val="CARDS" type="button">KART DÜELLOSU</button>
-                            <button class="seg-btn" data-val="CLASSIC" type="button">KLASİK</button>
+                    <div class="menu-summary-card" id="menuSummaryCard" aria-live="polite">
+                        <div class="menu-summary-top">
+                            <span class="menu-summary-mode" id="menuSummaryMode">VS AI</span>
+                            <span class="menu-summary-desc" id="menuSummaryDesc">Akıllı bota karşı taktik düello. Kurallar, silah ve arena senin seçimindir.</span>
                         </div>
+                        <div class="menu-summary-chips" id="menuSummaryChips"></div>
                     </div>
                 </div>
 
-                <div class="section-block" id="presetsBlock">
+                <div class="section-block hidden" id="arcadePreviewBlock">
+                        <div class="section-label" id="arcadePreviewTitleLabel">Arcade Kupa Rotası (5 Aşama)</div>
+                        <div class="daily-meta-row" id="arcadeBestMeta">REKOR AŞAMA: 0/5</div>
+                        <div class="daily-stage-list" id="arcadeStagePreview"></div>
+                    </div>
+                <div class="section-block menu-zone" id="presetsBlock">
                     <div class="section-label" id="presetsSectionLabel">Hızlı Parti Önayarları</div>
                     <div class="presets-grid" id="presetsGrid"></div>
                 </div>
 
                 <div class="section-block hidden" id="trialsPickerBlock">
-                    <div class="section-label" id="trialsSectionLabel">Taktik Görev Seçimi (8 Aşama)</div>
+                    <div class="section-label" id="trialsSectionLabel">Taktik Görev Seçimi (12 Aşama)</div>
                     <div class="trials-grid" id="trialsStageGrid"></div>
                     <div class="trials-desc-note" id="trialsDescNote">Görev 1 • Çaylak Bot</div>
                 </div>
@@ -155,12 +214,36 @@
                 <div class="section-block hidden" id="dailyPickerBlock">
                     <div class="section-label" id="dailySectionLabel">Günlük Tohumlu Mücadele (3 Aşama)</div>
                     <div class="daily-meta-row" id="dailyMetaLine">TOHUM: --</div>
+                    <div class="daily-meta-row daily-medal-targets" id="dailyMedalTargetsLine"></div>
+                    <div class="daily-cal-strip" id="dailyCalendarStrip"></div>
                     <div class="daily-stage-list" id="dailyStagePreview"></div>
                 </div>
 
                 <div class="section-block hidden" id="bossRushBlock">
-                    <div class="section-label" id="bossRushSectionLabel">Boss Rush Turnuvası (3 Özel Boss)</div>
+                    <div class="section-label" id="bossRushSectionLabel">Boss Rush Turnuvası (5 Özel Boss)</div>
                     <div class="boss-rush-grid" id="bossRushPreview"></div>
+                    <div class="boss-heat-wrap" id="bossHeatWrap">
+                        <div class="section-label" id="bossHeatSectionLabel">Aşırı Yük Isısı (İsteğe Bağlı Meydan Okuma)</div>
+                        <div class="heat-grid" id="bossHeatGrid"></div>
+                    </div>
+                </div>
+
+                <div class="section-block hidden" id="tournamentBlock">
+                    <div class="section-label" id="tournamentSectionLabel">Yerel Koltuk Turnuvası (4 / 8 Oyuncu Eleme)</div>
+                    <div class="segmented-grid tournament-format-grid" id="tournamentFormatSelect">
+                        <button class="seg-btn" data-val="SOLO_CUP" type="button">SOLO KUPA (1P + BOTLAR)</button>
+                        <button class="seg-btn selected" data-val="COUCH_2P" type="button">YEREL 2P</button>
+                        <button class="seg-btn" data-val="MIXED" type="button">KARMA (İNSAN + BOT)</button>
+                    </div>
+                    <div class="p2p-row">
+                        <div class="segmented-grid" id="tournamentSizeSelect" style="flex: 0 0 auto; min-width: 190px;">
+                            <button class="seg-btn selected" data-val="4" type="button">4 OYUNCU</button>
+                            <button class="seg-btn" data-val="8" type="button">8 OYUNCU</button>
+                        </div>
+                        <input id="tournamentPlayersInput" class="p2p-input" type="text" maxlength="160" placeholder="Ali, Veli, Ayşe, Zeynep..." aria-label="Turnuva Oyuncu İsimleri">
+                    </div>
+                    <div class="tournament-players-label" id="tournamentPlayersLabel">Oyuncu İsimleri (Virgülle Ayırın):</div>
+                    <div class="tournament-bracket-grid" id="tournamentPreviewBracket"></div>
                 </div>
 
                 <div class="section-block hidden" id="p2pRoomBlock">
@@ -170,13 +253,17 @@
                         <input id="p2pRoomCodeInput" class="p2p-input" type="text" maxlength="8" placeholder="ODA KODU (Örn: A7K9)" aria-label="P2P Oda Kodu">
                         <button class="tool-btn" id="btnP2pHostLocal" type="button">ODA KUR (HOST)</button>
                         <button class="tool-btn" id="btnP2pJoinLocal" type="button">KATIL (MİSAFİR)</button>
+                        <button class="tool-btn" id="btnP2pCopyLink" type="button">LİNK KOPYALA</button>
+                        <button class="tool-btn" id="btnP2pShowQr" type="button">QR DAVET</button>
                         <button class="tool-btn" id="btnP2pDisconnect" type="button">AYRIL</button>
                     </div>
+                    <div id="p2pQrWrap" class="p2p-qr-wrap hidden" aria-live="polite"></div>
                     <details class="p2p-advanced">
                         <summary id="p2pAdvSummary">Farklı Cihaz / WebRTC Davet Kodu veya Özel WebSocket Relay</summary>
                         <div class="p2p-adv-body">
                             <div class="p2p-row">
                                 <button class="tool-btn" id="btnP2pRtcOffer" type="button">1. TEKLİF OLUŞTUR (HOST)</button>
+                                <button class="tool-btn" id="btnP2pCopyOfferLink" type="button">TEKLİF LİNKİ KOPYALA</button>
                                 <button class="tool-btn" id="btnP2pRtcAnswer" type="button">2. YANIT ÜRET (MİSAFİR)</button>
                                 <button class="tool-btn" id="btnP2pRtcComplete" type="button">3. BAĞLANTIYI TAMAMLA</button>
                             </div>
@@ -189,30 +276,50 @@
                         </div>
                     </details>
                 </div>
-
-                <div class="section-block" id="aiDiffBlock">
-                    <div class="section-label" id="aiSectionLabel">Yapay Zeka Seviyesi</div>
-                    <div class="segmented-grid" id="aiSelect">
-                        <button class="seg-btn" data-val="ROOKIE" type="button">ÇAYLAK</button>
-                        <button class="seg-btn selected" data-val="SMART" type="button">USTA</button>
-                        <button class="seg-btn" data-val="GOD" type="button">EFSANE</button>
-                    </div>
                 </div>
 
-                <div class="section-block" id="mutatorBlock">
-                    <div class="section-label" id="mutatorSectionLabel">Arena Mutatörü</div>
-                    <div class="segmented-grid" id="mutatorSelect">
-                        <button class="seg-btn selected" data-val="NONE" type="button">NORMAL</button>
-                        <button class="seg-btn" data-val="LOW_GRAV" type="button">DÜŞÜK G</button>
-                        <button class="seg-btn" data-val="ONE_CHAMBER" type="button">TEK MERMİ</button>
-                        <button class="seg-btn" data-val="CHAOS_BOUNCE" type="button">KAOS SEKME</button>
-                        <button class="seg-btn" data-val="FAST_SUDDEN" type="button">HIZLI ALAN</button>
-                        <button class="seg-btn" data-val="CHAOS_ROULETTE" type="button">KURAL RULETİ</button>
+                <div class="menu-zone menu-rules-group menu-deck-right" id="menuRulesGroup">
+                    <div class="menu-group-header" id="menuRulesHeader">Maç Kuralları &amp; Arena</div>
+
+                    <div class="dual-row" id="ruleAiRow">
+                        <div class="section-block" id="ruleBlock">
+                            <div class="section-label" id="ruleSectionLabel">Raund Kuralı</div>
+                            <div class="segmented-grid" id="ruleSelect">
+                                <button class="seg-btn selected" data-val="CARDS" type="button">KART DÜELLOSU</button>
+                                <button class="seg-btn" data-val="CLASSIC" type="button">KLASİK</button>
+                            </div>
+                        </div>
+
+                        <div class="section-block" id="aiDiffBlock">
+                            <div class="section-label" id="aiSectionLabel">Yapay Zeka Seviyesi</div>
+                            <div class="segmented-grid" id="aiSelect">
+                                <button class="seg-btn" data-val="ROOKIE" type="button">ÇAYLAK</button>
+                                <button class="seg-btn selected" data-val="SMART" type="button">USTA</button>
+                                <button class="seg-btn" data-val="GOD" type="button">EFSANE</button>
+                            </div>
+                        </div>
                     </div>
-                </div>
+
+                    <div class="section-block" id="mutatorBlock">
+                        <div class="section-label" id="mutatorSectionLabel">Arena Mutatörü</div>
+                        <div class="segmented-grid" id="mutatorSelect">
+                            <button class="seg-btn selected" data-val="NONE" type="button">NORMAL</button>
+                            <button class="seg-btn" data-val="LOW_GRAV" type="button">DÜŞÜK G</button>
+                            <button class="seg-btn" data-val="ONE_CHAMBER" type="button">TEK MERMİ</button>
+                            <button class="seg-btn" data-val="CHAOS_BOUNCE" type="button">KAOS SEKME</button>
+                            <button class="seg-btn" data-val="FAST_SUDDEN" type="button">HIZLI ALAN</button>
+                            <button class="seg-btn" data-val="TURBO_RELOAD" type="button">TURBO ŞARJÖR</button>
+                            <button class="seg-btn" data-val="MIRROR_BLAST" type="button">ŞOK ÇARPMA</button>
+                            <button class="seg-btn" data-val="PARRY_OVERDRIVE" type="button">PARRY ÇILGINLIĞI</button>
+                            <button class="seg-btn" data-val="RICOCHET_ONLY" type="button">SADECE SEKME</button>
+                            <button class="seg-btn" data-val="DRAFT_START" type="button">KARTLI BAŞLANGIÇ</button>
+                            <button class="seg-btn" data-val="CHAOS_ROULETTE" type="button">KURAL RULETİ</button>
+                        </div>
+                        <div class="menu-inline-note" id="mutatorDescNote">Standart rekabetçi kurallar.</div>
+                    </div>
 
                 <div class="section-block" id="weaponBlock">
-                    <div class="section-label" id="weaponSectionLabel">Silah Kuralları (8 Silah)</div>
+                    <div class="section-label" id="weaponSectionLabel">Silah Kuralları (12 Silah)</div>
                     <div class="segmented-grid" id="weaponSelect">
                         <button class="seg-btn selected" data-val="DYNAMIC" type="button">DİNAMİK</button>
                         <button class="seg-btn" data-val="MIRROR" type="button">EŞİT</button>
@@ -225,11 +332,30 @@
                         <button class="seg-btn" data-val="ROCKET" type="button">HYDRA ROKET</button>
                         <button class="seg-btn" data-val="BURST" type="button">APEX ÜÇLÜ</button>
                         <button class="seg-btn" data-val="SHOCK" type="button">TESLA ŞOK</button>
+                        <button class="seg-btn" data-val="SAW" type="button">DİSK ATAR</button>
+                        <button class="seg-btn" data-val="MORTAR" type="button">BOMBA ATAR</button>
+                        <button class="seg-btn" data-val="MINIGUN" type="button">VULKAN</button>
+                        <button class="seg-btn" data-val="FLAK" type="button">KASET TOPU</button>
+                    </div>
+                    <div class="weapon-desc-note" id="weaponDescNote" aria-live="polite">
+                        <img class="weapon-desc-img hidden" id="weaponDescImg" alt="" />
+                        <div class="weapon-desc-body">
+                            <div class="weapon-desc-head">
+                                <span class="weapon-desc-name" id="weaponDescName">DİNAMİK</span>
+                                <span class="weapon-desc-badge hidden" id="weaponDescBadge"></span>
+                            </div>
+                            <div class="weapon-desc-text" id="weaponDescText">Her raundda tüm oyunculara farklı veya sürpriz silahlar dağıtılır.</div>
+                            <div class="weapon-stat-bars hidden" id="weaponStatBars"></div>
+                        </div>
+                    </div>
+                    <div class="p2-weapon-row hidden" id="p2WeaponRow">
+                        <label class="p2-weapon-label" for="p2WeaponSelect" id="p2WeaponLabel">P2 / Rakip Silahı</label>
+                        <select id="p2WeaponSelect" class="training-select" aria-label="P2 / Rakip Silahı"></select>
                     </div>
                 </div>
 
                 <div class="dual-row" id="arenaScoreBlock">
-                    <div class="section-block">
+                    <div class="section-block" id="arenaBlock">
                         <div class="section-label" id="arenaSectionLabel">Arena Ortamı</div>
                         <div class="segmented-grid" id="arenaSelect">
                             <button class="seg-btn selected" data-val="CYBER" type="button">SİBER</button>
@@ -239,12 +365,17 @@
                             <button class="seg-btn" data-val="REACTOR" type="button">ASANSÖR</button>
                             <button class="seg-btn" data-val="PORTAL_LAB" type="button">GEÇİT</button>
                             <button class="seg-btn" data-val="SLIPSTREAM" type="button">TÜRBİN</button>
+                            <button class="seg-btn" data-val="PRISM" type="button">PRİZMA</button>
+                            <button class="seg-btn" data-val="CHRONO" type="button">KRONO</button>
+                            <button class="seg-btn" data-val="MIRROR_VAULT" type="button">AYNA</button>
                         </div>
+                        <div class="arena-desc-note" id="arenaDescNote"></div>
                     </div>
 
-                    <div class="section-block">
+                    <div class="section-block" id="scoreBlock">
                         <div class="section-label" id="scoreSectionLabel">Galibiyet Hedefi</div>
                         <div class="segmented-grid" id="scoreSelect">
+                            <button class="seg-btn" data-val="2" type="button">2 PUAN</button>
                             <button class="seg-btn" data-val="3" type="button">3 PUAN</button>
                             <button class="seg-btn selected" data-val="5" type="button">5 PUAN</button>
                             <button class="seg-btn" data-val="7" type="button">7 PUAN</button>
@@ -252,7 +383,34 @@
                     </div>
                 </div>
 
-                <div class="section-block" id="keyPresetBlock">
+                <details class="custom-lab-details" id="customLabBlock">
+                    <summary id="customLabSummary">Özel Kural Laboratuvarı (Fizik &amp; Kalkan)</summary>
+                    <div class="custom-lab-grid">
+                        <div class="volume-control">
+                            <div class="section-label"><span id="customGravLabel">Yerçekimi:</span> <span id="customGravVal">1.00x</span></div>
+                            <input id="customGravSlider" type="range" min="50" max="150" step="5" value="100" aria-label="Yerçekimi Çarpanı">
+                        </div>
+                        <div class="volume-control">
+                            <div class="section-label"><span id="customSpeedLabel">Mermi Hızı:</span> <span id="customSpeedVal">1.00x</span></div>
+                            <input id="customSpeedSlider" type="range" min="70" max="140" step="5" value="100" aria-label="Mermi Hızı Çarpanı">
+                        </div>
+                        <div class="custom-lab-row">
+                            <label class="section-label" for="customBounceSelect" id="customBounceLabel">Ekstra Sekme:</label>
+                            <select id="customBounceSelect" class="training-select">
+                                <option value="0">+0</option>
+                                <option value="1">+1</option>
+                                <option value="2">+2</option>
+                                <option value="3">+3</option>
+                            </select>
+                            <button class="tool-btn" id="btnCustomShield" type="button"><span id="customShieldLabel">Başlangıç Kalkanı:</span> <span id="customShieldVal">KAPALI</span></button>
+                            <button class="tool-btn" id="btnCustomReset" type="button">VARSAYILANA SIFIRLA</button>
+                        </div>
+                    </div>
+                </details>
+                </div>
+                </div>
+
+                <div class="section-block menu-zone" id="keyPresetBlock">
                     <div class="section-label" id="keyPresetSectionLabel">2P Klavye &amp; Anti-Ghosting Düzeni</div>
                     <div class="key-presets-grid" id="keyPresetSelect">
                         <button class="seg-btn selected" data-val="DEFAULT" type="button">STANDART (SPACE + ↑)</button>
@@ -271,8 +429,14 @@
                 </div>
             </div>
 
-            <div id="tabPanelWorkshop" class="tab-panel hidden">
-                <div class="section-block">
+            <div id="tabPanelWorkshop" class="tab-panel hidden" role="tabpanel" aria-labelledby="tabBtnWorkshop">
+                <div class="sub-tabs-bar" id="workshopJumpBar">
+                    <button class="sub-tab-btn active" id="wsJumpCosmetics" type="button">Temalar &amp; Nişangah</button>
+                    <button class="sub-tab-btn" id="wsJumpProgress" type="button">Kariyer &amp; Ödüller</button>
+                    <button class="sub-tab-btn" id="wsJumpCodex" type="button">Silahlar &amp; Sinerjiler</button>
+                </div>
+
+                <div class="section-block" id="wsSectionCosmetics">
                     <div class="section-label" id="themeP1SectionLabel">P1 Mermi &amp; Silah İz Teması</div>
                     <div class="theme-grid" id="themeGrid"></div>
                 </div>
@@ -280,6 +444,16 @@
                 <div class="section-block">
                     <div class="section-label" id="themeP2SectionLabel">P2 / Rakip İz Teması</div>
                     <div class="theme-grid" id="p2ThemeGrid"></div>
+                </div>
+
+                <div class="section-block">
+                    <div class="section-label" id="reticleSectionLabel">Nişangah Stili (Başarım Ödülü)</div>
+                    <div class="theme-grid" id="reticleGrid"></div>
+                </div>
+
+                <div class="section-block">
+                    <div class="section-label" id="pilotTitleSectionLabel">Pilot Çağrı Kodu (Başarım &amp; Kariyer Ünvanı)</div>
+                    <div class="theme-grid" id="pilotTitleGrid"></div>
                 </div>
 
                 <div class="section-block volume-grid">
@@ -291,6 +465,14 @@
                         <div class="section-label"><span id="musicVolLabel">Müzik / Ritim:</span> <span id="musicVolumeVal">%70</span></div>
                         <input id="musicVolumeSlider" type="range" min="0" max="100" step="5" value="70" aria-label="Müzik Düzeyi">
                     </div>
+                </div>
+
+                <div class="section-block section-row-split">
+                    <div>
+                        <div class="section-label" id="gfxTitle">Görsel Motor • WebGL2 Shader &amp; Işıklandırma</div>
+                        <div class="section-subdesc" id="gfxDesc">Dinamik GPU nokta ışıklandırma, şok dalgası kırılması, neon bloom ve CRT modu.</div>
+                    </div>
+                    <button class="tool-btn active" id="btnGfxMode" type="button"><span id="gfxModeLabel">ULTRA GPU</span></button>
                 </div>
 
                 <div class="section-block section-row-split">
@@ -309,27 +491,41 @@
                     <button class="tool-btn" id="btnColorblind" type="button"><span id="colorblindLabel">KAPALI</span></button>
                 </div>
 
-                <div class="section-block">
-                    <div class="section-label" id="codexTitleLabel">Silah Ansiklopedisi (8 Silah) &amp; Sinerjiler</div>
+                <div class="section-block" id="wsSectionProgress">
+                    <div class="section-label" id="careerStatsTitleLabel">Kariyer Özeti &amp; Rekorlar</div>
+                    <div class="workshop-rank-card" id="workshopRankCard"></div>
+                    <div class="workshop-career-strip" id="workshopCareerStats"></div>
+                    <div class="section-label" id="analyticsTitleLabel" style="margin-top:12px;">Savaş Analitiği &amp; Silah Ustalığı</div>
+                    <div class="analytics-grid" id="workshopAnalyticsWrap"></div>
+                    <div class="section-label" id="matchHistoryTitle" style="margin-top:14px;">Son Maç Dosyası</div>
+                    <div class="match-history-list" id="matchHistoryList"></div>
+                </div>
+
+                <div class="section-block" id="wsSectionCodex">
+                    <div class="section-label" id="codexTitleLabel">Silah Ansiklopedisi (12 Silah) &amp; 21 Sinerji</div>
                     <div class="codex-grid" id="codexGrid"></div>
                     <div class="synergies-grid" id="synergiesList"></div>
+                    <div class="section-label" id="cardsCodexTitleLabel" style="margin-top:12px;">Overdrive Kartları (18 Kart)</div>
+                    <div class="cards-codex-grid" id="cardsCodexGrid"></div>
                 </div>
 
                 <div class="section-block">
-                    <div class="section-label" id="achTitleLabel">Kariyer Başarımları (14 Başarım)</div>
+                    <div class="section-label" id="achTitleLabel">Kariyer Başarımları (20 Başarım)</div>
                     <div class="ach-grid" id="achievementsList"></div>
                 </div>
             </div>
 
+            <div id="menuShareNote" class="share-status-note hidden"></div>
             <div class="modal-actions">
                 <button class="primary-btn" id="btnStartMatch" type="button">YENİ MAÇ BAŞLAT</button>
+                <button class="secondary-btn" id="btnCopyRuleLink" type="button">MEYDAN OKUMA LİNKİ</button>
                 <button class="secondary-btn" id="btnResumeMatch" type="button">DEVAM ET</button>
             </div>
         </div>
     </div>
 
     <!-- Between-Round Overdrive Card Draft Modal -->
-    <div id="cardDraftModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div id="cardDraftModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="draftRecipientLabel">
         <div class="menu-card draft-card-shell">
             <div class="winner-badge draft-header-badge" id="draftHeaderBadge">
                 KART DÜELLOSU • YENİLEN GÜÇLENİR
@@ -337,6 +533,10 @@
             <div class="winner-headline" id="draftRecipientLabel">SENİN YÜKSELTME KARTIN</div>
             <div class="draft-subhint" id="draftSubhint">
                 3 taktik karttan 1 tanesini seçerek sıradaki raunda avantajla gir (1 / 2 / 3).
+            </div>
+            <div class="draft-build-row">
+                <div class="draft-self-build hidden" id="draftSelfBuild"></div>
+                <div class="draft-opponent-build hidden" id="draftOpponentBuild"></div>
             </div>
             <div class="card-draft-grid" id="draftCardsGrid"></div>
             <div class="draft-footer-row">
@@ -346,7 +546,7 @@
     </div>
 
     <!-- Match End / Statistics Modal -->
-    <div id="gameOverModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div id="gameOverModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="winnerHeadline">
         <div class="menu-card game-over-card">
             <div class="game-over-scroll" id="gameOverBody">
                 <div class="winner-badge-wrap">
@@ -357,6 +557,7 @@
                     SKOR: 5 - 3
                 </div>
                 <div class="session-set-line hidden" id="sessionSetLine">OTURUM SETİ: 0 - 0</div>
+                <div class="rank-up-banner hidden" id="rankUpBanner" role="status" aria-live="polite"></div>
 
                 <div class="unlock-toast" id="newlyUnlockedBanner"></div>
 
@@ -367,6 +568,17 @@
                 <div class="accolades-wrap hidden" id="accoladesWrap">
                     <div class="accolades-title" id="accoladesTitle">MAÇ ÜNVANLARI</div>
                     <div class="accolades-row" id="accoladesRow"></div>
+                </div>
+
+                <div class="tournament-end-wrap hidden" id="tournamentEndWrap">
+                    <div class="tournament-bracket-grid" id="tournamentEndBracket"></div>
+                </div>
+
+                <div class="gameover-recap hidden" id="gameOverRecap"></div>
+
+                <div class="gameover-mastery-wrap hidden" id="gameOverMasteryWrap">
+                    <div class="accolades-title" id="masteryTitle">SİLAH USTALIĞI İLERLEMESİ</div>
+                    <div class="gameover-mastery-row" id="gameOverMastery"></div>
                 </div>
 
                 <div class="stats-grid">
@@ -386,13 +598,25 @@
                         <div class="stat-label" id="statCratesLabel">Toplanan İkmal</div>
                         <div class="stat-val" id="statCrates">0 / 0</div>
                     </div>
+                    <div class="stat-box">
+                        <div class="stat-label" id="statFastReloadsLabel">Hızlı Dolum</div>
+                        <div class="stat-val" id="statFastReloads">0 / 0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label" id="statStyleKillsLabel">Stil Sayısı (Sekme+Hava)</div>
+                        <div class="stat-val" id="statStyleKills">0 / 0</div>
+                    </div>
                 </div>
                 <div class="p2p-rematch-note hidden" id="p2pRematchNote"></div>
             </div>
 
+            <div class="share-status-note hidden" id="killcamExportNote"></div>
             <div class="modal-actions">
                 <button class="primary-btn hidden-btn" id="btnNextStage" type="button">SONRAKİ AŞAMAYA GEÇ</button>
+                <button class="secondary-btn hidden-btn" id="btnPlayOfMatch" type="button">★ MAÇIN HAREKETİ</button>
                 <button class="secondary-btn hidden-btn" id="btnKillcamReplay" type="button">SON VURUŞU İZLE (0.45x)</button>
+                <button class="secondary-btn hidden-btn" id="btnExportKillcam" type="button">KLİP İNDİR (.WEBM)</button>
+                <button class="secondary-btn" id="btnDownloadShareCard" type="button">ZAFER KARTI (.PNG)</button>
                 <button class="primary-btn hidden-btn" id="btnPortalRevive" type="button">REKLAM İZLE (+1 CAN)</button>
                 <button class="primary-btn" id="btnPlayAgain" type="button">TEKRAR OYNA</button>
                 <button class="secondary-btn" id="btnRandomRematch" type="button">RASTGELE ARENA</button>
@@ -401,7 +625,23 @@
         </div>
     </div>
 
+    <div id="synergyPopover" class="synergy-popover hidden" role="dialog" aria-hidden="true" aria-labelledby="synPopTitle">
+        <div class="syn-pop-head">
+            <div class="syn-pop-title-wrap">
+                <svg class="syn-pop-bolt" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+                <span class="syn-pop-title" id="synPopTitle"></span>
+            </div>
+            <button class="syn-pop-close" id="btnCloseSynPop" type="button" aria-label="Close">×</button>
+        </div>
+        <div class="syn-pop-reqs" id="synPopReqs"></div>
+        <div class="syn-pop-desc" id="synPopDesc"></div>
+        <div class="syn-pop-stage" id="synPopStage">
+            <canvas id="synergyPreviewCanvas" width="228" height="104"></canvas>
+        </div>
+    </div>
+
     <canvas id="gameCanvas" tabindex="-1"></canvas>
+    <canvas id="glPostCanvas" aria-hidden="true"></canvas>
 
     <script>
 /* __INLINE_JS__ */
