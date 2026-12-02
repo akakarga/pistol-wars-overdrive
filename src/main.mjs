@@ -73,6 +73,7 @@ export function bootGame() {
         const sdStart = fastTiming ? 10000 : SUDDEN_DEATH_START_MS;
         return {
             gameState: simRef.gameState,
+            isReplay: Boolean(isKillcamPlaying),
             arena: simRef.getEffectiveArena(),
             isMatchPoint,
             isBoss: simRef.isBossEncounter(),
@@ -208,7 +209,14 @@ export function bootGame() {
     let killcamAbortFn = null;
     let isAdBreakActive = false;
     let netSyncCounter = 0;
+    let p2pNetSeq = 0;
     let lastSentP2pState = null;
+
+    const sendHostState = (reliable = false) => {
+        if (!p2p.connected || p2p.role !== 'HOST') return;
+        lastSentP2pState = sim.gameState;
+        p2p.send({ t: 'STATE', snap: sim.getNetworkSnapshot(++p2pNetSeq), reliable: Boolean(reliable) });
+    };
 
     let ui = null;
     let lastPortalPlaying = false;
@@ -234,33 +242,36 @@ export function bootGame() {
             if (!msg) return;
             if (p2p.role === 'HOST') {
                 if (msg.t === 'HELLO') {
+                    if (sim.config.mode === 'P2P' && sim.gameState === 'PLAYING' && sim.roundElapsedMs > 1200) {
+                        sendHostState(true);
+                        return;
+                    }
                     localRematchVoted = false;
                     remoteRematchVoted = false;
                     localRematchRandomArena = false;
                     remoteRematchRandomArena = false;
                     lastSentP2pState = null;
+                    p2pNetSeq = 0;
                     sim.config.mode = 'P2P';
                     sim.sessionSetScore = { blue: 0, red: 0 };
                     replay.clear();
                     sim.restartMatch(true);
-                    lastSentP2pState = sim.gameState;
-                    p2p.send({ t: 'STATE', snap: sim.getSnapshot(), reliable: true });
+                    sendHostState(true);
                     flushEvents();
                 } else if (msg.t === 'INPUT_FIRE') {
-                    sim.queueShotInput(false);
+                    const lagBuffer = 115 + Math.min(50, Math.round((p2p.pingMs || 0) * 0.5));
+                    sim.queueShotInput(false, lagBuffer);
                     flushEvents();
                 } else if (msg.t === 'INPUT_HOLD') {
                     sim.setHoldInput(false, Boolean(msg.held));
                     flushEvents();
                 } else if (msg.t === 'DRAFT_PICK' && sim.gameState === 'CARD_DRAFT' && sim.pendingCardDraft?.recipientSide === 'red') {
                     sim.pickDraftCard(msg.index);
-                    lastSentP2pState = sim.gameState;
-                    p2p.send({ t: 'STATE', snap: sim.getSnapshot(), reliable: true });
+                    sendHostState(true);
                     flushEvents();
                 } else if (msg.t === 'DRAFT_REROLL' && sim.gameState === 'CARD_DRAFT' && sim.pendingCardDraft?.recipientSide === 'red') {
                     if (sim.rerollDraftCards()) {
-                        lastSentP2pState = sim.gameState;
-                        p2p.send({ t: 'STATE', snap: sim.getSnapshot(), reliable: true });
+                        sendHostState(true);
                         flushEvents();
                     }
                 } else if (msg.t === 'REMATCH_VOTE' && sim.gameState === 'GAMEOVER') {
@@ -275,13 +286,17 @@ export function bootGame() {
                         remoteRematchRandomArena = false;
                         sim.triggerRematch({ randomArena: useRandomArena });
                         ui?.triggerSplitGuide();
-                        lastSentP2pState = sim.gameState;
-                        p2p.send({ t: 'STATE', snap: sim.getSnapshot(), reliable: true });
+                        sendHostState(true);
                         flushEvents();
                     }
                 }
             } else if (p2p.role === 'GUEST') {
+                if (msg.t === 'WELCOME') {
+                    sim.lastNetSeq = -1;
+                    return;
+                }
                 if (msg.t === 'STATE' && msg.snap) {
+                    if (typeof msg.snap.seq === 'number' && msg.snap.seq <= sim.lastNetSeq) return;
                     const prevState = sim.gameState === 'MENU' ? sim.stateBeforeMenu : sim.gameState;
                     const prevDraftSig = sim.pendingCardDraft
                         ? `${sim.pendingCardDraft.recipientSide}|${(sim.pendingCardDraft.cards || []).map(c => c.id).join(',')}|${sim.pendingCardDraft.rerollsLeft ?? ''}`
@@ -442,12 +457,14 @@ export function bootGame() {
         return { ok: true, format: 'json' };
     };
 
-    const exportKillcamClip = async (clip = 'LAST') => {
-        const useClip = clip === 'BEST' && replay.hasBestHighlight() ? 'BEST' : 'LAST';
+    const exportKillcamClip = async (clip = null) => {
+        const requested = clip || (replay.activeClip === 'BEST' ? 'BEST' : 'LAST');
+        const useClip = requested === 'BEST' && replay.hasBestHighlight() ? 'BEST' : 'LAST';
         const framesList = replay.getActiveFrames(useClip);
         if (!Array.isArray(framesList) || framesList.length < 6) return { ok: false, format: 'none' };
         if (isExportingKillcam) return { ok: false, format: 'busy' };
-        if (isKillcamPlaying) stopKillcam();
+        const exportSpeed = replay.speed && replay.speed > 0.1 ? replay.speed : 0.45;
+        if (isKillcamPlaying) stopKillcam(false);
 
         const canRecordStream = typeof MediaRecorder !== 'undefined' && typeof canvas.captureStream === 'function';
         if (!canRecordStream) {
@@ -487,7 +504,7 @@ export function bootGame() {
                     try { t.stop(); } catch (_) { /* noop */ }
                 });
             }
-            return downloadKillcamJsonFallback();
+            return downloadKillcamJsonFallback(useClip);
         }
 
         return new Promise((resolve) => {
@@ -528,7 +545,7 @@ export function bootGame() {
                 if (finished) return;
                 finished = true;
                 cleanup();
-                resolve(downloadKillcamJsonFallback());
+                resolve(downloadKillcamJsonFallback(useClip));
             };
 
             recorder.onstop = () => {
@@ -538,10 +555,11 @@ export function bootGame() {
                 const blob = new Blob(chunks, { type });
                 cleanup();
                 if (blob.size > 0) {
-                    triggerBlobDownload(blob, `pistol-wars-killcam-${Date.now()}.webm`);
-                    resolve({ ok: true, format: 'webm' });
+                    const prefix = useClip === 'BEST' ? 'pistol-wars-best-clip' : 'pistol-wars-killcam';
+                    triggerBlobDownload(blob, `${prefix}-${Date.now()}.webm`);
+                    resolve({ ok: true, format: 'webm', clip: useClip });
                 } else {
-                    resolve(downloadKillcamJsonFallback());
+                    resolve(downloadKillcamJsonFallback(useClip));
                 }
             };
 
@@ -549,7 +567,7 @@ export function bootGame() {
             syncReplayBar();
             document.getElementById('gameOverModal')?.classList.add('hidden');
             renderer.resetVisuals?.(framesList[0]?.arena || sim.getEffectiveArena());
-            replay.setSpeed(1);
+            replay.setSpeed(exportSpeed);
             try {
                 recorder.start(100);
             } catch (_) {
@@ -684,8 +702,7 @@ export function bootGame() {
                 remoteRematchRandomArena = false;
                 sim.triggerRematch({ randomArena: useRandomArena });
                 ui?.triggerSplitGuide();
-                lastSentP2pState = sim.gameState;
-                p2p.send({ t: 'STATE', snap: sim.getSnapshot(), reliable: true });
+                sendHostState(true);
                 flushEvents();
             } else {
                 p2p.send({ t: 'REMATCH_STATE', hostVoted: true });
@@ -922,6 +939,10 @@ export function bootGame() {
                 if (sim.config.mode === 'P2P' && p2p.role === 'GUEST') {
                     if (sim.gameState === 'PLAYING') {
                         audio.init();
+                        if (sim.redGun.alive && !sim.redGun.isReloading && sim.redGun.ammo > 0) {
+                            sim.redGun.slideKick = Math.max(sim.redGun.slideKick || 0, 5);
+                            audio.playUiTick();
+                        }
                         p2p.send({ t: 'INPUT_FIRE' });
                         p2p.send({ t: 'INPUT_HOLD', held: true });
                     }
@@ -972,6 +993,10 @@ export function bootGame() {
                 if (sim.config.mode === 'P2P' && p2p.role === 'GUEST') {
                     if (sim.gameState === 'PLAYING') {
                         audio.init();
+                        if (sim.redGun.alive && !sim.redGun.isReloading && sim.redGun.ammo > 0) {
+                            sim.redGun.slideKick = Math.max(sim.redGun.slideKick || 0, 5);
+                            audio.playUiTick();
+                        }
                         p2p.send({ t: 'INPUT_FIRE' });
                     } else if (sim.gameState === 'GAMEOVER' && isModalConfirm) {
                         const focusedBtn = document.activeElement?.closest?.('#gameOverModal button');
@@ -1023,19 +1048,19 @@ export function bootGame() {
                         return;
                     }
                     if (sum?.dailyHasNext) {
-                        sim.advanceDailyStage();
+                        sim.advanceDailyStage({ withVictoryDraft: true });
                         ui?.triggerSplitGuide();
                         flushEvents();
                         return;
                     }
                     if (sum?.bossRushHasNext) {
-                        sim.advanceBossRushStage();
+                        sim.advanceBossRushStage({ withVictoryDraft: true });
                         ui?.triggerSplitGuide();
                         flushEvents();
                         return;
                     }
                     if (sum?.arcadeHasNextStage) {
-                        sim.advanceArcadeStage();
+                        sim.advanceArcadeStage({ withVictoryDraft: true });
                         ui?.triggerSplitGuide();
                         flushEvents();
                         return;
@@ -1055,7 +1080,7 @@ export function bootGame() {
                         keepBossRushStage: keepBossRush,
                         bossRushIndex: keepBossRush ? sim.bossRushIndex : 0,
                         bossRushHeatMods: ui?.bossRushHeatMods,
-                        restoreStageCards: Boolean(keepDaily || keepBossRush),
+                        restoreStageCards: Boolean(keepStage || keepDaily || keepBossRush),
                         keepStageCards: false,
                         tournamentSize: ui?.tournamentSize,
                         tournamentPlayersRaw: ui?.tournamentPlayersRaw,
@@ -1133,6 +1158,8 @@ export function bootGame() {
             localRematchVoted = false;
             remoteRematchVoted = false;
             lastSentP2pState = null;
+            p2pNetSeq = 0;
+            sim.lastNetSeq = -1;
             const prevMode = sim.config.mode;
             const ok = transport === 'WS'
                 ? p2p.connectWebSocket({ url, roomCode, role: 'HOST' })
@@ -1150,6 +1177,7 @@ export function bootGame() {
         onJoinP2pGuest: ({ transport, roomCode, url }) => {
             localRematchVoted = false;
             remoteRematchVoted = false;
+            sim.lastNetSeq = -1;
             const prevMode = sim.config.mode;
             const ok = transport === 'WS'
                 ? p2p.connectWebSocket({ url, roomCode, role: 'GUEST' })
@@ -1161,6 +1189,13 @@ export function bootGame() {
             sim.config.mode = 'P2P';
             guestAwaitingInitialSync = true;
             return true;
+        },
+        onGuestP2pReady: () => {
+            localRematchVoted = false;
+            remoteRematchVoted = false;
+            sim.config.mode = 'P2P';
+            sim.lastNetSeq = -1;
+            guestAwaitingInitialSync = true;
         }
     });
 
@@ -1219,6 +1254,13 @@ export function bootGame() {
                 clipBestBtn.blur();
             });
         }
+        const exportBarBtn = document.getElementById('btnReplayExport');
+        if (exportBarBtn) {
+            exportBarBtn.addEventListener('click', () => {
+                exportKillcamClip(replay.activeClip === 'BEST' ? 'BEST' : 'LAST');
+                exportBarBtn.blur();
+            });
+        }
     }
     document.getElementById('btnMenu')?.addEventListener('click', () => {
         if (isKillcamPlaying || isExportingKillcam) stopKillcam(false);
@@ -1260,11 +1302,17 @@ export function bootGame() {
                 const replayEvs = replay.consumePlaybackEvents();
                 if (replayEvs.length > 0) {
                     renderer.processEvents(replayEvs);
-                    audio.handleEvents(replayEvs);
+                    if (!replay.paused) audio.handleEvents(replayEvs);
                 }
                 const fxGap = replay.paused ? 0 : Math.min(40, frameGap);
                 renderer.stepFx(fxGap, slowMo, false, replayView);
-                renderer.render(replayView, { isReplay: true });
+                const replayLocalSide = (sim.config.mode === 'P2P' && p2p.role === 'GUEST') ? 'red' : 'blue';
+                renderer.render(replayView, {
+                    isReplay: true,
+                    localSide: replayLocalSide,
+                    weaponKills: persistentState.careerStats?.weaponKills,
+                    highlightMeta: typeof replay.getBestHighlightMeta === 'function' ? replay.getBestHighlightMeta() : null
+                });
                 const scrub = document.getElementById('replayScrub');
                 if (scrub && document.activeElement !== scrub && typeof replay.getProgress === 'function') {
                     scrub.value = String(Math.round(replay.getProgress() * 100));
@@ -1308,8 +1356,7 @@ export function bootGame() {
                     const stateChanged = lastSentP2pState !== sim.gameState;
                     netSyncCounter++;
                     if (stateChanged || netSyncCounter % 2 === 0) {
-                        lastSentP2pState = sim.gameState;
-                        p2p.send({ t: 'STATE', snap: sim.getSnapshot(), reliable: stateChanged });
+                        sendHostState(stateChanged);
                     }
                 }
             }

@@ -357,8 +357,18 @@ export function getRecentDateKeys(count = 7, baseDate = new Date()) {
     return out;
 }
 
+const SURVIVAL_ARCHETYPES = [
+    { id: 'RICOCHET_SNIPER', tr: 'SEKME KESKİNİ', en: 'RICOCHET SNIPER', core: ['RICOCHET_PLUS', 'OPTIC_LOCK'] },
+    { id: 'BLAST_JUGGERNAUT', tr: 'PATLAMA ZIRHLI', en: 'BLAST JUGGERNAUT', core: ['BLAST_CORE', 'HEAVY_CALIBER'] },
+    { id: 'PHASE_SWARM', tr: 'FAZ SÜRÜSÜ', en: 'PHASE SWARM', core: ['SPLIT_BARREL', 'TURBO_CHAMBER'] },
+    { id: 'VAMP_AEGIS', tr: 'KALKAN VAMPİRİ', en: 'VAMPIRIC AEGIS', core: ['VAMPIRIC_SHIELD', 'SHIELD_PIERCE'] },
+    { id: 'HYPER_TRICKSHOT', tr: 'TERS DÖNÜŞ USTASI', en: 'REVERSAL ACE', core: ['REVERSAL_ROUND', 'GROWTH_SHOT'] },
+    { id: 'HOMING_STRIKER', tr: 'GÜDÜMLÜ AVCI', en: 'HOMING STRIKER', core: ['HOMING_ARC', 'FEATHER_FRAME'] }
+];
+
 export function buildSurvivalEnemyCards(wave) {
     const isBoss = wave % 5 === 0;
+    const arch = SURVIVAL_ARCHETYPES[(Math.max(1, wave) - 1) % SURVIVAL_ARCHETYPES.length];
     const cardPool = [
         'TURBO_CHAMBER', 'RICOCHET_PLUS', 'HEAVY_CALIBER', 'OPTIC_LOCK',
         'FEATHER_FRAME', 'GROWTH_SHOT', 'SPLIT_BARREL', 'HOMING_ARC',
@@ -366,12 +376,21 @@ export function buildSurvivalEnemyCards(wave) {
     ];
     const cardCount = Math.min(6, Math.floor((wave - 1) / 2));
     const enemyCards = [];
-    for (let i = 0; i < cardCount; i++) {
+    for (let i = 0; i < arch.core.length && enemyCards.length < cardCount; i++) {
+        enemyCards.push(arch.core[i]);
+    }
+    for (let i = 0; enemyCards.length < cardCount && i < cardPool.length; i++) {
         const candidate = cardPool[(wave * 3 + i) % cardPool.length];
         if (!enemyCards.includes(candidate)) enemyCards.push(candidate);
     }
     if (isBoss && !enemyCards.includes('OPTIC_LOCK')) enemyCards.push('OPTIC_LOCK');
-    return { isBoss, enemyCards };
+    return {
+        isBoss,
+        enemyCards,
+        archetypeId: arch.id,
+        archetypeLabelTr: arch.tr,
+        archetypeLabelEn: arch.en
+    };
 }
 
 export function resolveModeSnapshot(ctx) {

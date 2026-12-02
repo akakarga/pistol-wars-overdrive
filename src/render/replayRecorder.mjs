@@ -34,7 +34,8 @@ const HIGHLIGHT_TAG_WEIGHTS = {
     PARRY: 28,
     BARREL: 24,
     CRIT: 18,
-    FAST: 15
+    FAST: 15,
+    RALLY: 45
 };
 
 export class ReplayRecorder {
@@ -377,6 +378,7 @@ export class ReplayRecorder {
                 isFlakShard: Boolean(b.isFlakShard),
                 liveEmpRadius: b.liveEmpRadius || 0,
                 stasisTimer: b.stasisTimer || 0,
+                deflectCount: b.deflectCount || 0,
                 active: true
             })),
             arenaObstacles: snap.arenaObstacles || [],

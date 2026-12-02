@@ -177,6 +177,7 @@ export class DomController {
         onCommercialBreak = null,
         onStartP2pHost = null,
         onJoinP2pGuest = null,
+        onGuestP2pReady = null,
         onRequestP2pRematch = null,
         onMenuToggle = null,
         onMenuDraftPreview = null,
@@ -198,6 +199,7 @@ export class DomController {
         this.onCommercialBreak = onCommercialBreak;
         this.onStartP2pHost = onStartP2pHost;
         this.onJoinP2pGuest = onJoinP2pGuest;
+        this.onGuestP2pReady = onGuestP2pReady;
         this.onRequestP2pRematch = onRequestP2pRematch;
         this.onMenuToggle = onMenuToggle;
         this.onMenuDraftPreview = onMenuDraftPreview;
@@ -1417,7 +1419,9 @@ export class DomController {
             const el = document.getElementById(containerId);
             if (!el) return;
             el.querySelectorAll('.seg-btn').forEach(btn => {
-                btn.classList.toggle('selected', btn.dataset.val === String(this.menuDraft[key]));
+                const isSelected = btn.dataset.val === String(this.menuDraft[key]);
+                btn.classList.toggle('selected', isSelected);
+                btn.setAttribute('aria-pressed', String(isSelected));
             });
         });
         this.applyModeBlockState(this.menuDraft.mode);
@@ -1473,6 +1477,7 @@ export class DomController {
         this.syncOnboardingStrip();
         $('menuShareNote')?.classList.add('hidden');
         $('menuModal').classList.remove('hidden');
+        try { $('btnStartMatch')?.focus({ preventScroll: true }); } catch (_) { /* noop */ }
         this.onMenuToggle?.(true);
     }
 
@@ -1556,8 +1561,10 @@ export class DomController {
         const sfxBtn = $('btnSfx');
         const musicBtn = $('btnMusic');
         sfxBtn.classList.toggle('active', this.audio.sfxEnabled);
+        sfxBtn.setAttribute('aria-pressed', String(Boolean(this.audio.sfxEnabled)));
         $('sfxLabel').textContent = uiStr(this.audio.sfxEnabled ? 'sfxOn' : 'sfxOff', this.lang);
         musicBtn.classList.toggle('active', this.audio.musicEnabled);
+        musicBtn.setAttribute('aria-pressed', String(Boolean(this.audio.musicEnabled)));
         $('musicLabel').textContent = uiStr(this.audio.musicEnabled ? 'musicOn' : 'musicOff', this.lang);
 
         const sfxPct = Math.round((this.audio.sfxVolume ?? 0.85) * 100);
@@ -1577,12 +1584,22 @@ export class DomController {
         const btn = $('btnGfxMode');
         const label = $('gfxModeLabel');
         const mode = ['ULTRA', 'CRT', 'CLEAN'].includes(this.persistentState.gfxMode) ? this.persistentState.gfxMode : 'ULTRA';
-        if (btn) btn.classList.toggle('active', mode !== 'CLEAN');
+        this.renderer.setGfxMode(mode, userInitiated);
+        const glActive = Boolean(this.renderer.postProcessor && this.renderer.postProcessor.isActive());
+        const crtCssFallback = mode === 'CRT' && !glActive;
+        if (typeof document !== 'undefined' && document.body) {
+            document.body.classList.toggle('crt-fallback', crtCssFallback);
+        }
+        if (btn) {
+            btn.classList.toggle('active', mode !== 'CLEAN');
+            btn.setAttribute('aria-pressed', String(mode !== 'CLEAN'));
+            btn.dataset.crtFallback = String(crtCssFallback);
+            btn.title = crtCssFallback ? (this.lang === 'en' ? 'CSS CRT scanlines active (WebGL inactive)' : 'CSS CRT tarama çizgileri aktif (WebGL pasif)') : '';
+        }
         if (label) {
             const key = mode === 'CRT' ? 'gfxCrt' : (mode === 'CLEAN' ? 'gfxClean' : 'gfxUltra');
             label.textContent = uiStr(key, this.lang);
         }
-        this.renderer.setGfxMode(mode, userInitiated);
     }
 
     syncReduceMotionButton() {
@@ -1590,6 +1607,7 @@ export class DomController {
         const label = $('reduceMotionLabel');
         const active = Boolean(this.persistentState.reduceMotion);
         btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
         label.textContent = uiStr(active ? 'onLabel' : 'offLabel', this.lang);
         const liveBadge = $('liveStageBadge');
         if (liveBadge) {
@@ -1606,7 +1624,10 @@ export class DomController {
         const btn = $('btnColorblind');
         const label = $('colorblindLabel');
         const active = Boolean(this.persistentState.colorblindMode);
-        if (btn) btn.classList.toggle('active', active);
+        if (btn) {
+            btn.classList.toggle('active', active);
+            btn.setAttribute('aria-pressed', String(active));
+        }
         if (label) label.textContent = uiStr(active ? 'onLabel' : 'offLabel', this.lang);
         if (typeof document !== 'undefined' && document.body) {
             document.body.classList.toggle('colorblind-mode', active);
@@ -1628,7 +1649,9 @@ export class DomController {
         }
 
         document.querySelectorAll('#langToggleGroup .lang-btn').forEach(btn => {
-            btn.classList.toggle('selected', btn.dataset.lang === this.lang);
+            const isSel = btn.dataset.lang === this.lang;
+            btn.classList.toggle('selected', isSel);
+            btn.setAttribute('aria-pressed', String(isSel));
         });
 
         for (const [id, key] of LANG_BINDS) {
@@ -3195,7 +3218,8 @@ export class DomController {
             IRON_TURTLE: isEn ? 'IRON TURTLE' : 'DEMİR KAPLUMBAĞA',
             VOLT_PHANTOM: isEn ? 'VOLT PHANTOM' : 'VOLT HAYALET',
             OMEGA_AEGIS: 'OMEGA AEGIS',
-            PRISM_WEAVER: isEn ? 'PRISM WEAVER' : 'PRİZMA MİMARI'
+            PRISM_WEAVER: isEn ? 'PRISM WEAVER' : 'PRİZMA MİMARI',
+            CHRONO_WARDEN: isEn ? 'CHRONO WARDEN' : 'ZAMAN BEKÇİSİ'
         };
         const bossLabel = redGun.isBoss && redGun.bossArchetype
             ? `${bossArchNames[redGun.bossArchetype] || redGun.bossArchetype.replace('_', ' ')}${redGun.bossPhase > 1 ? ' F2' : ''}`
@@ -3340,12 +3364,14 @@ export class DomController {
         this.hideRoundBanner();
         this.syncOnboardingStrip();
         const modal = $('cardDraftModal');
+        const headerBadge = $('draftHeaderBadge');
         const label = $('draftRecipientLabel');
         const subhint = $('draftSubhint');
         const selfBuildEl = $('draftSelfBuild');
         const oppBuildEl = $('draftOpponentBuild');
         const grid = $('draftCardsGrid');
         const rerollBtn = $('btnDraftReroll');
+        const pivotBtn = $('btnDraftSurvivalPivot');
 
         const isP2p = this.sim.config.mode === 'P2P';
         if (isP2p && this.p2p?.role === 'GUEST') {
@@ -3354,6 +3380,21 @@ export class DomController {
         const isMyTurn = !isP2p ||
             (this.p2p?.role === 'HOST' && draft.recipientSide === 'blue') ||
             (this.p2p?.role === 'GUEST' && draft.recipientSide === 'red');
+
+        if (headerBadge) {
+            const isEn = this.lang === 'en';
+            if (draft.kind === 'STAGE_CLEAR') {
+                headerBadge.textContent = draft.flawlessBonus
+                    ? (isEn ? 'FLAWLESS STAGE CLEAR • RARE+ & +1 REROLL' : 'KUSURSUZ AŞAMA ZAFERİ • NADİR+ & +1 YENİLEME')
+                    : (isEn ? 'STAGE CLEAR • VICTORY DRAFT' : 'AŞAMA ZAFERİ • KART ÖDÜLÜ');
+            } else if (draft.kind === 'SURVIVAL_WAVE' && draft.archetypeLabel) {
+                headerBadge.textContent = isEn
+                    ? `SURVIVAL WAVE • NEXT FOE: ${draft.archetypeLabel}`
+                    : `HAYATTA KALMA • SIRADAKİ: ${draft.archetypeLabel}`;
+            } else {
+                headerBadge.textContent = uiStr('draftBadge', this.lang);
+            }
+        }
 
         label.textContent = draft.recipientLabel;
         label.style.color = draft.recipientSide === 'blue' ? '#38bdf8' : (this.persistentState.colorblindMode ? '#f59e0b' : '#f43f5e');
@@ -3569,6 +3610,19 @@ export class DomController {
             rerollBtn.style.display = this.sim.config.mode === 'TRAINING' ? 'none' : 'inline-flex';
             rerollBtn.disabled = !isMyTurn || rerolls <= 0;
             rerollBtn.textContent = `${uiStr('draftRerollBtn', this.lang)} (${rerolls})`;
+        }
+
+        if (pivotBtn) {
+            const pivot = draft.survivalPivot;
+            const showPivot = Boolean(pivot && isMyTurn && this.sim.config.mode === 'SURVIVAL');
+            pivotBtn.classList.toggle('hidden', !showPivot);
+            pivotBtn.disabled = !showPivot;
+            if (showPivot) {
+                const isEn = this.lang === 'en';
+                pivotBtn.textContent = pivot === 'LIFE'
+                    ? (isEn ? '+1 LIFE (SKIP CARD)' : '+1 CAN AL (KART YERİNE)')
+                    : (isEn ? 'SHIELD + REROLL (SKIP CARD)' : 'KALKAN + YENİLEME (KART YERİNE)');
+            }
         }
 
         modal.classList.remove('hidden');
@@ -3847,8 +3901,8 @@ export class DomController {
                     const roundsWrap = document.createElement('div');
                     roundsWrap.className = 'recap-rounds';
                     const tagLabels = isEn
-                        ? { RICOCHET: 'BANK', AIR: 'AIR', AIR_SNIPE: 'AIR', BARREL: 'BARREL', PARRY: 'PARRY', FAST: 'BLITZ', CRIT: 'CRIT', COMEBACK: 'COMEBACK', CLUTCH: 'CLUTCH' }
-                        : { RICOCHET: 'SEKME', AIR: 'HAVA', AIR_SNIPE: 'HAVA', BARREL: 'VARİL', PARRY: 'PARRY', FAST: 'HIZLI', CRIT: 'KRİTİK', COMEBACK: 'DÖNÜŞ', CLUTCH: 'CLUTCH' };
+                        ? { RICOCHET: 'BANK', AIR: 'AIR', AIR_SNIPE: 'AIR', BARREL: 'BARREL', PARRY: 'PARRY', RALLY: 'RALLY', FAST: 'BLITZ', CRIT: 'CRIT', COMEBACK: 'COMEBACK', CLUTCH: 'CLUTCH' }
+                        : { RICOCHET: 'SEKME', AIR: 'HAVA', AIR_SNIPE: 'HAVA', BARREL: 'VARİL', PARRY: 'PARRY', RALLY: 'RALLİ', FAST: 'HIZLI', CRIT: 'KRİTİK', COMEBACK: 'DÖNÜŞ', CLUTCH: 'CLUTCH' };
                     const slice = roundHistory.slice(-10);
                     if (roundHistory.length > slice.length) {
                         roundsWrap.appendChild(mk('span', 'recap-pill', `+${roundHistory.length - slice.length}`));
@@ -4095,7 +4149,7 @@ export class DomController {
                 keepBossRushStage: keepBossRush,
                 bossRushIndex: keepBossRush ? this.sim.bossRushIndex : 0,
                 bossRushHeatMods: [...this.bossRushHeatMods],
-                restoreStageCards: Boolean(keepDaily || keepBossRush),
+                restoreStageCards: Boolean(keepStage || keepDaily || keepBossRush),
                 keepStageCards: false,
                 matchSeed: null,
                 tournamentSize: this.tournamentSize,
@@ -4114,8 +4168,14 @@ export class DomController {
         const buttons = container.querySelectorAll('.seg-btn');
         buttons.forEach(btn => {
             btn.addEventListener('click', () => {
-                buttons.forEach(b => b.classList.remove('selected'));
+                this.audio?.init?.();
+                this.audio?.playUiTick?.();
+                buttons.forEach(b => {
+                    b.classList.remove('selected');
+                    b.setAttribute('aria-pressed', 'false');
+                });
                 btn.classList.add('selected');
+                btn.setAttribute('aria-pressed', 'true');
                 this.menuDraft[configKey] = parseValue(btn.dataset.val);
                 if (configKey === 'mode' || configKey === 'mutator' || configKey === 'arena') {
                     this.applyModeBlockState(this.menuDraft.mode);
@@ -4375,6 +4435,17 @@ export class DomController {
             });
         }
 
+        const draftPivotBtn = $('btnDraftSurvivalPivot');
+        if (draftPivotBtn) {
+            draftPivotBtn.addEventListener('click', (e) => {
+                this.audio.init();
+                e.currentTarget.blur();
+                if (this.sim.claimSurvivalDraftPivot()) {
+                    this.flush();
+                }
+            });
+        }
+
         $('btnNextStage').addEventListener('click', (e) => {
             this.audio.init();
             e.currentTarget.blur();
@@ -4382,14 +4453,14 @@ export class DomController {
             if (this.sim.config.mode === 'TRIALS') {
                 this.sim.advanceTrialStage();
             } else if (this.sim.config.mode === 'DAILY') {
-                this.sim.advanceDailyStage();
+                this.sim.advanceDailyStage({ withVictoryDraft: true });
             } else if (this.sim.config.mode === 'BOSS_RUSH') {
-                this.sim.advanceBossRushStage();
+                this.sim.advanceBossRushStage({ withVictoryDraft: true });
             } else if (this.sim.config.mode === 'TOURNAMENT') {
                 this.sim.advanceTournamentMatch();
                 this.triggerSplitGuide();
             } else {
-                this.sim.advanceArcadeStage();
+                this.sim.advanceArcadeStage({ withVictoryDraft: true });
             }
             this.flush();
             this.focusCanvas();
@@ -4697,6 +4768,7 @@ export class DomController {
                 try {
                     const ans = await this.p2p.acceptWebRtcOfferAndCreateAnswer(ta?.value || '');
                     if (ta) ta.value = ans;
+                    this.onGuestP2pReady?.();
                 } catch (err) {
                     this.updateP2pStatus({ state: 'ERROR', detail: err.message });
                 }

@@ -25,7 +25,7 @@ import {
 } from './constants.mjs';
 import { clampValue, raycastArena, segmentDistSq, segmentHitsRect, traceMultiBounceRay } from './geometry.mjs';
 import { Bullet, Gun, SupplyCrate, createArenaLayout, createArenaZones } from './entities.mjs';
-import { decideAiAction, decideAiHold, drawRandomCards, inferAiPersonality, pickAiCard } from './ai.mjs';
+import { decideAiAction, decideAiHold, drawRandomCards, drawVictoryDraftCards, inferAiPersonality, pickAiCard } from './ai.mjs';
 import { computeCareerRank, evaluateMatchAchievements } from './persistence.mjs';
 import {
     BOSS_RUSH_STAGES,
@@ -110,6 +110,7 @@ export class GameSimulation {
         this.maxDeficit = { blue: 0, red: 0 };
         this.comebackAnnounced = { blue: false, red: false };
         this.roundBestParryCombo = 0;
+        this.roundMaxDeflectRally = 0;
         this.arenaSurgeTriggered = false;
         this.arenaSurgeElapsedMs = 0;
         this.arenaSurgeColor = '#38bdf8';
@@ -126,7 +127,7 @@ export class GameSimulation {
         this.bossRushIndex = 0;
         this.bossRushTotalElapsedMs = 0;
         this.bossRushHeatMods = Array.isArray(options.bossRushHeatMods)
-            ? options.bossRushHeatMods.filter(id => Boolean(BOSS_RUSH_HEAT_MODS[id]))
+            ? options.bossRushHeatMods.filter(id => BOSS_RUSH_HEAT_MODS.some(m => m.id === id))
             : [];
         this.stageStartBlueCards = [];
         this.tournamentSize = options.tournamentSize === 8 ? 8 : 4;
@@ -139,6 +140,7 @@ export class GameSimulation {
         this.survivalLives = 3;
         this.survivalReviveUsed = false;
         this.survivalMutator = null;
+        this.survivalWaveArchetype = null;
         this.trainingDummyActive = false;
         this.trainingDummyMode = 'OFF';
         this.trainingDummyWeapon = 'PISTOL';
@@ -147,6 +149,7 @@ export class GameSimulation {
         this.trainingRespawnTimerMs = 0;
         this.trainingManualWeapon = null;
         this.netTargetSnapshot = null;
+        this.lastNetSeq = -1;
         this.blueScore = 0;
         this.redScore = 0;
         this.currentRound = 1;
@@ -591,7 +594,12 @@ export class GameSimulation {
     }
 
     applySurvivalWaveEnemySetup() {
-        const { isBoss, enemyCards } = buildSurvivalEnemyCards(this.survivalWave);
+        const { isBoss, enemyCards, archetypeId, archetypeLabelTr, archetypeLabelEn } = buildSurvivalEnemyCards(this.survivalWave);
+        this.survivalWaveArchetype = {
+            id: archetypeId || 'STANDARD',
+            tr: archetypeLabelTr || '',
+            en: archetypeLabelEn || ''
+        };
         this.redGun.isBoss = isBoss;
         this.bossPhaseTriggered = false;
         if (this.survivalWave >= 6) {
@@ -789,6 +797,7 @@ export class GameSimulation {
         }
 
         this.netTargetSnapshot = null;
+        this.lastNetSeq = -1;
         this.survivalWave = 1;
         this.survivalLives = 3;
         this.survivalReviveUsed = false;
@@ -827,6 +836,7 @@ export class GameSimulation {
         this.parryCombo = 0;
         this.parryComboTimerMs = 0;
         this.roundBestParryCombo = 0;
+        this.roundMaxDeflectRally = 0;
         this.arenaSurgeTriggered = false;
         this.arenaSurgeElapsedMs = 0;
         this.arenaSurgeColor = '#38bdf8';
@@ -1075,6 +1085,13 @@ export class GameSimulation {
         this.shotBufferMs[side] = Math.max(this.shotBufferMs[side], safeWindow);
 
         const mutator = this.getEffectiveMutator();
+        if (gun.isReloading) {
+            const rDur = Math.max(1, gun.getEffectiveReloadTime(mutator));
+            const rProg = (this.simTimeMs - gun.reloadStart) / rDur;
+            if (rProg < 0.52) {
+                gun.reloadGoldLocked = true;
+            }
+        }
         if (!gun.canShoot(this.simTimeMs + safeWindow, mutator)) {
             if (this.simTimeMs - this.lastDryFireAtMs[side] >= 260) {
                 this.lastDryFireAtMs[side] = this.simTimeMs;
@@ -1163,23 +1180,32 @@ export class GameSimulation {
         this.shotBufferMs[side] = 0;
 
         const fastReloadUsed = gun.isReloading;
+        let perfectGoldReload = false;
         if (fastReloadUsed) {
+            const rDur = Math.max(1, gun.getEffectiveReloadTime(mutator));
+            const rProg = clampValue((this.simTimeMs - gun.reloadStart) / rDur, 0, 1);
+            const rSweet = gun.mods?.fastReloadThreshold ?? 0.62;
+            perfectGoldReload = !gun.reloadGoldLocked && !gun.mods?.fastReloadCrit && rProg >= rSweet && rProg <= rSweet + 0.14;
             gun.isReloading = false;
             gun.reloadSweetSpotFired = false;
+            gun.reloadGoldLocked = false;
             gun.ammo = gun.getEffectiveMaxAmmo(mutator);
             this.matchStats.fastReloads[side]++;
             if (isBlue && this.config.mode === 'TRAINING') {
                 this.trainingTelemetry.fastReloads++;
             }
             const en = this.lang === 'en';
-            this.emit({ type: 'SFX', name: 'FAST_RELOAD', x: gun.x + gun.w / 2, weaponId: gun.weapon.id });
+            this.emit({ type: 'SFX', name: perfectGoldReload ? 'PERFECT_RELOAD' : 'FAST_RELOAD', x: gun.x + gun.w / 2, weaponId: gun.weapon.id });
+            if (perfectGoldReload) {
+                this.emit({ type: 'SPARKS', x: gun.x + gun.w / 2, y: gun.y + gun.h / 2, count: 14, color: '#fde047', speed: 5.5 });
+            }
             this.emit({
                 type: 'CALLOUT',
                 x: gun.x + gun.w / 2,
                 y: gun.y - 22,
-                text: en ? 'FAST RELOAD!' : 'HIZLI DOLUM!',
-                color: '#10b981',
-                scale: 0.92
+                text: perfectGoldReload ? (en ? 'PERFECT LOCK!' : 'ALTIN KİLİT!') : (en ? 'FAST RELOAD!' : 'HIZLI DOLUM!'),
+                color: perfectGoldReload ? '#fde047' : '#10b981',
+                scale: perfectGoldReload ? 1.04 : 0.92
             });
             if (gun.mods.fastReloadThreshold < 0.62) {
                 gun.speedBoostTimer = Math.max(gun.speedBoostTimer, 78);
@@ -1225,11 +1251,14 @@ export class GameSimulation {
             (gun.ammo <= critThreshold && effectiveMaxAmmo >= 2 && gun.overchargeTimer <= 0) ||
             drumFirstShotCrit ||
             queuedCrit ||
+            perfectGoldReload ||
             Boolean(fastReloadUsed && gun.mods?.fastReloadCrit);
 
         if (gun.weapon.burstCount > 1) {
             gun.burstShotsRemaining = gun.weapon.burstCount - 1;
-            gun.burstTimerMs = gun.weapon.burstIntervalMs;
+            gun.burstTimerMs = gun.focusSnapArmed
+                ? Math.max(25, Math.round(gun.weapon.burstIntervalMs * 0.5))
+                : gun.weapon.burstIntervalMs;
             gun.pendingBurstCrit = isLastCrit;
             this.spawnShotProjectiles(gun, isLastCrit, true);
         } else {
@@ -1240,6 +1269,7 @@ export class GameSimulation {
                     gun.isReloading = true;
                     gun.reloadStart = this.simTimeMs;
                     gun.reloadSweetSpotFired = false;
+                    gun.reloadGoldLocked = false;
                     if (gun.mods.phaseDodge) {
                         this.triggerPhaseDodge(gun);
                     }
@@ -1274,15 +1304,16 @@ export class GameSimulation {
         const customRules = this.getEffectiveCustomRules();
         const chaosBonus = (activeMut === 'CHAOS_BOUNCE' || activeMut === 'RICOCHET_ONLY') ? 2 : 0;
         const firedHighAirborne = Boolean(gun.y < ARENA_TOP + 150 && gun.vy < 1.5);
-        const focusBounceBonus = ((isFocusShot && gun.weapon.id === 'SAW') ? 1 : 0) + ((gun.mods.skyBreaker && firedHighAirborne) ? 1 : 0);
+        const focusBounceBonus = ((isFocusShot && (gun.weapon.id === 'SAW' || gun.weapon.id === 'MAGNUM' || gun.weapon.id === 'RAILGUN')) ? 1 : 0) + ((gun.mods.skyBreaker && firedHighAirborne) ? 1 : 0);
         if (isFocusShot && gun.weapon.id === 'MINIGUN') {
             gun.barrelHeat = Math.min(1, (gun.barrelHeat || 0) + 0.45);
         }
         const airborneHeavyTriggered = Boolean(gun.mods.airborneHeavy && (firedHighAirborne || Math.abs(gun.vy) > 1.8 || gun.y < ARENA_BOTTOM - 160));
         const effectiveCrit = Boolean(isLastCrit || (isFocusShot && gun.mods.fastFocusCharge));
-        const sizeMult = Math.min(1.52, gun.mods.bulletSizeMult * (gun.giantAmmoTimer > 0 ? 1.28 : 1) * (airborneHeavyTriggered ? 1.12 : 1));
+        const magnumFocusCaliber = (isFocusShot && gun.weapon.id === 'MAGNUM') ? 1.20 : 1.0;
+        const sizeMult = Math.min(1.52, gun.mods.bulletSizeMult * magnumFocusCaliber * (gun.giantAmmoTimer > 0 ? 1.28 : 1) * (airborneHeavyTriggered ? 1.12 : 1));
         const focusSpeedBonus = isFocusShot
-            ? (gun.weapon.id === 'MORTAR' || gun.weapon.id === 'PISTOL' || gun.weapon.id === 'FLAK' ? 1.32 : (gun.mods.permanentLaser ? 1.26 : 1.22))
+            ? (gun.weapon.id === 'MORTAR' || gun.weapon.id === 'PISTOL' || gun.weapon.id === 'FLAK' ? 1.32 : (gun.weapon.id === 'ROCKET' ? 1.28 : (gun.mods.permanentLaser ? 1.26 : 1.22)))
             : 1.0;
         const mutSpeedMult = activeMut === 'MIRROR_BLAST' ? 0.9 : 1.0;
         const speedMult = (effectiveCrit ? 1.35 : 1.0) * focusSpeedBonus * gun.mods.bulletSpeedMult * (gun.giantAmmoTimer > 0 ? 1.1 : 1) * mutSpeedMult * customRules.bulletSpeedScale;
@@ -1299,7 +1330,7 @@ export class GameSimulation {
             const h = Math.round(gun.weapon.bulletHeight * sizeMult);
 
             const baseBlast = gun.weapon.blastRadius || 0;
-            const bonusBlast = gun.mods.bonusBlastRadius || 0;
+            const bonusBlast = (gun.mods.bonusBlastRadius || 0) + ((isFocusShot && gun.weapon.id === 'ROCKET') ? 24 : 0);
             let effectiveBlast = baseBlast > 0
                 ? baseBlast + (bonusBlast >= 105 ? 40 + (bonusBlast - 105) : bonusBlast)
                 : bonusBlast;
@@ -1356,6 +1387,9 @@ export class GameSimulation {
             bullet.justSpawned = true;
             bullet.isFocusShot = isFocusShot;
             bullet.firedHighAirborne = firedHighAirborne;
+            if (isFocusShot && gun.weapon.id === 'ROCKET') {
+                bullet.interceptHp = Math.max(bullet.interceptHp || 3, 4);
+            }
             this.bullets.push(bullet);
         }
 
@@ -1873,6 +1907,9 @@ export class GameSimulation {
         }
         if ((gun.phaseCooldownMs || 0) > 0) {
             gun.phaseCooldownMs = Math.max(0, gun.phaseCooldownMs - dt * (1000 / 60));
+        }
+        if ((gun.deflectCooldownMs || 0) > 0) {
+            gun.deflectCooldownMs = Math.max(0, gun.deflectCooldownMs - dt * (1000 / 60));
         }
 
         // Tap vs. Hold: Gyro Air-Brake & Focus Aim Sweep when fire button is held
@@ -2591,6 +2628,7 @@ export class GameSimulation {
         if (styleMeta && styleMeta.isCrit) roundTags.push('CRIT');
         if (isBarrelBlast) roundTags.push('BARREL');
         if (this.roundBestParryCombo >= 2 || this.parryCombo >= 2) roundTags.push('PARRY');
+        if ((this.roundMaxDeflectRally || 0) >= 1) roundTags.push('RALLY');
         if (this.roundElapsedMs < 4000) roundTags.push('FAST');
         if (this.config.mode !== 'SURVIVAL' && this.config.mode !== 'TRAINING') {
             const winTarget = this.getEffectiveWinScore();
@@ -2848,8 +2886,9 @@ export class GameSimulation {
     }
 
     checkCollisions() {
-        // 1. Continuous Swept Bullet vs Bullet Mid-Air Parry Clash
+        // 1. Continuous Swept Bullet vs Bullet Mid-Air Parry Clash & Point-Blank Counter-Deflect
         const parriedGroupPairs = new Set();
+        const deflectedShotGroups = new Set();
         for (let i = 0; i < this.bullets.length; i++) {
             if (this.gameState !== 'PLAYING') break;
             const b1 = this.bullets[i];
@@ -2870,6 +2909,73 @@ export class GameSimulation {
                     b2.x + b2.w / 2, b2.y + b2.h / 2
                 );
                 if (parry.distSq <= 18 * 18) {
+                    const clashX = (b1PrevCx + (b1Cx - b1PrevCx) * parry.t + b2.prevX + b2.w / 2 + ((b2.x - b2.prevX) * parry.t)) * 0.5;
+                    const clashY = (b1PrevCy + (b1Cy - b1PrevCy) * parry.t + b2.prevY + b2.h / 2 + ((b2.y - b2.prevY) * parry.t)) * 0.5;
+
+                    // Point-Blank Counter-Deflect: freshly fired shot (<=4f, <=118px from gun) intercepts traveled enemy shot (>=5f)
+                    const tryDeflect = (defBullet, inBullet) => {
+                        const defGun = defBullet.isBlue ? this.blueGun : this.redGun;
+                        if (!defGun || !defGun.alive || (defGun.deflectCooldownMs || 0) > 0) return false;
+                        if ((defBullet.lifeFrames || 0) > 4 || (inBullet.lifeFrames || 0) < 5) return false;
+                        if ((inBullet.weapon.id === 'RAILGUN' || inBullet.weapon.id === 'ROCKET') && !defBullet.isCrit && !defBullet.isFocusShot && !defBullet.hasHeavyAdvantage && defBullet.weapon.id !== inBullet.weapon.id) return false;
+                        const dKey = defBullet.shotGroupId || (defBullet.isBlue ? -1 : -2);
+                        if (deflectedShotGroups.has(dKey)) return false;
+                        const gcx = defGun.x + defGun.w * 0.5;
+                        const gcy = defGun.y + defGun.h * 0.5;
+                        if (Math.hypot(clashX - gcx, clashY - gcy) > 118) return false;
+
+                        deflectedShotGroups.add(dKey);
+                        defGun.deflectCooldownMs = 300;
+                        defBullet.active = false;
+                        const pose = defGun.getBarrelPose();
+                        const prevSpd = Math.hypot(inBullet.vx, inBullet.vy) || 14;
+                        const nextRally = (inBullet.deflectCount || 0) + 1;
+                        const nextSpd = Math.min(44, Math.max(15, prevSpd * (nextRally === 1 ? 1.24 : 1.14)));
+                        inBullet.isBlue = defBullet.isBlue;
+                        inBullet.vx = clampValue(pose.dirX * nextSpd, -44, 44);
+                        inBullet.vy = clampValue(pose.dirY * nextSpd, -28, 28);
+                        inBullet.deflectCount = nextRally;
+                        inBullet.bouncedCount = (inBullet.bouncedCount || 0) + 1;
+                        inBullet.wallOrBumperBounces = (inBullet.wallOrBumperBounces || 0) + 1;
+                        inBullet.hasHeavyAdvantage = true;
+                        inBullet.prevX = clashX - inBullet.w * 0.5;
+                        inBullet.prevY = clashY - inBullet.h * 0.5;
+                        inBullet.x = inBullet.prevX;
+                        inBullet.y = inBullet.prevY;
+                        inBullet.justSpawned = true;
+                        inBullet.lifeFrames = 5;
+                        inBullet.trail = [];
+                        inBullet.hitObstacles.clear();
+
+                        this.matchStats.bulletParries++;
+                        this.careerStats.totalParries++;
+                        this.parryCombo++;
+                        this.parryComboTimerMs = 2800;
+                        this.roundBestParryCombo = Math.max(this.roundBestParryCombo, this.parryCombo);
+                        this.matchStats.bestParryCombo = Math.max(this.matchStats.bestParryCombo, this.parryCombo);
+                        this.roundMaxDeflectRally = Math.max(this.roundMaxDeflectRally || 0, nextRally);
+
+                        const en = this.lang === 'en';
+                        const rallyLabel = nextRally >= 3
+                            ? (en ? `${nextRally}x SUPER RALLY!` : `${nextRally}x SÜPER RALLİ!`)
+                            : (nextRally === 2
+                                ? (en ? '2x RALLY DEFLECT!' : '2x RALLİ SAPTIRMA!')
+                                : (en ? 'COUNTER DEFLECT!' : 'REFLEKS SAPTIRMA!'));
+                        this.emit({ type: 'SFX', name: 'DEFLECT', rally: nextRally, x: clashX });
+                        this.triggerHitStop(55 + Math.min(55, (nextRally - 1) * 20));
+                        this.emit({ type: 'SHAKE', amount: 8 + Math.min(8, nextRally * 2.5) });
+                        this.emit({ type: 'SPARKS', x: clashX, y: clashY, count: 22 + nextRally * 4, color: nextRally >= 2 ? '#fde047' : '#67e8f9', speed: 8.5 });
+                        this.emit({ type: 'SHOCKWAVE', x: clashX, y: clashY, radius: 74 + nextRally * 16, color: nextRally >= 2 ? '#fde047' : '#38bdf8' });
+                        this.emit({ type: 'CALLOUT', x: clashX, y: clashY - 18, text: rallyLabel, color: nextRally >= 2 ? '#fde047' : '#67e8f9', scale: 1.12 + Math.min(0.24, (nextRally - 1) * 0.08) });
+                        this.emit({ type: 'HUD_DIRTY' });
+                        return true;
+                    };
+
+                    if (tryDeflect(b1, b2) || tryDeflect(b2, b1)) {
+                        if (!b1.active) break;
+                        continue;
+                    }
+
                     const p1 = this.getBulletParryPower(b1);
                     const p2 = this.getBulletParryPower(b2);
                     let crushWinner = false;
@@ -2908,9 +3014,6 @@ export class GameSimulation {
                     const pairKey = gA < gB ? `${gA}:${gB}` : `${gB}:${gA}`;
                     const firstPairParry = !parriedGroupPairs.has(pairKey);
                     parriedGroupPairs.add(pairKey);
-
-                    const clashX = (b1PrevCx + (b1Cx - b1PrevCx) * parry.t + b2.prevX + b2.w / 2 + ((b2.x - b2.prevX) * parry.t)) * 0.5;
-                    const clashY = (b1PrevCy + (b1Cy - b1PrevCy) * parry.t + b2.prevY + b2.h / 2 + ((b2.y - b2.prevY) * parry.t)) * 0.5;
 
                     if (firstPairParry) {
                         this.matchStats.bulletParries++;
@@ -3766,11 +3869,17 @@ export class GameSimulation {
                     survivalLives: this.survivalLives
                 });
                 this.emit({ type: 'HUD_DIRTY' });
+                const archLbl = en ? (this.survivalWaveArchetype?.en || '') : (this.survivalWaveArchetype?.tr || '');
                 if (this.config.ruleMode === 'CARDS') {
                     const cards = drawRandomCards(3, this.blueGun.cards, this.rng, this.getEffectiveMutator());
+                    const isPivotWave = this.survivalWave % 3 === 0;
+                    const survivalPivot = isPivotWave ? (this.survivalLives < 3 ? 'LIFE' : 'SHIELD') : null;
                     this.pendingCardDraft = {
+                        kind: 'SURVIVAL_WAVE',
                         recipientSide: 'blue',
                         recipientLabel: en ? `WAVE ${this.survivalWave} REWARD` : `DALGA ${this.survivalWave} ÖDÜLÜ`,
+                        archetypeLabel: archLbl,
+                        survivalPivot,
                         cards,
                         rerollsLeft: this.draftRerollsBySide.blue
                     };
@@ -3778,9 +3887,10 @@ export class GameSimulation {
                     this.emit({ type: 'CARD_DRAFT_OPEN', draft: this.pendingCardDraft });
                     return;
                 }
-                const waveSub = lifeGranted
+                const waveSubBase = lifeGranted
                     ? (en ? `WAVE ${this.survivalWave} • +1 LIFE` : `DALGA ${this.survivalWave} • +1 CAN`)
                     : (en ? `WAVE ${this.survivalWave}` : `DALGA ${this.survivalWave}`);
+                const waveSub = archLbl ? `${waveSubBase} • ${archLbl}` : waveSubBase;
                 this.startNextRound(waveSub);
                 return;
             }
@@ -3886,6 +3996,8 @@ export class GameSimulation {
         const card = this.pendingCardDraft.cards[index];
         if (!card) return false;
 
+        const isStageClear = this.pendingCardDraft.kind === 'STAGE_CLEAR';
+        const stageLabel = this.pendingCardDraft.stageLabel || '';
         const targetGun = this.pendingCardDraft.recipientSide === 'blue' ? this.blueGun : this.redGun;
         const prevSynCount = targetGun.mods.activeSynergies.length;
         targetGun.addCard(card.id);
@@ -3898,7 +4010,88 @@ export class GameSimulation {
         const activeSuffix = this.lang === 'en' ? ' ACTIVE!' : ' AKTİF!';
         const locale = this.lang === 'en' ? 'en-US' : 'tr-TR';
         const cardTitle = locCard.name.toLocaleUpperCase(locale);
-        this.startNextRound(synergyUnlocked ? `${synPrefix}${cardTitle}!` : `${cardTitle}${activeSuffix}`);
+        const subtitle = synergyUnlocked ? `${synPrefix}${cardTitle}!` : `${cardTitle}${activeSuffix}`;
+
+        if (isStageClear) {
+            this.stageStartBlueCards = [...this.blueGun.cards];
+            const mutator = this.getEffectiveMutator();
+            targetGun.isReloading = false;
+            targetGun.ammo = targetGun.getEffectiveMaxAmmo(mutator);
+            if (targetGun.mods.startShield && this.canGunGainShield(targetGun)) {
+                targetGun.hasShield = true;
+            }
+            this.gameState = 'PLAYING';
+            this.emit({ type: 'HUD_DIRTY' });
+            this.emit({
+                type: 'BANNER',
+                title: stageLabel || (this.lang === 'en' ? 'STAGE READY' : 'AŞAMA HAZIR'),
+                sub: subtitle,
+                durationMs: 1450
+            });
+            return true;
+        }
+
+        this.startNextRound(subtitle);
+        return true;
+    }
+
+    claimSurvivalDraftPivot() {
+        if (this.gameState !== 'CARD_DRAFT' || !this.pendingCardDraft) return false;
+        const pivot = this.pendingCardDraft.survivalPivot;
+        if (!pivot || this.config.mode !== 'SURVIVAL') return false;
+        const en = this.lang === 'en';
+        this.pendingCardDraft = null;
+        this.emit({ type: 'SFX', name: 'SYNERGY_UNLOCK' });
+        this.emit({ type: 'CARD_DRAFT_CLOSE' });
+        if (pivot === 'LIFE') {
+            this.survivalLives = Math.min(3, this.survivalLives + 1);
+            this.emit({
+                type: 'SCORE_UPDATED',
+                blueScore: this.blueScore,
+                redScore: this.redScore,
+                survivalWave: this.survivalWave,
+                survivalLives: this.survivalLives
+            });
+            this.startNextRound(en ? `WAVE ${this.survivalWave} • +1 LIFE RECOVERED!` : `DALGA ${this.survivalWave} • +1 CAN KAZANILDI!`);
+            return true;
+        }
+        this.draftRerollsBySide.blue = (this.draftRerollsBySide.blue || 0) + 1;
+        this.startNextRound(en ? `WAVE ${this.survivalWave} • SHIELD + REROLL!` : `DALGA ${this.survivalWave} • KALKAN + YENİLEME!`);
+        if (this.canGunGainShield(this.blueGun)) {
+            this.blueGun.hasShield = true;
+        }
+        this.emit({ type: 'HUD_DIRTY' });
+        return true;
+    }
+
+    openStageVictoryDraft({ flawless = false, stageLabel = '' } = {}) {
+        if (this.config.ruleMode !== 'CARDS') return false;
+        const en = this.lang === 'en';
+        if (flawless) {
+            this.draftRerollsBySide.blue = (this.draftRerollsBySide.blue || 0) + 1;
+        }
+        const draftCount = this.hasBossHeatMod('IRON_DRAFT') ? 2 : 3;
+        const cards = drawVictoryDraftCards(
+            draftCount,
+            this.blueGun.cards,
+            this.rng,
+            this.getEffectiveMutator(),
+            { guaranteeRare: flawless }
+        );
+        this.pendingCardDraft = {
+            kind: 'STAGE_CLEAR',
+            flawlessBonus: Boolean(flawless),
+            stageLabel,
+            recipientSide: 'blue',
+            recipientLabel: flawless
+                ? (en ? 'FLAWLESS STAGE VICTORY BONUS' : 'KUSURSUZ AŞAMA ZAFERİ ÖDÜLÜ')
+                : (en ? 'STAGE CLEAR VICTORY DRAFT' : 'AŞAMA ZAFERİ KART ÖDÜLÜ'),
+            cards,
+            rerollsLeft: this.draftRerollsBySide.blue
+        };
+        this.gameState = 'CARD_DRAFT';
+        this.emit({ type: 'HUD_DIRTY' });
+        this.emit({ type: 'CARD_DRAFT_OPEN', draft: this.pendingCardDraft });
         return true;
     }
 
@@ -3912,6 +4105,7 @@ export class GameSimulation {
         this.parryCombo = 0;
         this.parryComboTimerMs = 0;
         this.roundBestParryCombo = 0;
+        this.roundMaxDeflectRally = 0;
         this.arenaSurgeTriggered = false;
         this.arenaSurgeElapsedMs = 0;
         this.arenaSurgeColor = '#38bdf8';
@@ -4172,6 +4366,7 @@ export class GameSimulation {
         const stateForAch = { careerStats: this.careerStats, achievements: this.achievements };
         const newlyUnlocked = this.silentMode ? [] : evaluateMatchAchievements(stateForAch, {
             mode: this.config.mode,
+            arena: this.getEffectiveArena(),
             blueWon: isSurvival ? false : blueWon,
             redScore: this.redScore,
             winScore,
@@ -4185,6 +4380,8 @@ export class GameSimulation {
             blueCardsCount: this.blueGun.cards.length,
             completedDaily,
             bossRushWonTournament,
+            bossRushHeatLevel: activeHeatLevel,
+            tournamentSummary,
             airKillsByBlue: this.matchStats.airKills?.blue || 0
         });
         if (!this.silentMode && this._survival5NewThisRun && !newlyUnlocked.includes('SURVIVAL_5')) {
@@ -4381,11 +4578,24 @@ export class GameSimulation {
         return true;
     }
 
-    advanceArcadeStage() {
+    advanceArcadeStage(options = {}) {
         if (this.config.mode !== 'ARCADE') return false;
         if (this.arcadeStageIndex < ARCADE_STAGES.length - 1) {
+            const wasFlawless = this.redScore === 0;
             this.arcadeStageIndex++;
-            this.restartMatch(true, { keepArcadeStage: true, arcadeStageIndex: this.arcadeStageIndex });
+            this.restartMatch(true, {
+                keepArcadeStage: true,
+                arcadeStageIndex: this.arcadeStageIndex,
+                keepStageCards: true
+            });
+            if (options.withVictoryDraft && this.config.ruleMode === 'CARDS') {
+                const st = ARCADE_STAGES[this.arcadeStageIndex];
+                const locSt = st ? localizeArcadeStage(st, this.lang) : null;
+                const stageLabel = this.lang === 'en'
+                    ? `STAGE ${this.arcadeStageIndex + 1} • ${locSt?.name || ''}`
+                    : `AŞAMA ${this.arcadeStageIndex + 1} • ${locSt?.name || ''}`;
+                this.openStageVictoryDraft({ flawless: wasFlawless, stageLabel });
+            }
             return true;
         }
         return false;
@@ -4401,9 +4611,10 @@ export class GameSimulation {
         return false;
     }
 
-    advanceDailyStage() {
+    advanceDailyStage(options = {}) {
         if (this.config.mode !== 'DAILY') return false;
         if (this.dailyStageIndex < this.dailyStages.length - 1) {
+            const wasFlawless = this.redScore === 0;
             this.dailyStageIndex++;
             this.restartMatch(true, {
                 keepDailyStage: true,
@@ -4411,20 +4622,34 @@ export class GameSimulation {
                 dailyDateKey: this.dailyDateKey,
                 keepStageCards: true
             });
+            if (options.withVictoryDraft && this.config.ruleMode === 'CARDS') {
+                const stageLabel = this.lang === 'en'
+                    ? `DAILY ${this.dailyStageIndex + 1}/${this.dailyStages.length}`
+                    : `GÜNLÜK ${this.dailyStageIndex + 1}/${this.dailyStages.length}`;
+                this.openStageVictoryDraft({ flawless: wasFlawless, stageLabel });
+            }
             return true;
         }
         return false;
     }
 
-    advanceBossRushStage() {
+    advanceBossRushStage(options = {}) {
         if (this.config.mode !== 'BOSS_RUSH') return false;
         if (this.bossRushIndex < BOSS_RUSH_STAGES.length - 1) {
+            const wasFlawless = this.redScore === 0;
             this.bossRushIndex++;
             this.restartMatch(true, {
                 keepBossRushStage: true,
                 bossRushIndex: this.bossRushIndex,
                 keepStageCards: true
             });
+            if (options.withVictoryDraft && this.config.ruleMode === 'CARDS') {
+                const st = BOSS_RUSH_STAGES[this.bossRushIndex];
+                const stageLabel = this.lang === 'en'
+                    ? `BOSS ${this.bossRushIndex + 1}/${BOSS_RUSH_STAGES.length} • ${st?.nameEn || st?.name || ''}`
+                    : `BOSS ${this.bossRushIndex + 1}/${BOSS_RUSH_STAGES.length} • ${st?.name || ''}`;
+                this.openStageVictoryDraft({ flawless: wasFlawless, stageLabel });
+            }
             return true;
         }
         return false;
@@ -4782,6 +5007,7 @@ export class GameSimulation {
                 isFocusShot: Boolean(b.isFocusShot),
                 heatedByVent: Boolean(b.heatedByVent),
                 stasisTimer: b.stasisTimer || 0,
+                deflectCount: b.deflectCount || 0,
                 trail: b.trail.slice(-8)
             })),
             arenaObstacles: this.arenaObstacles.map(o => ({
@@ -4821,6 +5047,84 @@ export class GameSimulation {
                 weaponId: c.weaponId || null
             }))
         };
+    }
+
+    getNetworkSnapshot(seq = null) {
+        const snap = this.getSnapshot();
+        const r1 = (v) => Math.round((v || 0) * 10) / 10;
+        const r3 = (v) => Math.round((v || 0) * 1000) / 1000;
+        const compactGun = (g) => ({
+            ...g,
+            x: r1(g.x),
+            y: r1(g.y),
+            vx: r1(g.vx),
+            vy: r1(g.vy),
+            angle: r3(g.angle),
+            slideKick: r1(g.slideKick),
+            scaleX: r3(g.scaleX),
+            scaleY: r3(g.scaleY),
+            barrelHeat: r3(g.barrelHeat)
+        });
+        snap.compact = true;
+        if (typeof seq === 'number') snap.seq = seq;
+        snap.roundElapsedMs = Math.round(snap.roundElapsedMs || 0);
+        snap.simTimeMs = Math.round(snap.simTimeMs || 0);
+        snap.blueGun = compactGun(snap.blueGun);
+        snap.redGun = compactGun(snap.redGun);
+        if (snap.gameState !== 'CARD_DRAFT') {
+            snap.pendingCardDraft = null;
+        }
+        snap.bullets = snap.bullets.map(b => {
+            const out = {
+                id: b.id,
+                x: r1(b.x),
+                y: r1(b.y),
+                prevX: r1(b.prevX),
+                prevY: r1(b.prevY),
+                w: r1(b.w),
+                h: r1(b.h),
+                vx: r1(b.vx),
+                vy: r1(b.vy),
+                isBlue: b.isBlue,
+                weaponId: b.weaponId,
+                scaleFactor: r3(b.scaleFactor),
+                lifeFrames: Math.round(b.lifeFrames || 0)
+            };
+            if (b.isCrit) out.isCrit = true;
+            if (b.blastRadius) out.blastRadius = Math.round(b.blastRadius);
+            if (b.isShockwaveOnly) out.isShockwaveOnly = true;
+            if (b.empRadius) out.empRadius = Math.round(b.empRadius);
+            if (b.bouncesLeft) out.bouncesLeft = b.bouncesLeft;
+            if (b.reversalRound) out.reversalRound = true;
+            if (b.hasReversed) out.hasReversed = true;
+            if (b.orbitalBoosted) out.orbitalBoosted = true;
+            if (b.portalBoosted) out.portalBoosted = true;
+            if (b.liftedByUpdraft) out.liftedByUpdraft = true;
+            if (b.prismBoosted) out.prismBoosted = true;
+            if (b.gateBoosted) out.gateBoosted = true;
+            if (b.hasHeavyAdvantage) out.hasHeavyAdvantage = true;
+            if (b.pierceCrates) out.pierceCrates = true;
+            if (b.pierceShield) out.pierceShield = true;
+            if (b.giantBoomerang) out.giantBoomerang = true;
+            if (b.gravNova) out.gravNova = true;
+            if (b.bouncedCount) out.bouncedCount = b.bouncedCount;
+            if (b.bulletGravity) out.bulletGravity = r3(b.bulletGravity);
+            if (b.isSaw) out.isSaw = true;
+            if (b.isFlak) out.isFlak = true;
+            if (b.isFlakShard) out.isFlakShard = true;
+            if (b.liveEmpRadius) out.liveEmpRadius = Math.round(b.liveEmpRadius);
+            if (b.isFocusShot) out.isFocusShot = true;
+            if (b.heatedByVent) out.heatedByVent = true;
+            if (b.stasisTimer) out.stasisTimer = Math.round(b.stasisTimer);
+            if (b.deflectCount) out.deflectCount = b.deflectCount;
+            return out;
+        });
+        snap.arenaObstacles = snap.arenaObstacles.map(o => ({
+            ...o,
+            x: r1(o.x),
+            y: r1(o.y)
+        }));
+        return snap;
     }
 
     applyNetworkState(snap, includeTransform = true) {
@@ -4927,31 +5231,62 @@ export class GameSimulation {
         }
         applyGun(this.blueGun, snap.blueGun);
         applyGun(this.redGun, snap.redGun);
-        this.bullets = (snap.bullets || []).map(b => ({
-            ...b,
-            weapon: WEAPONS[b.weaponId] || WEAPONS.PISTOL,
-            lifeFrames: b.lifeFrames || 0,
-            bouncesLeft: b.bouncesLeft || 0,
-            reversalRound: Boolean(b.reversalRound),
-            orbitalBoosted: Boolean(b.orbitalBoosted),
-            portalBoosted: Boolean(b.portalBoosted),
-            liftedByUpdraft: Boolean(b.liftedByUpdraft),
-            prismBoosted: Boolean(b.prismBoosted),
-            gateBoosted: Boolean(b.gateBoosted),
-            heatedByVent: Boolean(b.heatedByVent),
-            hasHeavyAdvantage: Boolean(b.hasHeavyAdvantage),
-            pierceCrates: Boolean(b.pierceCrates),
-            pierceShield: Boolean(b.pierceShield),
-            isShockwaveOnly: Boolean(b.isShockwaveOnly),
-            giantBoomerang: Boolean(b.giantBoomerang),
-            gravNova: Boolean(b.gravNova),
-            bulletGravity: b.bulletGravity || 0,
-            isSaw: Boolean(b.isSaw),
-            isFlak: Boolean(b.isFlak),
-            isFlakShard: Boolean(b.isFlakShard),
-            liveEmpRadius: b.liveEmpRadius || 0,
-            active: true
-        }));
+        const prevTrails = new Map();
+        for (let i = 0; i < this.bullets.length; i++) {
+            const pb = this.bullets[i];
+            if (pb && pb.id !== undefined && Array.isArray(pb.trail)) {
+                prevTrails.set(pb.id, pb.trail);
+            }
+        }
+        this.bullets = (snap.bullets || []).map(b => {
+            let trail;
+            if (Array.isArray(b.trail)) {
+                trail = b.trail;
+            } else {
+                const oldTrail = prevTrails.get(b.id) || [];
+                const nextPt = { x: b.x, y: b.y };
+                const lastPt = oldTrail[oldTrail.length - 1];
+                if (!lastPt || Math.hypot(lastPt.x - nextPt.x, lastPt.y - nextPt.y) >= 1.5) {
+                    trail = oldTrail.length >= 8 ? [...oldTrail.slice(-7), nextPt] : [...oldTrail, nextPt];
+                } else {
+                    trail = oldTrail;
+                }
+            }
+            return {
+                ...b,
+                weapon: WEAPONS[b.weaponId] || WEAPONS.PISTOL,
+                lifeFrames: b.lifeFrames || 0,
+                bouncesLeft: b.bouncesLeft || 0,
+                bouncedCount: b.bouncedCount || 0,
+                deflectCount: b.deflectCount || 0,
+                blastRadius: b.blastRadius || 0,
+                empRadius: b.empRadius || 0,
+                stasisTimer: b.stasisTimer || 0,
+                isCrit: Boolean(b.isCrit),
+                isFocusShot: Boolean(b.isFocusShot),
+                reversalRound: Boolean(b.reversalRound),
+                hasReversed: Boolean(b.hasReversed),
+                orbitalBoosted: Boolean(b.orbitalBoosted),
+                portalBoosted: Boolean(b.portalBoosted),
+                liftedByUpdraft: Boolean(b.liftedByUpdraft),
+                prismBoosted: Boolean(b.prismBoosted),
+                gateBoosted: Boolean(b.gateBoosted),
+                heatedByVent: Boolean(b.heatedByVent),
+                hasHeavyAdvantage: Boolean(b.hasHeavyAdvantage),
+                pierceCrates: Boolean(b.pierceCrates),
+                pierceShield: Boolean(b.pierceShield),
+                isShockwaveOnly: Boolean(b.isShockwaveOnly),
+                giantBoomerang: Boolean(b.giantBoomerang),
+                gravNova: Boolean(b.gravNova),
+                bulletGravity: b.bulletGravity || 0,
+                isSaw: Boolean(b.isSaw),
+                isFlak: Boolean(b.isFlak),
+                isFlakShard: Boolean(b.isFlakShard),
+                liveEmpRadius: b.liveEmpRadius || 0,
+                trail,
+                active: true
+            };
+        });
         this.arenaObstacles = (snap.arenaObstacles || []).map(o => ({ ...o }));
         if (Array.isArray(snap.arenaZones)) {
             this.arenaZones = snap.arenaZones.map(z => ({ ...z }));
@@ -4971,7 +5306,11 @@ export class GameSimulation {
     }
 
     queueNetworkSnapshot(snap) {
-        if (!snap) return;
+        if (!snap) return false;
+        if (typeof snap.seq === 'number') {
+            if (snap.seq <= this.lastNetSeq) return false;
+            this.lastNetSeq = snap.seq;
+        }
         const distBlue = snap.blueGun ? Math.hypot(snap.blueGun.x - this.blueGun.x, snap.blueGun.y - this.blueGun.y) : 0;
         const distRed = snap.redGun ? Math.hypot(snap.redGun.x - this.redGun.x, snap.redGun.y - this.redGun.y) : 0;
 
@@ -4985,6 +5324,7 @@ export class GameSimulation {
 
         this.netTargetSnapshot = snap;
         this.applyNetworkState(snap, forceSnap);
+        return true;
     }
 
     interpolateNetworkState(alpha = 0.3, dt = 1) {
@@ -5024,6 +5364,9 @@ export class GameSimulation {
             b.vy = (b.vy || 0) + (b.bulletGravity || 0) * dtStep * 0.85;
             b.x = clampValue(b.x + (b.vx || 0) * dtStep * 0.85, bounds.left, bounds.right - b.w);
             b.y = clampValue(b.y + (b.vy || 0) * dtStep * 0.85, bounds.top, bounds.bottom - b.h);
+            if (!Array.isArray(b.trail)) b.trail = [];
+            b.trail.push({ x: b.x, y: b.y });
+            if (b.trail.length > 8) b.trail.shift();
         }
     }
 
@@ -5391,6 +5734,7 @@ export class GameSimulation {
             if (aiActive) {
                 const effectiveMutator = this.getEffectiveMutator();
                 const isDodgeDummy = this.config.mode === 'TRAINING' && this.trainingDummyMode === 'DODGE';
+                const aiDiff = this.getEffectiveDifficulty();
                 const shouldHoldAi = decideAiHold({
                     gun: this.redGun,
                     target: this.blueGun,
@@ -5398,10 +5742,11 @@ export class GameSimulation {
                     arenaZones: this.arenaZones,
                     bounds,
                     simTimeMs: this.simTimeMs,
-                    difficulty: this.getEffectiveDifficulty(),
+                    difficulty: aiDiff,
                     mutatorId: effectiveMutator
                 });
-                this.setHoldInput(false, shouldHoldAi, true);
+                const allowAiFocusSnap = (aiDiff === 'GOD' || aiDiff === 'BOSS') && !isDodgeDummy;
+                this.setHoldInput(false, shouldHoldAi, !allowAiFocusSnap);
                 if (isDodgeDummy) {
                     const redCx = this.redGun.x + this.redGun.w / 2;
                     const redCy = this.redGun.y + this.redGun.h / 2;

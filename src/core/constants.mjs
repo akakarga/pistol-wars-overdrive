@@ -1133,7 +1133,7 @@ export const BOSS_RUSH_HEAT_MODS = [
         labelTr: 'HIZLI DALGA',
         labelEn: 'FAST SURGE',
         descTr: '6. sn Arena Dalgası ve 10. sn duvar kapanması tüm bosslarda aktif.',
-        descEn: '6s Arena Surge and 10s closing walls active across all 4 bosses.'
+        descEn: '6s Arena Surge and 10s closing walls active across all 5 bosses.'
     },
     {
         id: 'IRON_DRAFT',
@@ -1151,6 +1151,6 @@ export const PILOT_TITLES = {
     SKY_ACE: { id: 'SKY_ACE', nameTr: 'Göklerin Ası', nameEn: 'Sky Ace', descTr: 'Yüksek irtifa geri tepme pilotu.', descEn: 'High-altitude recoil acrobat.', unlockReq: 'AIR_ACE', unlockHintTr: 'Kilit: Göklerin Hakimi başarımı', unlockHintEn: 'Lock: Sky Ace achievement' },
     SYNERGY_SAVANT: { id: 'SYNERGY_SAVANT', nameTr: 'Sinerji Mimarı', nameEn: 'Synergy Savant', descTr: 'Overdrive kart kombo stratejisti.', descEn: 'Overdrive combo architect.', unlockReq: 'CARD_SYNERGY', unlockHintTr: 'Kilit: Sinerji Ustası başarımı', unlockHintEn: 'Lock: Synergy Savant achievement' },
     ARENA_LEGEND: { id: 'ARENA_LEGEND', nameTr: 'Arena Efsanesi', nameEn: 'Arena Legend', descTr: 'Arcade Kupası şampiyonluk ünvanı.', descEn: 'Arcade Cup champion crest.', unlockReq: 'ARCADE_CHAMP', unlockHintTr: 'Kilit: Arena Efsanesi başarımı', unlockHintEn: 'Lock: Arena Legend achievement' },
-    BOSS_SLAYER: { id: 'BOSS_SLAYER', nameTr: 'Boss Avcısı', nameEn: 'Boss Hunter', descTr: '4 Boss serisini deviren avcı.', descEn: 'Slayer of the 4-Boss gauntlet.', unlockReq: 'BOSS_RUSHER', unlockHintTr: 'Kilit: Boss Avcısı başarımı', unlockHintEn: 'Lock: Boss Hunter achievement' },
+    BOSS_SLAYER: { id: 'BOSS_SLAYER', nameTr: 'Boss Avcısı', nameEn: 'Boss Hunter', descTr: '5 Boss serisini deviren avcı.', descEn: 'Slayer of the 5-Boss gauntlet.', unlockReq: 'BOSS_RUSHER', unlockHintTr: 'Kilit: Boss Avcısı başarımı', unlockHintEn: 'Lock: Boss Hunter achievement' },
     APEX_PRIME: { id: 'APEX_PRIME', nameTr: 'Apex Prime', nameEn: 'Apex Prime', descTr: 'Büyük Usta (290+ XP) üst kademe ünvanı.', descEn: 'Grandmaster (290+ XP) prestige callsign.', minRankIndex: 5, unlockHintTr: 'Kilit: Büyük Usta rütbesi (290+ XP)', unlockHintEn: 'Lock: Grandmaster rank (290+ XP)' }
 };

@@ -66,6 +66,9 @@ export class P2PSession {
         this.dcCtrl = null;
         this.ws = null;
         this.pingTimer = null;
+        this.welcomeReceived = false;
+        this.helloRetryTimer = null;
+        this.helloRetries = 0;
         this.lastPeerActivityMs = 0;
         this.peerTimeoutMs = typeof options.peerTimeoutMs === 'number' ? options.peerTimeoutMs : 6500;
 
@@ -113,6 +116,8 @@ export class P2PSession {
             clearInterval(this.pingTimer);
             this.pingTimer = null;
         }
+        this.stopHelloRetry();
+        this.welcomeReceived = false;
         if (this.channel) {
             const ch = this.channel;
             this.channel = null;
@@ -193,6 +198,8 @@ export class P2PSession {
             return;
         }
         if (envelope.t === 'WELCOME') {
+            this.welcomeReceived = true;
+            this.stopHelloRetry();
             this.connected = true;
             this.startPingLoop();
             this.emitStatus('CONNECTED', this.txt(`Ev sahibine bağlandı (${this.roomCode})`, `Connected to host (${this.roomCode})`));
@@ -291,8 +298,40 @@ export class P2PSession {
         });
     }
 
+    stopHelloRetry() {
+        if (this.helloRetryTimer) {
+            clearInterval(this.helloRetryTimer);
+            this.helloRetryTimer = null;
+        }
+        this.helloRetries = 0;
+    }
+
+    startHelloRetry() {
+        if (this.role !== 'GUEST' || this.welcomeReceived) return;
+        this.stopHelloRetry();
+        this.helloRetries = 0;
+        this.helloRetryTimer = setInterval(() => {
+            if (this.welcomeReceived || this.role !== 'GUEST' || this.transport === 'NONE') {
+                this.stopHelloRetry();
+                return;
+            }
+            this.helloRetries++;
+            if (this.helloRetries > 8) {
+                this.stopHelloRetry();
+                return;
+            }
+            this.sendRaw({ t: 'HELLO', reliable: true });
+        }, 400);
+    }
+
     attachCtrlChannel(ch) {
         this.dcCtrl = ch;
+        ch.onopen = () => {
+            if (this.role === 'GUEST' && !this.welcomeReceived) {
+                this.sendRaw({ t: 'HELLO', reliable: true });
+                this.startHelloRetry();
+            }
+        };
         ch.onclose = () => {
             if (this.connected) {
                 this.connected = false;
@@ -318,7 +357,12 @@ export class P2PSession {
             this.connected = true;
             this.startPingLoop();
             this.emitStatus('CONNECTED', this.txt('WebRTC P2P bağlantısı kuruldu!', 'WebRTC P2P link established!'));
-            this.sendRaw({ t: 'HELLO' });
+            if (this.role === 'GUEST' && !this.welcomeReceived) {
+                this.sendRaw({ t: 'HELLO', reliable: true });
+                this.startHelloRetry();
+            } else {
+                this.sendRaw({ t: 'HELLO' });
+            }
         };
         dc.onclose = () => {
             this.connected = false;

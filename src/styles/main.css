@@ -314,6 +314,12 @@ body.killcam-playing #trainingBar * {
     box-shadow: 0 0 6px var(--red-glow);
 }
 
+body.colorblind-mode .round-pips.red .round-pip.filled {
+    background: #f59e0b;
+    border-color: #fde68a;
+    box-shadow: 0 0 6px rgba(245, 158, 11, 0.55);
+}
+
 .score-num.blue { color: var(--blue); text-shadow: 0 0 14px var(--blue-glow); }
 .score-num.red { color: var(--red); text-shadow: 0 0 14px var(--red-glow); }
 
@@ -1181,7 +1187,10 @@ body.killcam-playing #trainingBar * {
     transform: translateX(-50%);
     z-index: 45;
     display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     align-items: center;
+    max-width: calc(100vw - 16px);
     gap: 6px;
     padding: 7px 12px;
     border-radius: 999px;
@@ -2141,15 +2150,30 @@ summary:focus-visible {
 .draft-footer-row {
     display: flex;
     justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
     margin-top: 12px;
 }
 
-.draft-reroll-btn {
+.draft-reroll-btn,
+.draft-pivot-btn {
     min-width: 170px;
+    min-height: 36px;
     padding: 9px 16px;
     font-size: 12px;
     font-family: var(--font-mono);
     font-weight: 700;
+}
+
+.draft-pivot-btn {
+    border-color: rgba(52, 211, 153, 0.55);
+    color: #6ee7b7;
+    background: rgba(16, 185, 129, 0.14);
+}
+
+.draft-pivot-btn:hover:not(:disabled) {
+    border-color: #34d399;
+    background: rgba(16, 185, 129, 0.24);
 }
 
 .draft-card:disabled,
@@ -2966,8 +2990,13 @@ body.reduce-motion .score-pill.match-point {
     .round-tag { font-size: 8.5px; line-height: 1.1; }
     .win-target { font-size: 8px; line-height: 1.1; }
     #arcadeStageBanner,
-    #mutatorHudPill,
-    #surgeHudPill { display: none !important; }
+    #mutatorHudPill { display: none !important; }
+    #surgeHudPill {
+        font-size: 8.5px;
+        padding: 2px 6px;
+        line-height: 1.2;
+        white-space: nowrap;
+    }
     .toolbar {
         gap: 4px;
         flex-wrap: nowrap;
@@ -3063,7 +3092,7 @@ body.reduce-motion .score-pill.match-point {
     .menu-summary-chips { margin-top: 5px; }
     #modeSelect { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     #modeSelect .seg-btn {
-        min-height: 28px;
+        min-height: 36px;
         padding: 4px 5px;
         font-size: 10px;
     }
@@ -3885,6 +3914,43 @@ body.colorblind-mode .heat-pill.selected {
     .analytics-grid {
         grid-template-columns: 1fr;
     }
+    .replay-controls {
+        border-radius: 14px;
+        padding: 6px 8px;
+        gap: 4px;
+    }
+    .replay-controls .tool-btn {
+        padding: 4px 7px;
+        font-size: 10px;
+    }
+    .replay-scrub {
+        width: clamp(80px, 34vw, 150px);
+    }
+}
+
+@media (pointer: coarse) {
+    .syn-pop-close,
+    .onboard-dismiss {
+        min-width: 36px;
+        min-height: 36px;
+    }
+}
+
+body.crt-fallback::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9;
+    background:
+        repeating-linear-gradient(
+            0deg,
+            rgba(0, 0, 0, 0.16) 0px,
+            rgba(0, 0, 0, 0.16) 1px,
+            rgba(0, 0, 0, 0) 1px,
+            rgba(0, 0, 0, 0) 3px
+        ),
+        radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0) 58%, rgba(2, 6, 23, 0.36) 100%);
 }
 
 

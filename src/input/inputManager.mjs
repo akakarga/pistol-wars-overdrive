@@ -100,7 +100,7 @@ export class InputManager {
         const fallbackViewW = typeof window !== 'undefined' ? (window.innerWidth || 1280) : 1280;
         if (hadTouches) {
             for (const t of this.activeTouches.values()) {
-                if (t.clientX > (t.viewW || fallbackViewW) / 2) hadRight = true;
+                if (t.sideHalf ? t.sideHalf === 'right' : t.clientX > (t.viewW || fallbackViewW) / 2) hadRight = true;
                 else hadLeft = true;
             }
         }
@@ -316,12 +316,22 @@ export class InputManager {
         e.preventDefault();
         if (this.onUserGesture) this.onUserGesture();
         const viewW = window.innerWidth || 1280;
+        const nowMs = Date.now();
         for (let i = 0; i < e.changedTouches.length; i++) {
             const t = e.changedTouches[i];
-            this.activeTouches.set(t.identifier, { clientX: t.clientX, clientY: t.clientY, viewW });
+            const sideHalf = t.clientX <= viewW / 2 ? 'left' : 'right';
+            this.activeTouches.set(t.identifier, {
+                clientX: t.clientX,
+                clientY: t.clientY,
+                startClientX: t.clientX,
+                sideHalf,
+                startedAt: nowMs,
+                viewW
+            });
             this.onAction({
                 type: 'POINTER_FIRE',
                 clientX: t.clientX,
+                sideHalf,
                 viewW,
                 isRightClick: false
             });
@@ -348,16 +358,21 @@ export class InputManager {
                 const t = e.changedTouches[i];
                 const saved = this.activeTouches.get(t.identifier);
                 this.activeTouches.delete(t.identifier);
-                const cx = saved ? saved.clientX : t.clientX;
                 const vw = saved ? saved.viewW : viewW;
+                const sideHalf = saved?.sideHalf || (t.clientX <= vw / 2 ? 'left' : 'right');
+                const isLeft = sideHalf === 'left';
+                const cx = saved && typeof saved.startClientX === 'number'
+                    ? saved.startClientX
+                    : (isLeft ? 0 : vw);
                 let remainingOnHalf = 0;
-                const isLeft = cx <= vw / 2;
                 for (const active of this.activeTouches.values()) {
-                    if ((active.clientX <= active.viewW / 2) === isLeft) remainingOnHalf++;
+                    const activeLeft = active.sideHalf ? active.sideHalf === 'left' : (active.clientX <= active.viewW / 2);
+                    if (activeLeft === isLeft) remainingOnHalf++;
                 }
                 this.onAction({
                     type: 'POINTER_UP',
                     clientX: cx,
+                    sideHalf,
                     viewW: vw,
                     isRightClick: false,
                     remainingCount: this.activeTouches.size,

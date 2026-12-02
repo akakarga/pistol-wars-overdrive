@@ -558,6 +558,7 @@ export class Bullet {
         this.mirrorBarrage = Boolean(options.mirrorBarrage);
         this.mirrorCooldown = 0;
         this.stasisTimer = 0;
+        this.deflectCount = options.deflectCount || 0;
         this.novaApplied = false;
         this.hitObstacles = new Set();
         this.trail = [];
@@ -821,6 +822,8 @@ export class Gun {
         this.spawnDeflectCooldown = 0;
         this.portalCooldown = 0;
         this.phaseCooldownMs = 0;
+        this.deflectCooldownMs = 0;
+        this.reloadGoldLocked = false;
         this._zoneFxTick = 0;
         this.aimSweepPhase = 0;
         this.resetState(0);
@@ -919,6 +922,8 @@ export class Gun {
         this.spawnDeflectCooldown = 0;
         this.portalCooldown = 0;
         this.phaseCooldownMs = 0;
+        this.deflectCooldownMs = 0;
+        this.reloadGoldLocked = false;
         this._zoneFxTick = 0;
         this.aimSweepPhase = 0;
         this.bossAbilityCooldownMs = 2200;

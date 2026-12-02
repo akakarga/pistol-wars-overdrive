@@ -2091,6 +2091,114 @@ def test_faz52_mirror_vault_chrono_warden_and_2x2_analytics(game_server):
         browser.close()
 
 
+def test_faz53_55_polish_rally_draft_and_mobile(game_server):
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        # 1. Desktop (1280x720): Focus management, ARIA sync, CRT fallback, MIRROR_VAULT obsidian-cyan sky & new controls
+        context = browser.new_context(viewport={"width": 1280, "height": 720})
+        page = context.new_page()
+        errors, failed = attach_error_collectors(page)
+
+        page.goto(f"{game_server}?seed=20261202", wait_until="networkidle")
+        page.wait_for_selector("#hud")
+
+        # Open menu -> #btnStartMatch gets focus & segmented buttons carry aria-pressed
+        page.locator("#btnMenu").click()
+        page.wait_for_selector("#menuModal:not(.hidden)")
+        assert page.evaluate("document.activeElement?.id") == "btnStartMatch", "Menu focuses #btnStartMatch on open"
+        assert page.locator('#modeSelect button[data-val="AI"]').get_attribute("aria-pressed") == "true"
+        assert page.locator('#modeSelect button[data-val="PVP"]').get_attribute("aria-pressed") == "false"
+
+        # Verify #btnReplayExport and #btnDraftSurvivalPivot exist cleanly
+        assert page.locator("#btnReplayExport").count() == 1
+        assert page.locator("#btnDraftSurvivalPivot").count() == 1
+
+        # Switch to Workshop tab -> toggle colorblind & GFX CRT mode and verify aria-pressed updates
+        page.locator("#tabBtnWorkshop").click()
+        cb_btn = page.locator("#btnColorblind")
+        cb_btn.scroll_into_view_if_needed()
+        cb_btn.click()
+        assert cb_btn.get_attribute("aria-pressed") == "true"
+        cb_btn.click()
+        assert cb_btn.get_attribute("aria-pressed") == "false"
+
+        # Cycle GFX mode to CRT and back to CLEAN (ensuring zero console errors)
+        gfx_btn = page.locator("#btnGfxMode")
+        gfx_btn.scroll_into_view_if_needed()
+        gfx_btn.click()  # CRT
+        page.wait_for_timeout(80)
+        assert "CRT" in gfx_btn.inner_text().upper()
+        gfx_btn.click()  # BLOOM
+        gfx_btn.click()  # CLEAN
+
+        # Switch back to Match tab -> launch MIRROR_VAULT match -> verify obsidian-cyan sky (B > R at sky band)
+        page.locator("#tabBtnMatch").click()
+        page.locator('#modeSelect button[data-val="AI"]').click()
+        page.locator('#arenaSelect button[data-val="MIRROR_VAULT"]').click()
+        page.locator('#weaponSelect button[data-val="MAGNUM"]').click()
+        page.locator("#btnStartMatch").click()
+        page.locator("#menuModal").wait_for(state="hidden")
+        page.wait_for_timeout(400)
+        page.keyboard.press("Space")
+        page.wait_for_timeout(260)
+
+        sky_rgb = page.evaluate("""() => {
+            const c = document.getElementById('gameCanvas');
+            const ctx = c.getContext('2d');
+            const d = ctx.getImageData(Math.floor(c.width * 0.5), Math.floor(c.height * 0.14), 1, 1).data;
+            return [d[0], d[1], d[2]];
+        }""")
+        assert sky_rgb[2] > sky_rgb[0], f"MIRROR_VAULT sky should be obsidian-cyan (B > R), got RGB={sky_rgb}"
+
+        if SCREENSHOT_DIR:
+            os.makedirs(SCREENSHOT_DIR, exist_ok=True)
+            page.screenshot(path=os.path.join(SCREENSHOT_DIR, "e2e_faz53_mirror_vault_sky.png"))
+
+        assert errors == [], f"Faz 53-55 Desktop E2E errors: {errors}"
+        assert failed == [], f"Faz 53-55 Desktop E2E failed requests: {failed}"
+        context.close()
+
+        # 2. Mobile Landscape (844x390): #hud <= 52px even with Surge HUD pill visible
+        ml_ctx = browser.new_context(viewport={"width": 844, "height": 390}, has_touch=True, is_mobile=True)
+        ml_page = ml_ctx.new_page()
+        ml_errors, ml_failed = attach_error_collectors(ml_page)
+        ml_page.goto(game_server, wait_until="networkidle")
+        ml_page.wait_for_selector("#hud")
+        ml_page.evaluate("""() => {
+            const p = document.getElementById('surgeHudPill');
+            if (p) { p.textContent = 'SURGE 5s'; p.classList.remove('hidden'); }
+        }""")
+        ml_page.wait_for_timeout(80)
+        ml_hud_box = ml_page.locator("#hud").bounding_box()
+        assert ml_hud_box is not None and ml_hud_box["height"] <= 52, f"Mobile landscape HUD exceeded 52px: {ml_hud_box}"
+        assert ml_page.locator("#surgeHudPill").is_visible(), "Surge HUD pill stays visible on mobile landscape"
+        assert ml_errors == [], f"Faz 53-55 Mobile Landscape errors: {ml_errors}"
+        assert ml_failed == [], f"Faz 53-55 Mobile Landscape failed requests: {ml_failed}"
+        ml_ctx.close()
+
+        # 3. Mobile Portrait (390x844): Replay controls wrap inside viewport without horizontal overflow
+        mp_ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        mp_page = mp_ctx.new_page()
+        mp_errors, mp_failed = attach_error_collectors(mp_page)
+        mp_page.goto(game_server, wait_until="networkidle")
+        mp_page.wait_for_selector("#hud")
+        mp_page.evaluate("""() => {
+            const bar = document.getElementById('replayControls');
+            if (bar) bar.classList.remove('hidden');
+            document.getElementById('btnReplayClipLast')?.classList.remove('hidden');
+            document.getElementById('btnReplayClipBest')?.classList.remove('hidden');
+        }""")
+        mp_page.wait_for_timeout(80)
+        rc_box = mp_page.locator("#replayControls").bounding_box()
+        assert rc_box is not None and rc_box["width"] <= 390, f"Portrait replay controls overflowed 390px: {rc_box}"
+        assert mp_page.evaluate("document.documentElement.scrollWidth <= 391") is True
+        assert mp_errors == [], f"Faz 53-55 Mobile Portrait errors: {mp_errors}"
+        assert mp_failed == [], f"Faz 53-55 Mobile Portrait failed requests: {mp_failed}"
+        mp_ctx.close()
+        browser.close()
+
+
+
 
 
 

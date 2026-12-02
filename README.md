@@ -19,11 +19,12 @@
 <br />
 
 [![Deploy to GitHub Pages](https://github.com/akakarga/pistol-wars-overdrive/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/akakarga/pistol-wars-overdrive/actions/workflows/deploy-pages.yml)
-![Single-File Bundle](https://img.shields.io/badge/Single--File_Bundle-874.6_KB-0ea5e9?style=flat-square)
+![Single-File Bundle](https://img.shields.io/badge/Single--File_Bundle-899.0_KB-0ea5e9?style=flat-square)
 ![Dependencies](https://img.shields.io/badge/Runtime_Deps-0_(Zero)-10b981?style=flat-square)
-![Verified Tests](https://img.shields.io/badge/Tests-135_Unit_%2B_25_E2E-6366f1?style=flat-square)
-![Balance Sim](https://img.shields.io/badge/10k--Match_Sim-45.9%25--52.8%25_WR-f59e0b?style=flat-square)
+![Verified Tests](https://img.shields.io/badge/Tests-143_Unit_%2B_26_E2E-6366f1?style=flat-square)
+![Balance Sim](https://img.shields.io/badge/10k--Match_Sim-45.7%25--53.7%25_WR-f59e0b?style=flat-square)
 ![Languages](https://img.shields.io/badge/UI-TR_%7C_EN-f43f5e?style=flat-square)
+[![License: MIT](https://img.shields.io/badge/License-MIT-34d399?style=flat-square)](./LICENSE)
 
 </div>
 
@@ -67,15 +68,16 @@
 
 Yürüme veya zıplama tuşu yok. Her tetik çekişi Newton'un 3. yasasıyla hem namlu doğrultusunda mermi çıkarır hem de silahını geri teper, döndürür ve havada tutar:
 
-- **Odak & Hava Freni (`Hold >= 90ms / 420ms`):** Ateş tuşunu basılı tutarak havada yavaşla, açını kilitle ve bırakırken altın **Focus Snap-Shot** ile nişanı noktala.
-- **Aktif Hızlı Dolum (`%62+` Yeşil Bölge):** Şarjör dolum çubuğu yeşile döndüğünde tek dokunuşla anında dolu şarjöre geç.
-- **Sürekli (Swept) Mermi Çarpışması (Parry):** Karşıdan gelen mermiyi mermiyle havada vur, kıvılcım + hit-stop üret ve seri Parry kombosuyla ekstra mermi kazan.
+- **Odak & Hava Freni (`Hold >= 90ms / 420ms`):** Ateş tuşunu basılı tutarak havada yavaşla, açını kilitle ve bırakırken 12 silahın tamamına özel imzalı **Focus Snap-Shot** ile nişanı noktala.
+- **Aktif Dolum & Altın Kilit (`%62–%76` Altın Bölge):** Şarjör çubuğu yeşile döndüğünde anında dolu şarjöre geç; erken basmadan doğrudan altın banda denk getirirsen **`ALTIN KİLİT!` (Kritik)** kazan.
+- **Refleks Saptırma Rallisi (`Point-Blank Deflect`):** Yakın mesafeden gelen rakip mermisine son anda karşılık verip mermiyi hızlanarak (`+24% / +14%`) geri yansıt ve yükselen 2x/3x+ **Ralli** zinciri kur.
+- **Aşama Zafer Taslağı & Hayatta Kalma Hamlesi:** `ARCADE`, `GÜNLÜK` ve `BOSS RUSH` aşama geçişlerinde kart dizilimini koruyup sinerji ağırlıklı zafer kartı seç (kusursuz temizlemede Nadir+ garanti & `+1` yenileme); Hayatta Kalma'da her 3. dalgada kart yerine `+1 Can` veya `Kalkan + Yenileme` seçimi yap.
 - **12. Saniye Arena Dalgası (`Arena Surge`):** Her arenanın 12. saniyede tetiklenen kendi imza mekanik yükseltmesi maç temposunu zirveye taşır.
 - **Sıfır Kurulum, Sıfır Sunucu Zorunluluğu:** Tarayıcıda anında oyna, PWA olarak kur veya kök dizindeki tek [`index.html`](./index.html) dosyasını çift tıklayarak (`file://`) internet olmadan aç.
 
 ---
 
-## İçerik Özeti (Faz 52)
+## İçerik Özeti (Faz 55)
 
 | Kategori | Kapsam | Öne Çıkanlar |
 | :--- | :---: | :--- |
@@ -110,11 +112,11 @@ Yürüme veya zıplama tuşu yok. Her tetik çekişi Newton'un 3. yasasıyla hem
 <summary><b>12 Silah & 10.000 Maçlık Headless Denge Sonuçları (Tıkla / Aç)</b></summary>
 
 `node scripts/balance-sim.mjs --matches=10000` (`SEED=20261115`, 144 sıralı çift × 10 arena + FT3 Kart Düelloları):
-- **Taraf Simetrisi:** `Blue %48.96` / `Red %51.04` (`%0.00` berabere)
-- **Tüm 12 Silah (`N = 1078` / silah, tamamı `%45.92–%52.78` bandında):**
-  `RAILGUN %52.78` • `FLAK %52.78` • `MORTAR %52.41` • `MAGNUM %50.93` • `BURST %50.09` • `SAW %50.09` • `SHOCK %50.00` • `SHOTGUN %49.91` • `MINIGUN %49.26` • `ROCKET %48.70` • `SMG %47.12` • `PISTOL %45.92`
-- **Tüm 18 Overdrive Kartı (FT3 yakalama tabanı `%42.93`):**
-  Tamamı `-6.0pp` ile `+7.7pp` arasında dengeli (`PHASE_DODGE -1.1pp`, `RICOCHET_SPLIT +7.3pp`, `HEAVY_CALIBER -4.3pp`).
+- **Taraf Simetrisi:** `Blue %49.19` / `Red %50.81` (`%0.00` berabere, ortalama `9.31s`)
+- **Tüm 12 Silah (`N = 1078` / silah, tamamı `%45.73–%53.71` bandında):**
+  `MINIGUN %53.71` • `MORTAR %53.43` • `FLAK %52.41` • `MAGNUM %51.86` • `BURST %51.21` • `RAILGUN %49.91` • `SAW %48.79` • `PISTOL %48.70` • `SHOTGUN %48.61` • `SHOCK %48.61` • `SMG %47.03` • `ROCKET %45.73`
+- **Tüm 18 Overdrive Kartı (FT3 yakalama tabanı `%42.79`):**
+  Tamamı `-3.9pp` ile `+5.6pp` arasında dengeli (`THRUST_RECOIL +5.6pp`, `RICOCHET_SPLIT +4.1pp`, `TURBO_CHAMBER -3.9pp`).
 
 </details>
 
@@ -142,7 +144,7 @@ flowchart LR
     Core <-->|Local / WebRTC / WS| Net["src/network/*<br/>P2PSession + ISO-18004 QR SVG"]
     Core <--> UI["src/ui/domController.mjs<br/>HUD, Menu, 2x2 SVG Analytics"]
     Audio & Render & Net & UI --> Build["scripts/build.mjs<br/>Zero-Dep Bundler (21 Modules)"]
-    Build --> Single["index.html (874.6 KB)<br/>Double-Click file:// Standalone"]
+    Build --> Single["index.html (899.0 KB)<br/>Double-Click file:// Standalone"]
     Build --> Portal["scripts/package-portal.mjs<br/>dist/web/ Offline PWA"]
     Portal --> Pages["GitHub Actions → GitHub Pages<br/>akakarga.github.io/pistol-wars-overdrive"]
 ```
@@ -160,13 +162,13 @@ node scripts/build.mjs
 # 2. Çevrimdışı PWA / web portal paketi (dist/web/ -> 5 dosya)
 node scripts/package-portal.mjs
 
-# 3. Birim testleri (135 test — simülasyon, fizik, AI, kartlar, replay, P2P, kalıcılık)
+# 3. Birim testleri (143 test — simülasyon, fizik, AI, kartlar, replay, P2P, kalıcılık)
 node --test tests/unit/*.test.mjs
 
 # 4. 10.000 maçlık headless silah & kart denge simülasyonu
 node scripts/balance-sim.mjs --matches=10000
 
-# 5. Tam tarayıcı E2E testi (25 Playwright testi — masaüstü, mobil dikey/yatay, P2P, PWA)
+# 5. Tam tarayıcı E2E testi (26 Playwright testi — masaüstü, mobil dikey/yatay, P2P, PWA)
 python -m pytest tests/e2e -v
 
 # 6. Opsiyonel yerel/LAN P2P WebSocket relay sunucusu (varsayılan ws://0.0.0.0:8787)
@@ -174,8 +176,9 @@ node scripts/relay-server.mjs
 ```
 
 ### Önemli Dosyalar
-- [`index.html`](./index.html) — Sıfır bağımlılıklı, çift tıkla açılan tam oyun derlemesi (`874.6 KB`)
+- [`index.html`](./index.html) — Sıfır bağımlılıklı, çift tıkla açılan tam oyun derlemesi (`899.0 KB`)
 - [`scripts/build.mjs`](./scripts/build.mjs) & [`scripts/package-portal.mjs`](./scripts/package-portal.mjs) — Tek dosya & PWA dağıtım araçları
 - [`scripts/balance-sim.mjs`](./scripts/balance-sim.mjs) — Deterministik headless denge test aracı
 - [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml) — Otomatik test kapılı GitHub Pages dağıtımı
+- [`LICENSE`](./LICENSE) — MIT Lisansı
 - [`PRODUCT.md`](./PRODUCT.md) • [`DESIGN.md`](./DESIGN.md) • [`AGENTS.md`](./AGENTS.md) — Ürün vizyonu, görsel tasarım ilkeleri ve mühendislik kuralları

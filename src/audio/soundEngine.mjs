@@ -34,7 +34,7 @@ export class SoundEngine {
         try {
             if (!this.mediaStreamDest) {
                 this.mediaStreamDest = this.ctx.createMediaStreamDestination();
-                const sourceNode = this.compressor || this.masterGain || this.sfxGain;
+                const sourceNode = this.shaper || this.compressor || this.masterGain || this.sfxGain;
                 if (sourceNode) sourceNode.connect(this.mediaStreamDest);
             }
             return this.mediaStreamDest.stream || null;
@@ -264,43 +264,51 @@ export class SoundEngine {
         if (!this.sfxEnabled || !this.ctx || this.ctx.state !== 'running') return;
         const buf = this.getNoiseBuffer();
         if (!buf) return;
+        const slowPitch = this.slowMoFactor < 0.88 ? (0.72 + 0.28 * this.slowMoFactor) : 1.0;
+        const dur = Math.max(0.012, duration * (this.slowMoFactor < 0.88 ? 1.24 : 1.0));
         const t0 = startTime ?? this.ctx.currentTime;
         const src = this.ctx.createBufferSource();
         src.buffer = buf;
 
         const filter = this.ctx.createBiquadFilter();
         filter.type = filterType;
-        filter.frequency.setValueAtTime(filterFreq, t0);
+        filter.frequency.setValueAtTime(Math.max(120, filterFreq * slowPitch), t0);
         filter.Q.setValueAtTime(qVal, t0);
 
         const gain = this.ctx.createGain();
-        gain.gain.setValueAtTime(gainVal, t0);
-        gain.gain.exponentialRampToValueAtTime(0.001, t0 + duration);
+        const atk = Math.min(0.002, dur * 0.25);
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.linearRampToValueAtTime(Math.max(0.002, gainVal), t0 + atk);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
 
         src.connect(filter);
         filter.connect(gain);
         gain.connect(this.getOutputNode());
         src.start(t0);
-        src.stop(t0 + duration + 0.02);
+        src.stop(t0 + dur + 0.02);
     }
 
     tone(type, freqStart, freqEnd, duration, gainVal, delay = 0) {
         if (!this.sfxEnabled || !this.ctx || this.ctx.state !== 'running') return;
+        const slowPitch = this.slowMoFactor < 0.88 ? (0.72 + 0.28 * this.slowMoFactor) : 1.0;
+        const dur = Math.max(0.012, duration * (this.slowMoFactor < 0.88 ? 1.26 : 1.0));
         const t0 = this.ctx.currentTime + delay;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = type;
-        osc.frequency.setValueAtTime(freqStart, t0);
+        osc.frequency.setValueAtTime(Math.max(20, freqStart * slowPitch), t0);
         if (freqEnd > 0) {
-            osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), t0 + duration);
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd * slowPitch), t0 + dur);
         }
-        gain.gain.setValueAtTime(gainVal, t0);
-        gain.gain.exponentialRampToValueAtTime(0.001, t0 + duration);
+        const atk = Math.min(0.002, dur * 0.25);
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.linearRampToValueAtTime(Math.max(0.002, gainVal), t0 + atk);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
 
         osc.connect(gain);
         gain.connect(this.getOutputNode());
         osc.start(t0);
-        osc.stop(t0 + duration + 0.02);
+        osc.stop(t0 + dur + 0.02);
     }
 
     playShot(weaponId, isCrit = false) {
@@ -742,6 +750,36 @@ export class SoundEngine {
         this.tone('triangle', 1318.51, 523.25, 0.22, 0.09, 0.10);
     }
 
+    playDeflect(rallyCount = 1) {
+        const lift = Math.pow(1.13, Math.min(6, Math.max(0, rallyCount - 1)));
+        this.tone('triangle', 587.33 * lift, 1760 * lift, 0.15, 0.17);
+        this.tone('sine', 1174.66 * lift, 2349.32 * lift, 0.11, 0.12, 0.02);
+        this.noiseBurst(0.06, 3600 * lift, 0.11, 2.2);
+    }
+
+    playPerfectReload() {
+        this.tone('triangle', 783.99, 1567.98, 0.11, 0.15);
+        this.tone('sine', 1174.66, 2093.0, 0.12, 0.12, 0.035);
+    }
+
+    playUiTick() {
+        if (!this.sfxEnabled || !this.ctx || this.ctx.state !== 'running') return;
+        this.pendingPanX = null;
+        this.tone('sine', 620, 780, 0.035, 0.035);
+    }
+
+    playUiToggle(on = true) {
+        if (!this.sfxEnabled || !this.ctx || this.ctx.state !== 'running') return;
+        this.pendingPanX = null;
+        this.tone('triangle', on ? 480 : 620, on ? 720 : 380, 0.055, 0.045);
+    }
+
+    playUiConfirm() {
+        if (!this.sfxEnabled || !this.ctx || this.ctx.state !== 'running') return;
+        this.pendingPanX = null;
+        this.tone('triangle', 523.25, 783.99, 0.075, 0.055);
+    }
+
     handleEvents(events) {
         if (!this.sfxEnabled || this.adMuted || this.platformMuted) return;
         const nowMs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
@@ -768,6 +806,8 @@ export class SoundEngine {
                     this.playShot(ev.weaponId, ev.isCrit);
                     break;
                 case 'PARRY': this.playParry(ev.combo || 1, Boolean(ev.isCrush)); break;
+                case 'DEFLECT': this.playDeflect(ev.rally || 1); break;
+                case 'PERFECT_RELOAD': this.playPerfectReload(); break;
                 case 'ROCKET_BLAST': this.playRocketBlast(); break;
                 case 'MINI_BLAST': this.playMiniBlast(); break;
                 case 'GRAV_DEFLECT': this.playGravDeflect(); break;
@@ -997,7 +1037,7 @@ export class SoundEngine {
                 return;
             }
             const stateInfo = this.getContextState();
-            const isCombat = stateInfo.gameState === 'PLAYING' || stateInfo.gameState === 'ROUND_OVER';
+            const isCombat = stateInfo.gameState === 'PLAYING' || stateInfo.gameState === 'ROUND_OVER' || Boolean(stateInfo.isReplay);
             const isPhase2Boss = Boolean(stateInfo.isBoss && (stateInfo.bossPhase || 1) >= 2);
             const isSurge = Boolean(stateInfo.isArenaSurge);
             const stepSec = isCombat

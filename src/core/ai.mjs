@@ -1,13 +1,13 @@
 import { ARENA_BOTTOM, CARD_SYNERGIES, OVERDRIVE_CARDS } from './constants.mjs';
 import { isGunCritReady } from './entities.mjs';
-import { raycastArena } from './geometry.mjs';
+import { raycastArena, traceMultiBounceRay } from './geometry.mjs';
 
 export function inferAiPersonality({ arena = 'CYBER', mutatorId = 'NONE', weaponId = 'PISTOL', blueScore = 0, redScore = 0, mode = 'AI' } = {}) {
     if (mode !== 'SURVIVAL' && redScore + 1 < blueScore) return 'AGGRESSOR';
-    if (arena === 'FOUNDRY' || arena === 'PORTAL_LAB' || arena === 'SLIPSTREAM' || arena === 'PRISM' || weaponId === 'MAGNUM' || weaponId === 'SAW' || weaponId === 'FLAK' || mutatorId === 'CHAOS_BOUNCE' || mutatorId === 'RICOCHET_ONLY') {
+    if (arena === 'FOUNDRY' || arena === 'PORTAL_LAB' || arena === 'SLIPSTREAM' || arena === 'PRISM' || arena === 'MIRROR_VAULT' || weaponId === 'MAGNUM' || weaponId === 'SAW' || weaponId === 'FLAK' || mutatorId === 'CHAOS_BOUNCE' || mutatorId === 'RICOCHET_ONLY') {
         return 'TRICKSHOT';
     }
-    if (arena === 'ORBITAL' || weaponId === 'RAILGUN' || weaponId === 'SHOCK') {
+    if (arena === 'ORBITAL' || arena === 'CHRONO' || weaponId === 'RAILGUN' || weaponId === 'SHOCK') {
         return 'SNIPER';
     }
     if (arena === 'REACTOR' || arena === 'CANYON' || weaponId === 'SHOTGUN' || weaponId === 'SMG' || weaponId === 'MORTAR' || weaponId === 'MINIGUN') {
@@ -166,16 +166,28 @@ export function decideAiAction({
             }
         }
 
-        // MIRROR_VAULT 45° deflector bank-shot awareness
+        // MIRROR_VAULT 45° deflector bank-shot awareness via exact multi-bounce target raycast
         if (rayHit.hitType === 'MIRROR' && rayHit.obs && (difficulty === 'SMART' || difficulty === 'GOD' || difficulty === 'BOSS')) {
-            const m = rayHit.obs;
-            const mcx = m.x + m.w * 0.5;
-            const mcy = m.y + m.h * 0.5;
-            const slope = m.mirrorSlope >= 0 ? 1 : -1;
-            const refDx = slope >= 0 ? pose.dirY : -pose.dirY;
-            const refDy = slope >= 0 ? pose.dirX : -pose.dirX;
-            const mirrorRay = raycastArena(mcx + refDx * 30, mcy + refDy * 30, refDx, refDy, 700, bounds, arenaObstacles.filter(o => o !== m));
-            if (mirrorRay.hitType === 'MIRROR' || Math.abs(targetCx - mirrorRay.x) < 120) {
+            const targetBox = {
+                x: target.x - 16,
+                y: target.y - 16,
+                w: target.w + 32,
+                h: target.h + 32,
+                type: 'ENEMY'
+            };
+            const segs = traceMultiBounceRay(
+                pose.tipX,
+                pose.tipY,
+                pose.dirX,
+                pose.dirY,
+                1300,
+                Math.min(4, (gun.weapon.bounces || 0) + (gun.mods?.bonusBounces || 0) + 2),
+                bounds,
+                arenaObstacles,
+                [targetBox],
+                arenaZones
+            );
+            if (segs.some(s => s.hitType === 'ENEMY')) {
                 return true;
             }
         }
@@ -186,6 +198,7 @@ export function decideAiAction({
             Math.hypot(rayHit.x - pose.tipX, rayHit.y - pose.tipY) > 130
         );
         const blockedByPrism = rayHit.hitType === 'PRISM';
+        const blockedByMirror = rayHit.hitType === 'MIRROR';
         const blockedByCap = rayHit.hitType === 'CAPACITOR' && rayHit.obs && (rayHit.obs.hp || 0) >= 2 && !gun.weapon.isSaw && !gun.weapon.pierceCrates && !gun.mods.pierceCrates && !isCritAi && rng() < 0.55;
         const blockedByCrate = rayHit.hitType === 'CRATE' && !gun.weapon.isSaw && !gun.mods?.crushCrates && !gun.weapon.pierceCrates && !gun.mods.pierceCrates && !isCritAi && rng() < 0.65;
         const barrelNearTarget = rayHit.hitType === 'BARREL' && rayHit.obs && Math.hypot(
@@ -219,7 +232,7 @@ export function decideAiAction({
         const customSpeedScale = Number.isFinite(customRules?.bulletSpeedScale) ? customRules.bulletSpeedScale : 1;
         const customExtraBounces = Math.max(0, Number(customRules?.extraBounces) || 0);
         const preferBankShot = mutatorId === 'RICOCHET_ONLY';
-        if (!preferBankShot && !blockedByBumper && !blockedByPrism && !blockedByCrate && !blockedByCap && (rayHit.hitType !== 'BARREL' || barrelChance)) {
+        if (!preferBankShot && !blockedByBumper && !blockedByPrism && !blockedByMirror && !blockedByCrate && !blockedByCap && (rayHit.hitType !== 'BARREL' || barrelChance)) {
             const critSpeedMult = isCritAi ? 1.35 : 1;
             const homingLead = gun.mods.homingStrength > 0 ? 1.04 : 1;
             let spd = gun.weapon.bulletSpeed * gun.mods.bulletSpeedMult * customSpeedScale * critSpeedMult * homingLead;
@@ -449,6 +462,68 @@ export function drawRandomCards(count = 3, ownedCardIds = [], rng = Math.random,
     while (picked.length < count && workingPool.length > 0) {
         const idx = Math.floor(rng() * workingPool.length);
         picked.push(workingPool.splice(idx, 1)[0]);
+    }
+    return picked;
+}
+
+export function drawVictoryDraftCards(count = 3, ownedCardIds = [], rng = Math.random, mutatorId = 'NONE', { guaranteeRare = false } = {}) {
+    const ownedCounts = {};
+    for (let i = 0; i < ownedCardIds.length; i++) {
+        ownedCounts[ownedCardIds[i]] = (ownedCounts[ownedCardIds[i]] || 0) + 1;
+    }
+    const eligible = OVERDRIVE_CARDS.filter(card => {
+        if (mutatorId === 'ONE_CHAMBER' && card.id === 'DRUM_MAG') return false;
+        const current = ownedCounts[card.id] || 0;
+        if (UNIQUE_CARD_IDS.has(card.id)) return current < 1;
+        return current < 2;
+    });
+    const basePool = eligible.length >= count ? [...eligible] : drawRandomCards(count, ownedCardIds, rng, mutatorId);
+    if (eligible.length < count) return basePool;
+
+    const synergyPartners = new Set();
+    for (let i = 0; i < CARD_SYNERGIES.length; i++) {
+        const req = CARD_SYNERGIES[i].requires;
+        const ownedInSyn = req.filter(r => (ownedCounts[r] || 0) > 0);
+        if (ownedInSyn.length === req.length - 1) {
+            const missing = req.find(r => !(ownedCounts[r] || 0));
+            if (missing) synergyPartners.add(missing);
+        }
+    }
+
+    const picked = [];
+    const remaining = [...basePool];
+    if (guaranteeRare) {
+        const highTier = remaining.filter(c => c.tier === 'overdrive' || c.tier === 'rare');
+        if (highTier.length > 0) {
+            const synHigh = highTier.filter(c => synergyPartners.has(c.id));
+            const src = synHigh.length > 0 ? synHigh : highTier;
+            const chosen = src[Math.floor(rng() * src.length)];
+            picked.push(chosen);
+            const rIdx = remaining.findIndex(c => c.id === chosen.id);
+            if (rIdx >= 0) remaining.splice(rIdx, 1);
+        }
+    }
+
+    while (picked.length < count && remaining.length > 0) {
+        let totalW = 0;
+        const weights = remaining.map(c => {
+            let w = 1.0;
+            if (synergyPartners.has(c.id)) w *= 3.0;
+            if (c.tier === 'overdrive') w *= 1.35;
+            else if (c.tier === 'rare') w *= 1.15;
+            totalW += w;
+            return w;
+        });
+        let roll = rng() * totalW;
+        let pickIdx = remaining.length - 1;
+        for (let i = 0; i < weights.length; i++) {
+            roll -= weights[i];
+            if (roll <= 0) {
+                pickIdx = i;
+                break;
+            }
+        }
+        picked.push(remaining.splice(pickIdx, 1)[0]);
     }
     return picked;
 }
