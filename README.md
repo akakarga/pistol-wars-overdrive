@@ -24,7 +24,7 @@
 ![Verified Tests](https://img.shields.io/badge/Tests-143_Unit_%2B_26_E2E-6366f1?style=flat-square)
 ![Balance Sim](https://img.shields.io/badge/10k--Match_Sim-45.7%25--53.7%25_WR-f59e0b?style=flat-square)
 ![Languages](https://img.shields.io/badge/UI-TR_%7C_EN-f43f5e?style=flat-square)
-[![License: MIT](https://img.shields.io/badge/License-MIT-34d399?style=flat-square)](./LICENSE)
+[![License: All Rights Reserved](https://img.shields.io/badge/License-All_Rights_Reserved-f59e0b?style=flat-square)](./LICENSE)
 
 </div>
 
@@ -180,5 +180,5 @@ node scripts/relay-server.mjs
 - [`scripts/build.mjs`](./scripts/build.mjs) & [`scripts/package-portal.mjs`](./scripts/package-portal.mjs) — Tek dosya & PWA dağıtım araçları
 - [`scripts/balance-sim.mjs`](./scripts/balance-sim.mjs) — Deterministik headless denge test aracı
 - [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml) — Otomatik test kapılı GitHub Pages dağıtımı
-- [`LICENSE`](./LICENSE) — MIT Lisansı
+- [`LICENSE`](./LICENSE) — Tüm Hakları Saklıdır (Yalnızca inceleme amaçlı; izinsiz kopyalama, dağıtım ve ticari kullanım yasaktır)
 - [`PRODUCT.md`](./PRODUCT.md) • [`DESIGN.md`](./DESIGN.md) • [`AGENTS.md`](./AGENTS.md) — Ürün vizyonu, görsel tasarım ilkeleri ve mühendislik kuralları
